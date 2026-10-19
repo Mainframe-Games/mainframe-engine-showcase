@@ -12,15 +12,15 @@
     },
     "PostProcessProfile_yiey8": {
       "ref": "res_8fa6654227d5",
-      "path": "Content/PostProcess/forest.mres"
+      "path": "Assets/PostProcess/forest.mres"
     },
     "CameraAttributesPractical_npu9u": {
       "ref": "res_d5ee91b233f5",
-      "path": "Content/PostProcess/forest-lens.mres"
+      "path": "Assets/PostProcess/forest-lens.mres"
     },
     "LightProbeData_i32m3": {
       "ref": "res_48aa0ff804cd",
-      "path": "Content/Scenes/forest-lighting.mres"
+      "path": "Assets/Scenes/forest-lighting.mres"
     },
     "CapsuleShape3D_ak3q9": {
       "type": "CapsuleShape3D",

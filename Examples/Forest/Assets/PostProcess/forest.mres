@@ -4,7 +4,7 @@
   "type": "PostProcessProfile",
   "resources": {
     "Texture3D_u9a3x": {
-      "path": "Content/Grading/forest-morning.cube"
+      "path": "Assets/Grading/forest-morning.cube"
     }
   },
   "props": {
