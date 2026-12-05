@@ -4,17 +4,17 @@
 
 [`Examples/Neon`](../../Examples/Neon/) ("Neon Demo") is the engine's second showcase after the [Forest](forest.md): a
 first-person walk round a two-bedroom industrial loft about 20 floors up in a rainy neon city at night
-([ADR 0218](../../memory/decisions/0218-neon-example.md)). You can open the doors, run the shower and the taps, flip the
+([ADR 0218](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0218-neon-example.md)). You can open the doors, run the shower and the taps, flip the
 lights, watch TV, play music, close the blinds, sit at a computer whose six monitors are live and whose terminal runs
 the apartment, and step out on the balcony over the traffic. You can never leave. Like the Forest it is a game project
-of its own built against this checkout (`MainframeEnginePath = ../..`, `Examples/Neon/Neon.slnx`) and **not** part of
-`MainframeEngine.slnx`.
+of its own (`Examples/Neon/Neon.slnx`) built against the engine submodule (`MainframeEnginePath = ../../engine`); it
+moved here from the engine repo with its history (engine ADR 0289).
 
 It was built together with three engine features it needed:
 
-- [Paths](paths.md): `Path3D`/`PathFollow3D` and closed `Curve3D`s with smooth rotation and up vectors (ADR 0215).
-- Sub-viewport textures on 3D materials: monitors and TVs (ADR 0216, [world-space UI](world-space-ui.md)).
-- Nearest-light selection over the point/spot limits (ADR 0217, [Lighting](lighting.md)): about 16 room lights.
+- [Paths](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/paths.md): `Path3D`/`PathFollow3D` and closed `Curve3D`s with smooth rotation and up vectors (ADR 0215).
+- Sub-viewport textures on 3D materials: monitors and TVs (ADR 0216, [world-space UI](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/world-space-ui.md)).
+- Nearest-light selection over the point/spot limits (ADR 0217, [Lighting](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/lighting.md)): about 16 room lights.
 
 ![N8: the living room and the city through the window wall](../images/neon/n8-windows.png)
 
@@ -204,7 +204,7 @@ a light rain, 30 % of a downpour.
 
 - **Crowds.** Cars both ways on every street loop and hover cars on the far sky lanes are `MultiMesh` instances,
   their transforms sampled from each loop's baked `Curve3D` every frame (a few hundred vehicles, no nodes).
-- **Followers** ([Paths](paths.md)). The four-car train (`PathRotationMode.Oriented` on the rail's up vectors), the two
+- **Followers** ([Paths](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/paths.md)). The four-car train (`PathRotationMode.Oriented` on the rail's up vectors), the two
   airships with their ad screens and the hover cars on the lane that passes the balcony each ride a `Path3D` with a
   `PathFollow3D` moving by `Speed`. They carry their sounds: the train's rumble, the airships' drone, and a Doppler
   whoosh (`CityTraffic.FlyBy`) when a hover car comes within 70 m of the listener.
@@ -246,7 +246,7 @@ All of Neon's audio is synthesised at load (`Neon/Src/Audio/`), as in the [Fores
 lists the sounds and the API. These are the decisions behind it.
 
 - **Indoor and outdoor are two loops, not a moving filter.** `AudioEffect` parameters only apply when a bus layout
-  is applied ([Audio, Known issues](audio.md#known-issues)), so a bus low-pass cannot follow the player. Each bed
+  is applied ([Audio, Known issues](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/audio.md#known-issues)), so a bus low-pass cannot follow the player. Each bed
   therefore has an outdoor loop and a pre-muffled indoor loop. They are crossfaded at equal power by *openness*, which
   is 0 inside the apartment's box and 1 on the balcony, eased over 0.35 s. The two loops are uncorrelated, so equal
   power keeps the loudness steady through the crossfade.
@@ -345,6 +345,6 @@ Neon.Desktop.dll --bake-lighting --headless`, then copy `Assets/Scenes/neon-ligh
 
 ## Related
 
-[Forest](forest.md), [Paths](paths.md), [Lighting](lighting.md), [World-space UI](world-space-ui.md),
-[Audio](audio.md), [Post-processing](post-processing.md), [Shaders](shaders.md),
-[ADR 0218](../../memory/decisions/0218-neon-example.md), [ADR 0231](../../memory/decisions/0231-neon-city-detail-and-menu.md).
+[Forest](forest.md), [Paths](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/paths.md), [Lighting](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/lighting.md), [World-space UI](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/world-space-ui.md),
+[Audio](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/audio.md), [Post-processing](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/post-processing.md), [Shaders](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/shaders.md),
+[ADR 0218](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0218-neon-example.md), [ADR 0231](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0231-neon-city-detail-and-menu.md).

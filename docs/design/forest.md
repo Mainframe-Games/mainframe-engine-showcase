@@ -3,12 +3,12 @@
 ## Purpose
 
 [`Examples/Forest`](../../Examples/Forest/) ("Forest Demo") is the engine's showcase: a first-person walk through a
-small forest with a stream, meant to look like a UE or Unity scene (G8d, [ADR 0149](../../memory/decisions/0149-terrain-trees-water-engine-features.md),
-[ADR 0155](../../memory/decisions/0155-curve3d-river3d-forest-project.md); the G8d proposal's [budgets](#budgets),
+small forest with a stream, meant to look like a UE or Unity scene (G8d, [ADR 0149](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0149-terrain-trees-water-engine-features.md),
+[ADR 0155](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0155-curve3d-river3d-forest-project.md); the G8d proposal's [budgets](#budgets),
 [rendering phases](#rendering-phases-g8d1g8d8) and [decisions](#decisions) are below, with the
 [changes from the proposal](#changes-from-the-proposal)).
-Like the [Demo](demo.md) it is a real game project built against this checkout (`MainframeEnginePath = ../..`) through
-its own `Examples/Forest/Forest.slnx`, and it is **not** in `MainframeEngine.slnx`.
+Like the [Demo](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/demo.md) it is a real game project with its own `Examples/Forest/Forest.slnx`, built against the engine submodule
+(`MainframeEnginePath = ../../engine`). It lived in the engine repo until it moved here with its history (engine ADR 0289).
 
 **Current state: the playable valley.** The project, the first-person controller, the CC0 art ([Assets](#assets)), the
 procedural [audio](#audio) and [the valley](#the-valley): a generated 320 m terrain with a stream (a small fall, three
@@ -16,7 +16,7 @@ pools, a log bridge) running into a pond, a sand beach on a lake at its south en
 [distant mountains](#the-edges-the-beach-and-the-mountains) beyond them, a [log cabin](#the-log-cabin) with a fire at the
 glade's edge, about 2 400 trees with an understorey of saplings, 180 bushes, grass, reeds,
 ferns, forest-floor clutter and props sunk into the ground ([art pass](#art-pass-g8e7), ADR 0175), under a
-physical morning sky with fog, light shafts, eye adaptation, SSAO (GTAO, [ADR 0165](../../memory/decisions/0165-ssao-gtao.md)) and TAA,
+physical morning sky with fog, light shafts, eye adaptation, SSAO (GTAO, [ADR 0165](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0165-ssao-gtao.md)) and TAA,
 look-developed against Unreal forest references ([look-dev](#look-dev-adr-0178), ADR 0178: a low back-light, a warm
 white haze, muted greens, flowers, dust motes). Also the [reference shots](#reference-shots), the
 [benchmark](#forestdev---autowalk-and-the-benchmark), a path-following `--autowalk` and the [pause menu](#pause-menu)
@@ -59,13 +59,13 @@ Examples/Forest/
 
 ## App name and icon
 
-The app is **Forest Demo** ([ADR 0182](../../memory/decisions/0182-game-app-name-and-icon.md)): `project.mfproj`
+The app is **Forest Demo** ([ADR 0182](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0182-game-app-name-and-icon.md)): `project.mfproj`
 `name`, which is also the window title (no `window.title`) and the user data folder
 (`~/Library/Application Support/Forest Demo` on macOS; before ADR 0182 it was `Mainframe Forest`, so settings start
 fresh once). On macOS `just forest` runs `bin/Release/net11.0/Forest Demo.app/Contents/MacOS/Forest.Desktop`, so the
 Dock, the app menu and Cmd+Tab say Forest Demo with the Forest icon; on Windows the exe's file description and product
 name are Forest Demo and it carries `forest.ico`. The assembly stays `Forest.Desktop` (the scripts and tests run
-`Forest.Desktop.dll`). An export (`just package-game`, `mf-export`; [Game export](game-export.md)) makes `Forest Demo.app` / `ForestDemo.exe`.
+`Forest.Desktop.dll`). An export (`just package-game`, `mf-export`; [Game export](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/game-export.md)) makes `Forest Demo.app` / `ForestDemo.exe`.
 
 The icon, in the Mainframe brand family (the C3 logo's rounded tile and amber): a backlit spruce against a warm haze
 with light shafts, a misty far ridge of hazy pines, darker near pines and the valley floor. Sources in
@@ -205,7 +205,7 @@ Trees are generated at load from the presets (23 variants, ≈ 1 s with their cl
 a baked `TreeMesh` `.mfres` is ≈ 3 MB of text per variant to save that time. Their cluster atlases and impostors are baked
 on the CPU the first time and then read from the tree-bake cache (`TreeBakeCache`, ≈ 8 s once per machine).
 
-**Foliage (G8e.5, [ADR 0172](../../memory/decisions/0172-ez-tree-foliage-quality.md)).** `ForestVegetation.CreateTreeSpecies(clusters:
+**Foliage (G8e.5, [ADR 0172](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0172-ez-tree-foliage-quality.md)).** `ForestVegetation.CreateTreeSpecies(clusters:
 true)` gives every species leaf-cluster cards (from level 1 for Ez Tree's presets, from level 0 for the leaf-heavy new
 ones), coverage mips, hierarchical wind, a root flare, collars, moss (0.25 on conifers, 0.4 elsewhere) and detail normals.
 `ForestValley`'s knobs: `TreeClusters` (on), `TreeImpostorDistance` (85 m), `TreeLodFadeMargin` (4 m, per-instance
@@ -221,7 +221,7 @@ something came into view.
 
 ### The edges, the beach and the mountains
 
-[ADR 0209](../../memory/decisions/0209-forest-cabin-beach-cliffs.md). The map grew from 256 to 320 m (the valley kept its
+[ADR 0209](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0209-forest-cabin-beach-cliffs.md). The map grew from 256 to 320 m (the valley kept its
 coordinates; the new 64 m east are the pine ridge's top, the new 64 m south the beach and the lake). `ValleyGenerator`:
 
 - **The beach and the lake.** South of the pond (z 239–250 m) a dune bank (`DuneHeight` 2.4 m) replaces the floor;
@@ -257,7 +257,7 @@ fields stop at 64 m (40 m), so the far corners cost nothing.
 
 ### The log cabin
 
-[ADR 0209](../../memory/decisions/0209-forest-cabin-beach-cliffs.md). A one-room trapper's cabin (6 × 5 m inside) at the
+[ADR 0209](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0209-forest-cabin-beach-cliffs.md). A one-room trapper's cabin (6 × 5 m inside) at the
 glade's west edge, backed against the bank (`ValleyLayout.CabinCentre` (40.5, 133), yaw 75°: the door faces
 east-south-east over the glade), on a pad cut and filled level with the ground under its front wall
 (`CabinPadMask`, painted dirt), reached by a dirt spur off the loop (`CabinSpur`, ≈ 16°).
@@ -304,8 +304,8 @@ with ferns at 0.75 /m² to 85 m cost 39 ms). The pause menu's ground cover densi
 
 ### Light probes
 
-The scene's `Lighting` node is a `LightProbeVolume` ([ADR 0170](../../memory/decisions/0170-light-probe-volume.md),
-G8e.1; [Lighting → Light probes](lighting.md#light-probes)), `ForestScene.CreateProbes`: terrain-following over the
+The scene's `Lighting` node is a `LightProbeVolume` ([ADR 0170](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0170-light-probe-volume.md),
+G8e.1; [Lighting → Light probes](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/lighting.md#light-probes)), `ForestScene.CreateProbes`: terrain-following over the
 whole 320 m valley terrain (`Terrain` = `../Valley/Terrain`, not the distant mountains') every 2 m, eight layers from
 0.3 to 27 m above the ground (161 × 8 × 161 = 207 368 probes), 192 rays, two bounces; the bake traces the mountains,
 the trees and the cabin (≈ 2 min on every core). **The bake is committed**: `Assets/Scenes/forest-lighting.mfres` and
@@ -330,12 +330,12 @@ the sunlit glade (the bake does not see the light the canopy scatters through it
 so a fraction of it applies and the blocked sky light that remains takes the canopy's pale green. A darker shade pinned
 auto exposure at its maximum boost and blew out sun-facing slopes and canopy tops, so the shade is filled and the boost is
 capped (`AutoExposureMinLuminance` 0.03); histogram auto exposure's highlight protection
-([ADR 0177](../../memory/decisions/0177-histogram-auto-exposure.md)) now keeps the sunlit slopes in range in shaded views. `++ --set Lighting.Visible=false` renders
+([ADR 0177](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0177-histogram-auto-exposure.md)) now keeps the sunlit slopes in range in shaded views. `++ --set Lighting.Visible=false` renders
 without the probes (the before shots below).
 
 ### The look (`ForestScene.CreateEnvironment`, the `Sun`, `Assets/PostProcess/*.mfres`)
 
-The post-processing look is a resource file the editor tunes ([ADR 0169](../../memory/decisions/0169-post-processing-profile-and-editor-preview.md)):
+The post-processing look is a resource file the editor tunes ([ADR 0169](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0169-post-processing-profile-and-editor-preview.md)):
 `Assets/PostProcess/forest.mfres` (a `PostProcessProfile`: exposure, glow, shafts, SSAO, the grade) and
 `Assets/PostProcess/forest-lens.mfres` (the `CameraAttributesPractical`), referenced by the scene's `Environment`
 (`ForestLook`). **The files are the source of truth**: `--write-scenes` writes them from `ForestLook.CreateProfile` and
@@ -343,24 +343,24 @@ The post-processing look is a resource file the editor tunes ([ADR 0169](../../m
 holds their first values. To tune it: `just editor Examples/Forest/project.mfproj` opens the forest scene with
 **Preview Post-Processing** on (the valley is generated in the editor too: `ForestValley` is a `[Tool]`); select
 `Environment`, Edit (pencil) on `Post Process`, open a group, change a value: the view follows at once, and Save writes
-`forest.mfres` with the scene. [Tests/QA/demo-post.qa](../../Tests/QA/demo-post.qa) drives the same steps on the Demo's
+`forest.mfres` with the scene. [Tests/QA/demo-post.qa](https://github.com/Mainframe-Games/mainframe-engine/blob/main/Tests/QA/demo-post.qa) drives the same steps on the Demo's
 Particles scene.
 
 | Knob | Value | Why |
 |---|---|---|
-| Sun | `DirectionalLight3D` from azimuth 25° (north-north-east), elevation 25° (ADR 0178; 105° and 21° before), colour (1, 0.93, 0.82) (ADR 0178; (1, 0.87, 0.7) before), energy 2 (2.6 before the 2026-10-09 playtest), 4 cascades × 1024² to 140 m, split λ 0.8; G8e.2 ([ADR 0167](../../memory/decisions/0167-shadow-quality-staggered-pcss-contact-far.md)): `ShadowCacheMode.Staggered`, `LightAngularDistance` 0.5°, `ContactShadows` (0.4 m), `FarShadowEnabled`; no coarse cascades ([ADR 0179](../../memory/decisions/0179-consistent-shadow-casters-across-cascades.md); 2 before: the canopy's shadow stopped at a line 16 m ahead) | low and ahead of the walk: the trailhead, the glade, the fall and most shots look into it (back-lit leaves and grass, shadows towards the camera, the haze glowing); a warm white rather than orange; the shadow budget below |
+| Sun | `DirectionalLight3D` from azimuth 25° (north-north-east), elevation 25° (ADR 0178; 105° and 21° before), colour (1, 0.93, 0.82) (ADR 0178; (1, 0.87, 0.7) before), energy 2 (2.6 before the 2026-10-09 playtest), 4 cascades × 1024² to 140 m, split λ 0.8; G8e.2 ([ADR 0167](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0167-shadow-quality-staggered-pcss-contact-far.md)): `ShadowCacheMode.Staggered`, `LightAngularDistance` 0.5°, `ContactShadows` (0.4 m), `FarShadowEnabled`; no coarse cascades ([ADR 0179](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0179-consistent-shadow-casters-across-cascades.md); 2 before: the canopy's shadow stopped at a line 16 m ahead) | low and ahead of the walk: the trailhead, the glade, the fall and most shots look into it (back-lit leaves and grass, shadows towards the camera, the haze glowing); a warm white rather than orange; the shadow budget below |
 | Sky | `Physical`, turbidity 6, Mie 0.005, ground (0.28, 0.27, 0.2) | a clear morning; the IBL follows it |
 | Ambient / reflections | `AmbientSource.Sky` × 2.4 (ADR 0178; 2 after the 2026-10-09 playtest, 1.6 before), `ReflectedLightSource.Sky`, occluded and joined by bounce light by the [light probes](#light-probes) (G8e.1) | the shade under the canopy darker, green and deep, the glade open; water and rock under the trees stop mirroring the bright sky |
 | Fog | density 0.0015, height 8 m, height density 0.03, colour (0.78, 0.8, 0.77), sun scatter 0.06 (ADR 0178's 0.004 / 0.05 / 0.12 read too hazy in play, 2026-10-10; 0.003, 6 m, 0.08, (0.42, 0.47, 0.53), 0.05 before it) | strong aerial perspective: distance fades to a pale, warm, low-contrast haze that lifts the blacks (the blue-grey fog read cold and dark) |
-| Volumetric fog ([ADR 0171](../../memory/decisions/0171-volumetric-fog.md)) | density 0.004, albedo (1, 1, 0.95), anisotropy 0.65, sky affect 0.15, ambient inject 0.08 (ADR 0178's 0.01 / 0.35 / 0.3 read too hazy in play, 2026-10-10; 0.009, white, 0.75, 0.2, 0.02 before it); length 64 m, noise 0.7 at 8 m; temporal reprojection 0.9 | the glowing back-lit air of the references: rays through the canopy gaps, and the shaded air glows softly with the (probe-occluded) sky instead of going clear and dark |
+| Volumetric fog ([ADR 0171](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0171-volumetric-fog.md)) | density 0.004, albedo (1, 1, 0.95), anisotropy 0.65, sky affect 0.15, ambient inject 0.08 (ADR 0178's 0.01 / 0.35 / 0.3 read too hazy in play, 2026-10-10; 0.009, white, 0.75, 0.2, 0.02 before it); length 64 m, noise 0.7 at 8 m; temporal reprojection 0.9 | the glowing back-lit air of the references: rays through the canopy gaps, and the shaded air glows softly with the (probe-occluded) sky instead of going clear and dark |
 | Light shafts | off (intensity 2.3, decay 0.965, density 0.85 kept) | the volumetric fog draws real shafts; the screen-space ones on top made the glade milky |
-| Exposure | auto, scale 0.16, speed 0.6, min luminance 0.03 (2026-10-09 playtest: 0.02 in G8e.7 let a shaded view boost exposure 8× and blow out the sunlit slopes; 0.04 in ADR 0170, 0.05 before); **histogram** ([ADR 0177](../../memory/decisions/0177-histogram-auto-exposure.md)): centre-weighted, the 10–90 % band, highlight protection at the 98th percentile to 0.8; **AgX** tonemap (ADR 0178; engine ACES before: AgX read flat in G8e.7's darker scene, but with the lifted shade and haze its soft shoulder and its desaturation of bright light are the references' soft contrast; ACES turned the back-lit leaves saturated yellow) | adapts between the glade and the pine shade; a view that is mostly shade still exposes for it until the sunlit 2 % (slopes, treetops, the fall's white water) would pass 0.8 into the tonemap. Shade-only views (R3, R5, R6) are unchanged; at 0.04 the probe-darkened R3 sat on the clamp (mean luminance 36) |
+| Exposure | auto, scale 0.16, speed 0.6, min luminance 0.03 (2026-10-09 playtest: 0.02 in G8e.7 let a shaded view boost exposure 8× and blow out the sunlit slopes; 0.04 in ADR 0170, 0.05 before); **histogram** ([ADR 0177](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0177-histogram-auto-exposure.md)): centre-weighted, the 10–90 % band, highlight protection at the 98th percentile to 0.8; **AgX** tonemap (ADR 0178; engine ACES before: AgX read flat in G8e.7's darker scene, but with the lifted shade and haze its soft shoulder and its desaturation of bright light are the references' soft contrast; ACES turned the back-lit leaves saturated yellow) | adapts between the glade and the pine shade; a view that is mostly shade still exposes for it until the sunlit 2 % (slopes, treetops, the fall's white water) would pass 0.8 into the tonemap. Shade-only views (R3, R5, R6) are unchanged; at 0.04 the probe-darkened R3 sat on the clamp (mean luminance 36) |
 | Glow | intensity 0.3, threshold 4, luminance cap 3, no bloom | only the sun and its glints bloom |
 | Wind | from the east, strength 0.35, 0.45 Hz, turbulence 0.4 | a breeze |
 | Anti-aliasing | `rendering.antiAliasing: Taa` (ADR 0166), sharpness 0.25 (default); tree leaves and ferns `AlphaDither` | leaf, needle and grass edges stop shimmering in motion; the stream is a reactive pixel (keeps 0.2 of its history) so its flow does not smear |
 | Grade (ADR 0168, refitted in G8e.7 and ADR 0178) | `AdjustmentEnabled`, `AdjustmentColorCorrection` = `Assets/Grading/forest-morning.cube` (33³, `ForestGrade` with the numbers `Tools/grade_from_shots.py` fitted to ungraded renders of R1–R7, `ForestGradeFit`; written by `--write-scenes`), strength 1 | ADR 0178: the fitter's targets are the references' own statistics (`--reference` measures them): a curve through the shots' p5/p50/p95 to 0.147/0.364/0.786 with blacks lifted to 0.03, the shade's and the light's casts moved halfway to the references' (a neutral-green shade, a warm light), foliage saturation towards theirs; a faint warm white balance that spares the sky; saturation down in the highlights and the deepest shade |
 | Lens (ADR 0168) | `CameraAttributes`: vignette 0.2, grain 0.015 (1.5 px), no aberration, no depth of field | a filmic frame without a muddy one; depth of field only in the photo shots |
-| Water (G8e.6, [ADR 0173](../../memory/decisions/0173-water-scene-copy-refraction-ssr-falls.md)) | both refract (`RefractionEnabled`) with caustics and screen-space reflections (`rendering.waterSsr` High). Stream: absorption (0.42, 0.13, 0.1), roughness 0.05, reflection 0.7, normals 1.2/5 m × 0.6, caustics 0.9 every 1.6 m to 1.2 m deep, shore foam 8 cm. Pond: peaty absorption (2.4, 1.4, 1.2), reflection 1, calm (normals × 0.3), caustics 0.6 every 2.5 m. The 3.5 m fall is a `River3D` fall: a jet (`WaterfallMaterial3D`) with spray cards at its foot | the stream shows its gravel bed bent by the ripples, with caustics; the pond's shallows show the bed, its middle goes dark and mirrors the trees and banks; the fall is a white sheet with mist |
+| Water (G8e.6, [ADR 0173](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0173-water-scene-copy-refraction-ssr-falls.md)) | both refract (`RefractionEnabled`) with caustics and screen-space reflections (`rendering.waterSsr` High). Stream: absorption (0.42, 0.13, 0.1), roughness 0.05, reflection 0.7, normals 1.2/5 m × 0.6, caustics 0.9 every 1.6 m to 1.2 m deep, shore foam 8 cm. Pond: peaty absorption (2.4, 1.4, 1.2), reflection 1, calm (normals × 0.3), caustics 0.6 every 2.5 m. The 3.5 m fall is a `River3D` fall: a jet (`WaterfallMaterial3D`) with spray cards at its foot | the stream shows its gravel bed bent by the ripples, with caustics; the pond's shallows show the bed, its middle goes dark and mirrors the trees and banks; the fall is a white sheet with mist |
 
 `++ --set Node/Path.Property=value` overrides any of these for a run (`Valley.*` before the valley generates), e.g.
 `--set Sun.ShadowCascades=3 --set Environment.Sky.Turbidity=10 --set Valley.GroundCoverDensity=1.2`.
@@ -395,7 +395,7 @@ outcrop looking south down the valley (front-lit, flat; pines now fill the looko
 the first large on the website), `docs/images/forest/readme-*.jpg` (1600 px wide, quality 88, ≈ 3.5 MB together): R1,
 R8, R4, R7 and R5 converted from the `just forest-screenshots` PNGs, and the cabin (ADR 0209).
 
-**Volumetric fog (G8e.3, [ADR 0171](../../memory/decisions/0171-volumetric-fog.md)).** The shots above are with it. Against
+**Volumetric fog (G8e.3, [ADR 0171](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0171-volumetric-fog.md)).** The shots above are with it. Against
 the screen-space shafts it replaced: R1 keeps rays through the canopy around the sun but the trees to either side are no
 longer veiled (the old milky haze was the shafts' radial blur and bloom plus the height fog's sun scatter; with the
 shafts simply off the glade was already clear); R3 and R5 show shafts between the trunks with the sun off screen, and
@@ -408,7 +408,7 @@ Before/after pairs of the G8e phases are in [`docs/images/forest/g8e/`](../image
 `g8e6-r2-fall`, `g8e6-r3-bridge`, `g8e6-r4-vista`, each `-before` and `-after`; the after shots and R2–R4 above were
 rendered at 2304 × 1296, the display's limit at the time, and scaled to 1600 × 900 like the rest).
 
-**Light probes (G8e.1, [ADR 0170](../../memory/decisions/0170-light-probe-volume.md)).** The shots above are with them;
+**Light probes (G8e.1, [ADR 0170](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0170-light-probe-volume.md)).** The shots above are with them;
 `g8e1-r1-glade`, `g8e1-r2-fall`, `g8e1-r3-bridge` and `g8e1-r5-floor` in [`docs/images/forest/g8e/`](../images/forest/g8e/)
 pair them with the same build without the volume (`--set Lighting.Visible=false`, the old exposure clamp). The
 understory and the canopy's undersides take a green tint and depth while the glade keeps its light (R1); the leaves
@@ -436,7 +436,7 @@ design). Rendered at 2560 × 1440 on 2026-11-07 and scaled to 1600 px.
 
 ### Art pass (G8e.7)
 
-[ADR 0175](../../memory/decisions/0175-forest-art-pass.md); the shots above are the art pass. `g8e7-r1-glade` …
+[ADR 0175](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0175-forest-art-pass.md); the shots above are the art pass. `g8e7-r1-glade` …
 `g8e7-r7-fall-close` in [`docs/images/forest/g8e/`](../images/forest/g8e/) pair each shot after with the feature tip
 before it (b1f26cd7, at the same poses: R1, R6 and R7 with `--view`). Mean luminance of the frame (sRGB, 0–255), before
 → after: R1 109 → 105, R2 52 → 74, R3 36 → 60, R4 64 → 93, R5 59 → 93, R6 23 → 37, R7 63 → 90.
@@ -459,7 +459,7 @@ before it (b1f26cd7, at the same poses: R1, R6 and R7 with `--view`). Mean lumin
 - **Variation**: trees, bushes, grass, ferns, litter and scanned plants take a brightness and hue from a hash of their
   origin (`InstanceVariation`, ADR 0175).
 - **Props sink into the ground**: the terrain's macro texture and `StandardMaterial3D.TerrainBlend`
-  ([Terrain → Macro texture](terrain.md#macro-texture-adr-0175)).
+  ([Terrain → Macro texture](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/terrain.md#macro-texture-adr-0175)).
 - **Grade**: ACES kept; the LUT refitted to the renders (the look table above). To refit after the scene changes:
   `FOREST_SHOTS_OUT=/tmp/ungraded build/forest-screenshots.sh 300 --set Environment.PostProcess.AdjustmentEnabled=false`,
   `python3 Examples/Forest/Tools/grade_from_shots.py /tmp/ungraded/*.png`, then `--write-scenes`.
@@ -475,7 +475,7 @@ cascades (2048² costs 4–6 ms more under the leaf cards until G8e.5's impostor
 
 ### Histogram auto exposure (ADR 0177)
 
-[ADR 0177](../../memory/decisions/0177-histogram-auto-exposure.md), after Brogan's 2026-10-09 playtest: from the start
+[ADR 0177](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0177-histogram-auto-exposure.md), after Brogan's 2026-10-09 playtest: from the start
 position, looking up the path (mostly canopy shade, a sun-facing slope and treetops in sun), the mean-luminance exposure
 pinned at its maximum boost and washed the sunlit slope to cream. `forest.mfres` now uses `AutoExposureMode.Histogram` with
 highlight protection (above). `g8e-histo-start-before` / `-after` in [`docs/images/forest/g8e/`](../images/forest/g8e/)
@@ -487,7 +487,7 @@ current).
 
 ### Look-dev (ADR 0178)
 
-[ADR 0178](../../memory/decisions/0178-forest-look-dev.md): Brogan gave five Unreal Engine forest screenshots (third-party:
+[ADR 0178](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0178-forest-look-dev.md): Brogan gave five Unreal Engine forest screenshots (third-party:
 not in the repo, described in the ADR) and asked for their mood, colours and light, not a pixel match. What reads as
 "Unreal" in them: a low sun ahead of the camera behind the trees, a bright warm haze that fades the distance and lifts
 every black, muted olive and sage greens with only back-lit leaves and grass glowing, soft contrast, a dense floor
@@ -560,7 +560,7 @@ most of the flight; the p99 frames are the vista over the whole valley. Measured
 engine's default sun shadows (4 × 2048² to 100 m) +12 ms, 3 × 2048² to 90 m +8 ms, 3 × 1024² to 110 m +1.2 ms;
 hex-tiling +3.5 ms; the trees +10 ms; the ground cover +5 ms (p50). The GPU, not the CPU, bounds every case.
 
-**G8e.2 shadows** ([ADR 0167](../../memory/decisions/0167-shadow-quality-staggered-pcss-contact-far.md)), `just forest-bench`
+**G8e.2 shadows** ([ADR 0167](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0167-shadow-quality-staggered-pcss-contact-far.md)), `just forest-bench`
 at 1920 × 1080, interleaved runs on a busy machine (other lanes' GPU and Docker work), the old sun (2 × 1024² to 60 m)
 against the new one with the same build:
 
@@ -576,7 +576,7 @@ staggered +4–6 ms of shadows; the first PCSS (16 point taps, no early-outs) +3
 +2–3 ms and a black forest floor; translation-only cascade margins 2.7 cascade passes a frame (turning). At the start of
 the lane, on a quieter machine, the old setup measured p50 13.0 ms, p99 20.25 ms, shadows 2.0 ms.
 
-**G8e.3 volumetric fog** ([ADR 0171](../../memory/decisions/0171-volumetric-fog.md)), `just forest-bench` at 1920 × 1080,
+**G8e.3 volumetric fog** ([ADR 0171](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0171-volumetric-fog.md)), `just forest-bench` at 1920 × 1080,
 interleaved runs on a busy machine (other lanes' GPU and Docker work: the sun shadows read 3.6–5.0 ms here against 2.0 ms
 quiet), the old look (screen-space shafts, sun scatter 0.3, no volumetrics) against the new with the same build:
 
@@ -589,7 +589,7 @@ The quieter pair (the second) is equal at the median and 1 ms apart at p99: the 
 and the difference stays inside this machine's run-to-run noise (the first pair's spread is larger than either change).
 A quiet-machine baseline is still to be recorded (`--write-baseline`). 0 B per frame.
 
-**G8e.1 light probes** ([ADR 0170](../../memory/decisions/0170-light-probe-volume.md)), `just forest-bench` at 1920 × 1080,
+**G8e.1 light probes** ([ADR 0170](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0170-light-probe-volume.md)), `just forest-bench` at 1920 × 1080,
 interleaved runs with the volume hidden (`--set Lighting.Visible=false`) on a busy machine (sun shadows 3.5–4.9 ms
 against 2.0 ms quiet):
 
@@ -602,7 +602,7 @@ against 2.0 ms quiet):
 The fog's per-step probe lookups were most of the first difference; looked up every fourth step and with a branchless
 layer lookup the pair is within noise. 0 B per frame.
 
-**G8e.5 foliage** ([ADR 0172](../../memory/decisions/0172-ez-tree-foliage-quality.md)), `just forest-bench` at
+**G8e.5 foliage** ([ADR 0172](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0172-ez-tree-foliage-quality.md)), `just forest-bench` at
 1920 × 1080, two interleaved rounds on a busy machine (other lanes' render tests), medians; before = the feature tip
 306a6183:
 
@@ -620,7 +620,7 @@ near cascades' leaf cards are the cost), so the Forest keeps 4 × 1024². Measur
 prepassed foliage +3.5 ms (replaced by invariant positions), each shadow density at 0.5–0.6 ≈ +2 ms of shadows (the
 layers it opens are drawn), level-wide prewarm misses (hitches up to 0.4 s, fixed). 0 B per frame.
 
-**G8e.7 art pass** ([ADR 0175](../../memory/decisions/0175-forest-art-pass.md)), `just forest-bench`, interleaved with the
+**G8e.7 art pass** ([ADR 0175](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0175-forest-art-pass.md)), `just forest-bench`, interleaved with the
 feature tip before it (b1f26cd7) on a quiet machine. Frame times are quantised to 16.7 / 33.3 ms on this display (FIFO
 presentation even with `--no-vsync`), so p50 is the share of frames over 16.7 ms; the native 1440p rows (all frames over
 16.7 ms) show the cost directly:
@@ -770,7 +770,7 @@ does not have are created unowned when it is ready.
   the feet; `SurfaceBody3D` has an exported `Surface`), else `SurfaceResolver` (a `Func<Vector3, string?>`; the content
   wave sets it to `Terrain3D.SurfaceAt`'s layer name), else `DefaultSurface` ("default"). `FootstepAudio` plays them
   ([Audio](#audio)).
-- **Wading.** `World3D.Water` ([Water](water.md#water-queries)): speed × `WadeSpeedScale(ImmersionAt(feet))`, plus the
+- **Wading.** `World3D.Water` ([Water](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/water.md#water-queries)): speed × `WadeSpeedScale(ImmersionAt(feet))`, plus the
   flow × `FlowPush` 0.3; more than `MaxWadeImmersion` 1.2 m ahead is a soft wall (no swimming).
 - **Settings.** `ForestSettings` (FOV, sensitivity, invert Y, pad look speed, head bob, the audio volumes and the
   graphics options changed in the [pause menu](#pause-menu)) is read from `settings.json` in the user data folder when
@@ -788,7 +788,7 @@ press), `crouch` (C, Ctrl), `crouch_toggle` (B), `jump` (Space, A), `interact` (
 
 `Forest/Src/Audio/`: the whole soundscape is **procedural** (no recorded or downloaded audio, so nothing to list in
 `NOTICE.md`): seeded noise, filters and ZzFX, synthesised once into in-memory `AudioStream`s (`AudioStream.FromSamples`;
-[ADR 0162](../../memory/decisions/0162-procedural-forest-audio.md)).
+[ADR 0162](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0162-procedural-forest-audio.md)).
 
 ### Wiring
 
@@ -849,7 +849,7 @@ sweeps the **Ambience** and **Water** buses (wind, leaves, birds, the brook, the
 - An open door gives up `OpenDoorLeak` (30 %) of it, following the swing: −6.3 dB and about 1.4 kHz with the door wide
   open. From outside the door changes nothing.
 - The low-pass is the layout's `AudioEffectLowPass`, moved live through `AudioBus.LowPassHz`, the engine's one
-  live-automated effect parameter ([audio](audio.md#buses)). It is a one-pole, 6 dB/oct: what gets through is dull, not
+  live-automated effect parameter ([audio](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/audio.md#buses)). It is a one-pole, 6 dB/oct: what gets through is dull, not
   gone. At `AudioEffectLowPass.OpenHz` it passes the signal unchanged, so the outdoor levels above stay as they were.
 - `ApplySettings` is the one place that sets the buses (layout + slider + room), and the per-frame path calls it only
   while `Enclosure` moves, so the sliders work indoors and leaving the room restores exactly what the player set.
@@ -865,7 +865,7 @@ Struct maths and property sets on existing players: the stream's closest-point s
 schedule and footsteps allocate nothing (`ForestAudioTests.FramesAllocateNothing`: 600 frames of walking with birds,
 footsteps on every surface and the server rendering, 0 B).
 
-**G8e.8 TAA upscaling** ([ADR 0174](../../memory/decisions/0174-taa-upscaling.md)): the project renders the 3D scene at
+**G8e.8 TAA upscaling** ([ADR 0174](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0174-taa-upscaling.md)): the project renders the 3D scene at
 0.75 (`rendering.scaling3DScale`) and TAAU upscales it (`rendering.scaling3DMode: Taau`); `++ --scale 1` is native
 resolution, and the benchmark reports both resolutions (`RenderWidth`, `RenderHeight`, `Scaling` in the JSON). Apple M5
 (MoltenVK), `just forest-bench`, no other GPU process running, two runs where given (the laptop's display caps the
@@ -890,7 +890,7 @@ M-series Pro) is not reached on this base M5 yet; 0 B per frame (one native run 
 
 ## Loading screen (ADR 0183)
 
-The game starts behind a loading screen ([async loading](project-and-gamehost.md#async-loading-and-the-loading-screen-adr-0183)):
+The game starts behind a loading screen ([async loading](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/project-and-gamehost.md#async-loading-and-the-loading-screen-adr-0183)):
 `project.mfproj` sets `"loading": { "screen": "Assets/UI/loading.rml" }`, a document styled like the pause menu
 (`Assets/UI/loading.rcss`): the R1 glade shot (`loading-glade.jpg`) drifting slowly behind the menu's dark green
 scrim, the brand block ("MAINFRAME ENGINE", **Forest Demo**), and a sunlight-gold bar with the stage and three pulsing
@@ -904,7 +904,7 @@ and paints ("Carving the stream"), grows the trees and bushes and bakes their im
 "Shaping the terrain") and the props ("Placing props"), all before the scene enters the tree; ready then only connects
 the player and the audio. `PollLoaded` keeps the screen up through the pre-warm (every batch shown for
 `PrewarmFrames`: "Uploading to the GPU", "Compiling shaders"). The editor opens the scene the same way
-([ADR 0238](../../memory/decisions/0238-editor-async-loading.md), the editor's [loading window](editor.md#loading-window)):
+([ADR 0238](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0238-editor-async-loading.md), the editor's [loading window](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/editor.md#loading-window)):
 `SceneLoadProgress.EditMode` makes the worker build the editor's variant (no gameplay parts, as the edit-mode ready
 does). Loaded synchronously (`--sync-load`, tests, code reload) it builds in ready as before; `ValleyTests` checks both
 builds match node for node.
@@ -939,7 +939,7 @@ The `Dev` autoload (`ForestDev`) is idle unless started with game arguments afte
   past the fall, over the pine canopy, down to the pond and back to the trailhead) for n frames (default 1 800); it
   prints p50/p90/p99/p99.9/max of the wall-clock frame intervals, the sun shadows', SSAO's, the volumetric fog's and
   auto exposure's GPU time and the most draws, writes JSON and compares p50 and p99 with the baseline (exit 1 when more
-  than 10 % slower or when a frame allocated). The [frame profiler](profiler.md) records the flight: the GPU columns
+  than 10 % slower or when a frame allocated). The [frame profiler](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/profiler.md) records the flight: the GPU columns
   are its zones, and the JSON's `GpuZones` (every pass and post effect) and `CpuScopes` (the ten scopes with the most
   self time) hold p50/p99 per zone or scope, read from its frames. `--trace file.json` also writes the flight as a
   Chrome trace (Perfetto). `just forest-bench` runs it at 1920 × 1080 against `Examples/Forest/benchmark-baseline.json`
@@ -957,11 +957,11 @@ The controller has two fixes for the terrain: on 0.5 m triangles it lost the flo
 triangle's plane leaves it above the next, flatter one, and `MoveAndSlide` does not snap a body moving up), so a ray
 within `FloorSnapLength` now snaps it back; and touching down is a footstep only after `LandingAirTime` (0.2 s) in the
 air. Jitter2's "EPA could not converge" warning, which character queries on the terrain hit every few seconds and whose
-string Jitter2 allocates, is muted for those queries (`JitterLogMute`, [Physics](physics.md)).
+string Jitter2 allocates, is muted for those queries (`JitterLogMute`, [Physics](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/physics.md)).
 
 ## Pause menu
 
-[ADR 0180](../../memory/decisions/0180-forest-settings-menu.md). **Escape** (or **Start**) opens it over the running
+[ADR 0180](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0180-forest-settings-menu.md). **Escape** (or **Start**) opens it over the running
 world and closes it again; gamepad **B** closes it. While it is open the player is disabled (it stands still), the mouse
 is free and the world keeps running: wind, water, birds and dust move, and a fly-over keeps flying behind it, so a
 setting's effect shows at once. Resume (or Escape) recaptures the mouse and saves what changed; Quit saves and quits.
@@ -973,7 +973,7 @@ setting's effect shows at once. Resume (or Escape) recaptures the mouse and save
 | **Graphics** | *Display*: quality (Low / Medium / High / Custom, see below), upscaling (TAAU / FSR 1 / native), render scale (50–100 %), anti-aliasing (TAA / FXAA / off), VSync, field of view, the frame-rate readout. *Shadows and light*: shadow resolution (512–4096), distance (40–300 m), cascades (1–4), distant tree shadows (the impostors' shadow density, 20–100 %; ADR 0209), soft shadows (PCSS: the sun's 0.5° disc or 0), contact shadows, ambient occlusion and its strength. *Atmosphere*: haze (the distance fog, 0–400 % of the look), volumetric fog and its density (0–400 %), screen-space light shafts, wind (0–400 %; the trees, the grass and the wind sound). *Sun (lighting bake approximate)*: height (2–85°) and direction (0–355°). *Camera and post-processing*: tonemapper (AgX / ACES / Filmic / Reinhard), exposure (±2 EV), auto exposure, glow (0–400 %), the colour grade, depth of field and its focus distance, film grain, vignette, chromatic aberration. *Vegetation*: ground cover density (10–100 %) and distance (25–100 %), tree detail distance (where trees become impostors, 60–250 m) |
 | **Audio** | master, ambience (wind, leaves, birds, the hearth), water (the brook, the falls), footsteps (the Foley bus), mute |
 | **Controls** | mouse sensitivity, invert look, gamepad look speed, head bob; the keys for reference (E opens a door) |
-| **Cameras** | Return to player; **Fly-over**: a cinematic camera along the benchmark spline (a closed `Curve3D` sampled by arc length, [Paths](paths.md)) at 7 m/s (`ForestCameras.FlyOverSpeed`), looking 14 m ahead with an eased turn, closed into a ≈ 70 s loop, lifted wherever the curve between the spline's points would come within 1.5 m of the ground or the water (`ForestCameras.MinClearance`; the first leg sagged into the rising path); **Free camera**: WASD, Space up, C down, Shift faster, mouse or right stick (`FreeFlyCamera`, no collision); the reference shots **R1–R9** (Glade, Fall, Bridge, Vista, Floor, Pines, Fall close, Woodland, Cabin) as cards with thumbnails (a full 3 × 3 grid), with their photo lenses. In a shot, A / D (or left / right) step through the shots. A camera closes the menu; Escape then opens it again on the Cameras page |
+| **Cameras** | Return to player; **Fly-over**: a cinematic camera along the benchmark spline (a closed `Curve3D` sampled by arc length, [Paths](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/paths.md)) at 7 m/s (`ForestCameras.FlyOverSpeed`), looking 14 m ahead with an eased turn, closed into a ≈ 70 s loop, lifted wherever the curve between the spline's points would come within 1.5 m of the ground or the water (`ForestCameras.MinClearance`; the first leg sagged into the rising path); **Free camera**: WASD, Space up, C down, Shift faster, mouse or right stick (`FreeFlyCamera`, no collision); the reference shots **R1–R9** (Glade, Fall, Bridge, Vista, Floor, Pines, Fall close, Woodland, Cabin) as cards with thumbnails (a full 3 × 3 grid), with their photo lenses. In a shot, A / D (or left / right) step through the shots. A camera closes the menu; Escape then opens it again on the Cameras page |
 
 ![The pause menu's Cameras page](../images/forest/menu-cameras.jpg)
 
@@ -1005,7 +1005,7 @@ quality=0|1|2`):
   `IRenderer.VSync`). It records the scene's own values: the defaults ("Reset to defaults", per page) and the
   baselines the relative rows scale (haze, fog density, glow, wind: 100 % is the look).
 - Everything applies through runtime properties the engine already had, except the ground cover: the terrain's
-  `FoliageDensityScale` and `FoliageDistanceScale` are new ([Terrain](terrain.md); they thin and shorten the drawn
+  `FoliageDensityScale` and `FoliageDistanceScale` are new ([Terrain](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/terrain.md); they thin and shorten the drawn
   prefix of every foliage tile, no rebuild). The shadow rows write the sun's own properties (resolution, distance,
   cascades, `LightAngularDistance`, `ContactShadows`), so a change of the Forest's shadow defaults is a change of the
   rows' defaults.
@@ -1091,7 +1091,7 @@ flyover|free|<1-8|name>` starts a camera, `--option key=value` sets an option fo
 `Forest.Tests` is not in CI yet (the G8d.9 CI step and `build/forest-smoke.sh` are still to do).
 
 **Engine render test `forest-mini`** (G8d.15, `Tests/MainframeEngine.RenderTests/ForestMiniTests.cs`, scene
-`ForestMiniScene` in the render host; [Testing → Render tests](testing.md#render-tests)): the Forest's frame in miniature,
+`ForestMiniScene` in the render host; [Testing → Render tests](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/testing.md#render-tests)): the Forest's frame in miniature,
 built in code from engine assets only (no `Examples/Forest` content, so CI needs no LFS pull): a 32 × 32 m Realistic
 terrain with three generated 256² splat layers (grass, dirt along the stream, rock on an outcrop), three Pine Medium and
 three Aspen Medium trees from fixed seeds with G8e.5's foliage (clusters, hierarchical wind, per-instance levels; the
@@ -1111,53 +1111,53 @@ unchanged.
 
 | Phase | Built | Where |
 |---|---|---|
-| G8d.1 physical sky | `Sky.Mode = Physical` (transmittance, multiple-scattering and sky-view LUTs), sun from the first `DirectionalLight3D`, IBL from it | [Sky](sky.md#physical-sky-adr-0154), [ADR 0154](../../memory/decisions/0154-physical-sky-fxaa-auto-exposure.md) |
-| G8d.2 height fog | `WorldEnvironment` fog with height falloff and sun in-scattering, forward-shaded in every lit and sky shader | [Lighting → Fog](lighting.md#fog) |
-| G8d.3 auto exposure | average (ADR 0154), then a histogram with highlight protection | [Color pipeline](color-pipeline.md#auto-exposure-adr-0154), [ADR 0177](../../memory/decisions/0177-histogram-auto-exposure.md) |
-| G8d.4 LUT, FXAA, AA setting | FXAA (ADR 0154); the `.cube` LUT came with the cinematic grade (ADR 0168); `rendering.antiAliasing` | [Color pipeline](color-pipeline.md#fxaa-adr-0154), [ADR 0168](../../memory/decisions/0168-cinematic-post-chain.md) |
-| G8d.5 soft sun shadows | PCSS from `LightAngularDistance`, staggered cascades, coarse casters, a far shadow | [ADR 0167](../../memory/decisions/0167-shadow-quality-staggered-pcss-contact-far.md), [ADR 0179](../../memory/decisions/0179-consistent-shadow-casters-across-cascades.md) |
-| G8d.6 light shafts | screen-space shafts (ADR 0160), now off in the Forest: volumetric fog draws the shafts (ADR 0171) | [Post-processing → Volumetric fog](post-processing.md#volumetric-fog) |
-| G8d.7 contact shadows | built ahead of M11 on the depth prepass (ADR 0163) | [ADR 0167](../../memory/decisions/0167-shadow-quality-staggered-pcss-contact-far.md) |
-| G8d.8 TAA | built ahead of M11 (ADRs 0163, 0166), then TAAU (ADR 0174) | [Post-processing](post-processing.md), [ADR 0166](../../memory/decisions/0166-taa.md) |
+| G8d.1 physical sky | `Sky.Mode = Physical` (transmittance, multiple-scattering and sky-view LUTs), sun from the first `DirectionalLight3D`, IBL from it | [Sky](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/sky.md#physical-sky-adr-0154), [ADR 0154](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0154-physical-sky-fxaa-auto-exposure.md) |
+| G8d.2 height fog | `WorldEnvironment` fog with height falloff and sun in-scattering, forward-shaded in every lit and sky shader | [Lighting → Fog](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/lighting.md#fog) |
+| G8d.3 auto exposure | average (ADR 0154), then a histogram with highlight protection | [Color pipeline](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/color-pipeline.md#auto-exposure-adr-0154), [ADR 0177](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0177-histogram-auto-exposure.md) |
+| G8d.4 LUT, FXAA, AA setting | FXAA (ADR 0154); the `.cube` LUT came with the cinematic grade (ADR 0168); `rendering.antiAliasing` | [Color pipeline](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/color-pipeline.md#fxaa-adr-0154), [ADR 0168](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0168-cinematic-post-chain.md) |
+| G8d.5 soft sun shadows | PCSS from `LightAngularDistance`, staggered cascades, coarse casters, a far shadow | [ADR 0167](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0167-shadow-quality-staggered-pcss-contact-far.md), [ADR 0179](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0179-consistent-shadow-casters-across-cascades.md) |
+| G8d.6 light shafts | screen-space shafts (ADR 0160), now off in the Forest: volumetric fog draws the shafts (ADR 0171) | [Post-processing → Volumetric fog](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/post-processing.md#volumetric-fog) |
+| G8d.7 contact shadows | built ahead of M11 on the depth prepass (ADR 0163) | [ADR 0167](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0167-shadow-quality-staggered-pcss-contact-far.md) |
+| G8d.8 TAA | built ahead of M11 (ADRs 0163, 0166), then TAAU (ADR 0174) | [Post-processing](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/post-processing.md), [ADR 0166](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0166-taa.md) |
 
 ## Decisions
 
-The proposal's decisions (accepted by Brogan on 2026-10-08, [ADR 0149](../../memory/decisions/0149-terrain-trees-water-engine-features.md)),
+The proposal's decisions (accepted by Brogan on 2026-10-08, [ADR 0149](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0149-terrain-trees-water-engine-features.md)),
 with what happened to each:
 
 1. `FirstPersonController` stays Forest code; a second user makes it a template option, not an engine node. **Holds.**
 2. No froxel volumetric fog until M11 brings compute. **Superseded** by G8e.3: volumetric fog on fragment passes
-   ([ADR 0171](../../memory/decisions/0171-volumetric-fog.md)).
+   ([ADR 0171](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0171-volumetric-fog.md)).
 3. No desktop texture compression for the 2 GiB budget; adopt BC7/BC5 with M12's KTX2 cooker. **Holds.**
 4. No upscaling for Medium. **Superseded:** the Forest renders its 3D view at 0.75 with TAAU
-   ([ADR 0174](../../memory/decisions/0174-taa-upscaling.md)).
+   ([ADR 0174](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0174-taa-upscaling.md)).
 5. No clouds with the physical sky (the HDRI option has them). **Holds.**
 6. Self-contained player zips in the release. **Not built:** the release attaches the source zip only.
 7. Stay within the 400 MB LFS budget and never pull Forest content in CI. **Holds** (`forest-mini` uses engine assets).
 8. No underwater rendering. **Holds.**
 9. The sun's colour stays authored. **Holds.**
 10. Dithered cross-fade between mesh LODs only if pops show. **Built** for trees: per-instance levels cross-fade
-    ([ADR 0172](../../memory/decisions/0172-ez-tree-foliage-quality.md)).
+    ([ADR 0172](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0172-ez-tree-foliage-quality.md)).
 11. No grass bending around the player. **Holds.**
 12. Post effects only in Play, not the editor viewport. **Changed:** the editor previews the post-processing profile
-    ([ADR 0169](../../memory/decisions/0169-post-processing-profile-and-editor-preview.md)).
+    ([ADR 0169](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0169-post-processing-profile-and-editor-preview.md)).
 
 ## Visual quality (G8e)
 
-G8e gave the Forest its "Unreal look" in eight phases ([ADR 0164](../../memory/decisions/0164-forest-visual-quality-plan.md),
+G8e gave the Forest its "Unreal look" in eight phases ([ADR 0164](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0164-forest-visual-quality-plan.md),
 approved on 2026-10-08). Each phase is an engine feature documented with its subsystem; the Forest's settings for them
 are in [The look](#the-look-forestscenecreateenvironment-the-sun-assetspostprocessmfres) and the sections above.
 
 | Phase | Built | As built |
 |---|---|---|
-| G8e.1 Sky occlusion and bounce light | `LightProbeVolume` (terrain-following, SH L1 sky visibility and bounce), GTAO bent normals, specular occlusion, the Forest's committed bake; the indirect-light view and the editor's probe overlay | [Lighting → Light probes](lighting.md#light-probes), ADRs [0170](../../memory/decisions/0170-light-probe-volume.md), [0275](../../memory/decisions/0275-indirect-light-view-and-probe-overlay.md) |
-| G8e.2 Shadow quality | staggered cascades, coarse casters, PCSS, contact shadows, the far shadow | [Shadow system](shadow-system.md), ADRs [0167](../../memory/decisions/0167-shadow-quality-staggered-pcss-contact-far.md), [0179](../../memory/decisions/0179-consistent-shadow-casters-across-cascades.md) |
-| G8e.3 Volumetric light | the sun through its cascades at ½ resolution with temporal reprojection; a Medium tier | [Post-processing → Volumetric fog](post-processing.md#volumetric-fog), ADRs [0171](../../memory/decisions/0171-volumetric-fog.md), [0276](../../memory/decisions/0276-volumetric-fog-quality-tier.md) |
-| G8e.4 Cinematic post | Godot's tonemappers with AgX, adjustments and `.cube` LUTs, high-quality glow with the glow map, depth of field, film effects | [Color pipeline](color-pipeline.md), ADRs [0168](../../memory/decisions/0168-cinematic-post-chain.md), 0277 |
-| G8e.5 Foliage | Ez Tree leaf clusters, hierarchical wind and gusts (grass too), bark detail, coverage mips, octahedral impostors with per-instance cross-fades, birch, spruce, fir and beech | [Procedural trees → Foliage quality](procedural-trees.md#foliage-quality-adr-0172), ADRs [0172](../../memory/decisions/0172-ez-tree-foliage-quality.md), 0278 |
-| G8e.6 Water | the per-view scene copy, refraction, SSR, caustics, falls and spray; sky reflections under probes | [Water](water.md), ADRs [0173](../../memory/decisions/0173-water-scene-copy-refraction-ssr-falls.md), 0279 |
-| G8e.7 Art pass | the terrain macro texture and `TerrainBlend`, scans and clutter, the understorey, R6/R7, the fitted grade; look-dev against the references | [Art pass](#art-pass-g8e7), [Look-dev](#look-dev-adr-0178), ADRs [0175](../../memory/decisions/0175-forest-art-pass.md), [0177](../../memory/decisions/0177-histogram-auto-exposure.md), [0178](../../memory/decisions/0178-forest-look-dev.md) |
-| G8e.8 TAA upscaling | `scaling3DMode`/`scaling3DScale`, TAAU in the resolve with the mip bias, RCAS, FSR 1; the Forest at 0.75 | [Post-processing → Render scaling](post-processing.md), ADR [0174](../../memory/decisions/0174-taa-upscaling.md) |
+| G8e.1 Sky occlusion and bounce light | `LightProbeVolume` (terrain-following, SH L1 sky visibility and bounce), GTAO bent normals, specular occlusion, the Forest's committed bake; the indirect-light view and the editor's probe overlay | [Lighting → Light probes](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/lighting.md#light-probes), ADRs [0170](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0170-light-probe-volume.md), [0275](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0275-indirect-light-view-and-probe-overlay.md) |
+| G8e.2 Shadow quality | staggered cascades, coarse casters, PCSS, contact shadows, the far shadow | [Shadow system](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/shadow-system.md), ADRs [0167](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0167-shadow-quality-staggered-pcss-contact-far.md), [0179](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0179-consistent-shadow-casters-across-cascades.md) |
+| G8e.3 Volumetric light | the sun through its cascades at ½ resolution with temporal reprojection; a Medium tier | [Post-processing → Volumetric fog](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/post-processing.md#volumetric-fog), ADRs [0171](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0171-volumetric-fog.md), [0276](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0276-volumetric-fog-quality-tier.md) |
+| G8e.4 Cinematic post | Godot's tonemappers with AgX, adjustments and `.cube` LUTs, high-quality glow with the glow map, depth of field, film effects | [Color pipeline](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/color-pipeline.md), ADRs [0168](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0168-cinematic-post-chain.md), 0277 |
+| G8e.5 Foliage | Ez Tree leaf clusters, hierarchical wind and gusts (grass too), bark detail, coverage mips, octahedral impostors with per-instance cross-fades, birch, spruce, fir and beech | [Procedural trees → Foliage quality](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/procedural-trees.md#foliage-quality-adr-0172), ADRs [0172](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0172-ez-tree-foliage-quality.md), 0278 |
+| G8e.6 Water | the per-view scene copy, refraction, SSR, caustics, falls and spray; sky reflections under probes | [Water](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/water.md), ADRs [0173](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0173-water-scene-copy-refraction-ssr-falls.md), 0279 |
+| G8e.7 Art pass | the terrain macro texture and `TerrainBlend`, scans and clutter, the understorey, R6/R7, the fitted grade; look-dev against the references | [Art pass](#art-pass-g8e7), [Look-dev](#look-dev-adr-0178), ADRs [0175](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0175-forest-art-pass.md), [0177](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0177-histogram-auto-exposure.md), [0178](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0178-forest-look-dev.md) |
+| G8e.8 TAA upscaling | `scaling3DMode`/`scaling3DScale`, TAAU in the resolve with the mip bias, RCAS, FSR 1; the Forest at 0.75 | [Post-processing → Render scaling](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/post-processing.md), ADR [0174](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0174-taa-upscaling.md) |
 
 Before/after and feature-off/on pairs for every phase but G8e.7 (whose are the look-dev sets) are in
 [Reference shots](#reference-shots).
@@ -1228,6 +1228,6 @@ history). The build differs from it here:
 
 ## Related
 
-[Water](water.md) · [Audio](audio.md) · [Demo](demo.md) · [Cameras & input](cameras-and-input.md) · [Physics](physics.md) ·
-[Projects & GameHost](project-and-gamehost.md) · [Testing](testing.md) · [Visual quality (G8e)](#visual-quality-g8e) ·
-[ADR 0149](../../memory/decisions/0149-terrain-trees-water-engine-features.md)
+[Water](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/water.md) · [Audio](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/audio.md) · [Demo](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/demo.md) · [Cameras & input](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/cameras-and-input.md) · [Physics](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/physics.md) ·
+[Projects & GameHost](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/project-and-gamehost.md) · [Testing](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/testing.md) · [Visual quality (G8e)](#visual-quality-g8e) ·
+[ADR 0149](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0149-terrain-trees-water-engine-features.md)

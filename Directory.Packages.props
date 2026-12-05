@@ -1,0 +1,7 @@
+<Project>
+  <!--
+    Central package versions: the engine's (engine/Directory.Packages.props), so the games test with the same xunit and
+    test SDK as the engine they build against. A package only the showcases use gets its PackageVersion here.
+  -->
+  <Import Project="engine/Directory.Packages.props" />
+</Project>

@@ -1,0 +1,143 @@
+name: CI
+
+# No push trigger: main only changes through pull requests that already passed this workflow.
+on:
+  pull_request:
+  workflow_dispatch:
+  workflow_call: # publish.yml runs it before releasing
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+
+jobs:
+  test:
+    # Forest.Tests and Neon.Tests against engine/ (no GPU). LFS: the engine's build content (as the engine's CI pulls it)
+    # and Neon's (its apartment tests read the model); the Forest's tests need none. Cached by object ID.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Engine submodule (and Spine, the only engine submodule a build needs)
+        run: |
+          git submodule update --init --depth 1 engine
+          git -C engine submodule update --init --depth 1 Plugins/Spine
+
+      - name: List LFS objects
+        run: |
+          {
+            git lfs ls-files -l --include="Examples/Neon/**"
+            git -C engine lfs ls-files -l --exclude="docs/**,Examples/**,Tests/**"
+          } | cut -d' ' -f1 | sort > .lfs-assets-id
+
+      - name: Cache LFS objects
+        uses: actions/cache@v4
+        with:
+          path: |
+            .git/lfs
+            .git/modules/engine/lfs
+          key: lfs-test-${{ hashFiles('.lfs-assets-id') }}
+          restore-keys: lfs-test-
+
+      - name: Fetch LFS objects
+        run: |
+          git lfs pull --include="Examples/Neon/**"
+          git -C engine lfs pull --exclude="docs/**,Examples/**,Tests/**"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-${{ hashFiles('engine/Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-
+
+      - name: Forest tests
+        run: dotnet test Examples/Forest/Forest.Tests -c Release -p:CompileShaders=false
+
+      - name: Neon tests
+        run: dotnet test Examples/Neon/Neon.Tests -c Release -p:CompileShaders=false
+
+  shaders:
+    # Neon's surface shaders: the committed SPIR-V and layouts match their sources.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Engine submodule
+        run: git submodule update --init --depth 1 engine
+
+      - name: Install Slang and SPIRV-Tools
+        env:
+          SLANG_VERSION: "2026.1"
+          SLANG_SHA256: "db8ac338b5558aa0f183a63756cfa386751ab79690c5d9ff80e71d32864eb8d5"
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends spirv-tools
+          curl -fsSL -o slang.tar.gz "https://github.com/shader-slang/slang/releases/download/v${SLANG_VERSION}/slang-${SLANG_VERSION}-linux-x86_64.tar.gz"
+          echo "${SLANG_SHA256}  slang.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/slang" && tar -xzf slang.tar.gz -C "$RUNNER_TEMP/slang"
+          echo "$RUNNER_TEMP/slang/bin" >> "$GITHUB_PATH"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Surface shaders are current
+        run: dotnet run --project engine/Tools/MainframeEngine.ShaderBuild -- check Examples/Neon/Assets
+
+  workflow:
+    # The Mainframe workflow's check (.agents/workflow.md).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          fetch-depth: 2
+
+      - name: Check the workflow's copy and documents
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          base=HEAD
+          if [ "$EVENT" = "pull_request" ]; then
+            base=HEAD^1
+          fi
+          bash .agents/mainframe-workflow/scripts/check.sh --base "$base"
+
+  ci-success:
+    # The single required status check (repo ruleset). Do not rename.
+    if: always()
+    needs: [test, shaders, workflow]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: All jobs succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for result in $RESULTS; do
+            if [ "$result" != "success" ]; then
+              echo "::error::A required job did not succeed."
+              exit 1
+            fi
+          done
