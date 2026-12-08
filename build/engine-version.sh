@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Prints the engine version the engine/ submodule is on: its exact vX.Y.Z tag without the v. Fails when engine/ is not on
-# a release tag, since a showcase release is tagged with the engine release it runs on (ADR 0289).
+# Prints the engine version the games build against: MainframeEngineVersion in Examples/<Game>/Directory.Build.props.
+# A showcase release is tagged with it (engine ADR 0289), so it fails when the games differ or name a non-release version.
 set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
-tag="$(git -C "$repo/engine" describe --tags --exact-match --match 'v[0-9]*.[0-9]*.[0-9]*' 2>/dev/null || true)"
-if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  echo "error: engine/ ($(git -C "$repo/engine" rev-parse --short HEAD)) is not on an engine release tag vX.Y.Z" >&2
+versions="$(sed -n -E 's|.*<MainframeEngineVersion>([^<]*)</MainframeEngineVersion>.*|\1|p' \
+  "$repo"/Examples/{Forest,Neon}/Directory.Build.props | sort -u)"
+if [[ ! "$versions" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "error: the games' MainframeEngineVersion must be one engine release X.Y.Z, found: $(echo $versions)" >&2
   exit 1
 fi
-echo "${tag#v}"
+echo "$versions"

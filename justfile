@@ -1,32 +1,26 @@
 # Mainframe Engine showcase — local commands. `just` lists them. CI calls dotnet directly (see .github/workflows/ci.yml).
-# The games build against the engine submodule at engine/ (`just engine-init` after a clone).
+# The games build against the MainframeEngine NuGet package (MainframeEngineVersion in Examples/<Game>/Directory.Build.props).
 
 set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 
 artifacts := justfile_directory() / "artifacts"
-# Folders with committed surface-shader SPIR-V (.slang, engine ADR 0237)
-surface_shader_folders := "Examples/Neon/Assets"
+# The game executable whose Assets/ hold surface shaders with committed SPIR-V (.slang, engine ADR 0237)
+surface_shader_project := "Examples/Neon/Neon.Desktop"
 
 # List recipes
 default:
     @just --list
 
-# Check out the engine submodule and the one engine submodule a build needs (Spine), with the engine's LFS content
-engine-init:
-    git submodule update --init engine
-    git -C engine submodule update --init Plugins/Spine
-    git -C engine lfs pull
-
 # Unit tests of both games (no GPU)
 test: forest-test neon-test
 
-# Rebuild Neon's surface shaders' SPIR-V and layouts (needs slangc from the Vulkan SDK)
-canvas-shaders *folders=surface_shader_folders:
-    dotnet run --project engine/Tools/MainframeEngine.ShaderBuild -- build {{folders}}
+# Rebuild Neon's surface shaders' SPIR-V and layouts with the package's mf-shaders (needs slangc from the Vulkan SDK)
+canvas-shaders project=surface_shader_project:
+    dotnet msbuild {{project}} -restore -nologo -v:m -t:MainframeShaders
 
 # Fail when a surface shader's committed SPIR-V or layout is stale
-shaders-check *folders=surface_shader_folders:
-    dotnet run --project engine/Tools/MainframeEngine.ShaderBuild -- check {{folders}}
+shaders-check project=surface_shader_project:
+    dotnet msbuild {{project}} -restore -nologo -v:m -t:MainframeShaders -p:MainframeShadersCommand=check
 
 # The Forest, a first-person walk, in Release (game flags after ++: --autowalk checks 0 B per frame, --no-capture)
 forest *args:
@@ -42,7 +36,7 @@ forest-bench *args:
 
 # Regenerate the Forest's app icon from Examples/Forest/Brand/*.svg: PNGs, forest.ico, forest.icns and the window icon Assets/Brand/icon.png (needs inkscape; .icns needs macOS)
 forest-brand:
-    engine/build/brand/app-icon.sh Examples/Forest/Brand forest
+    build/brand/app-icon.sh Examples/Forest/Brand forest
     mkdir -p Examples/Forest/Assets/Brand && cp Examples/Forest/Brand/png/icon-256.png Examples/Forest/Assets/Brand/icon.png
 
 # Build the Forest's log cabin (Assets/Art/Cabin/cabin.gltf) headless in Blender from Tools/cabin/build_cabin.py, then its .mfmeta sidecars (BLENDER=<path> overrides; args: --preview DIR, --verify DIR)
@@ -72,7 +66,7 @@ neon-screenshots frames="240":
 
 # Regenerate Neon's app icon from Examples/Neon/Brand/*.svg: PNGs, neon.ico, neon.icns and the window icon Assets/Brand/icon.png (needs inkscape; .icns needs macOS)
 neon-brand:
-    engine/build/brand/app-icon.sh Examples/Neon/Brand neon
+    build/brand/app-icon.sh Examples/Neon/Brand neon
     mkdir -p Examples/Neon/Assets/Brand && cp Examples/Neon/Brand/png/icon-256.png Examples/Neon/Assets/Brand/icon.png
 
 # Render Neon's synthesised soundscape to Examples/Neon/artifacts/audio/*.wav (mixes) and artifacts/audio/sounds/ (every sound) and check their levels
@@ -91,7 +85,7 @@ neon-art *args:
 neon-city-art *args:
     "${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}" -b --factory-startup --python Examples/Neon/Tools/city/build_city_kit.py -- {{args}}
 
-# The release zips the editor's Download menu fetches, exactly like the publish workflow (version: the engine's, default this engine/ tag)
+# The release zips the editor's Download menu fetches, exactly like the publish workflow (version: the engine's, default the games' MainframeEngineVersion)
 publish-local version="":
     #!/usr/bin/env bash
     set -euo pipefail

@@ -7,8 +7,8 @@ small forest with a stream, meant to look like a UE or Unity scene (G8d, [ADR 01
 [ADR 0155](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0155-curve3d-river3d-forest-project.md); the G8d proposal's [budgets](#budgets),
 [rendering phases](#rendering-phases-g8d1g8d8) and [decisions](#decisions) are below, with the
 [changes from the proposal](#changes-from-the-proposal)).
-Like the [Demo](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/demo.md) it is a real game project with its own `Examples/Forest/Forest.slnx`, built against the engine submodule
-(`MainframeEnginePath = ../../engine`). It lived in the engine repo until it moved here with its history (engine ADR 0289).
+Like the [Demo](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/demo.md) it is a real game project with its own `Examples/Forest/Forest.slnx`, built against the `MainframeEngine`
+NuGet package (`MainframeEngineVersion` in `Examples/Forest/Directory.Build.props`). It lived in the engine repo until it moved here with its history (engine ADR 0289).
 
 **Current state: the playable valley.** The project, the first-person controller, the CC0 art ([Assets](#assets)), the
 procedural [audio](#audio) and [the valley](#the-valley): a generated 320 m terrain with a stream (a small fall, three

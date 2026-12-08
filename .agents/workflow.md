@@ -17,7 +17,7 @@ In the block above, paths are relative to the repo root and a blank value means 
 
 ## Gates
 
-Commands that must pass before shipping. The engine submodule must be checked out (`just engine-init`).
+Commands that must pass before shipping. The engine comes from NuGet: no engine checkout needed.
 
 - `just test`
 - `just shaders-check` (needs `slangc` from the Vulkan SDK)
@@ -30,7 +30,7 @@ Commands that must pass before shipping. The engine submodule must be checked ou
 
 Use `move` when finished proposals move to a current-state doc. Engine changes the games need are not made here: they
 are an issue and a PR in [mainframe-engine](https://github.com/Mainframe-Games/mainframe-engine) (the
-[engine bug](mainframe-workflow/workflow/engine-bug.md) flow), then a bump of `engine/`.
+[engine bug](mainframe-workflow/workflow/engine-bug.md) flow), then a bump of `MainframeEngineVersion` in both games once the engine releases it.
 
 ## Commits
 
@@ -43,7 +43,7 @@ PRs squash-merge, and their branch is deleted on merge. GitHub enforces both.
 
 - `main` is PR-only and `ci-success` must pass. No force pushes.
 - Branches are `feature/<slug>` or `fix/<slug>`.
-- Releases come from `publish.yml`, tagged with the engine release `engine/` is on. Never bump versions in files.
+- Releases come from `publish.yml`, tagged with the games' `MainframeEngineVersion`. Never bump versions in files.
 - GitHub Actions minutes are scarce: run things locally first.
 
 ## Human checks
