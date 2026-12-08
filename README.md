@@ -56,19 +56,18 @@ nearest-light selection, baked probes, and synthesised sound with an adaptive-mu
 
 ## Play
 
-Each [release](../../releases) has both games as projects for the editor's Download menu, tagged with the engine release
-they run on. To build them from source (.NET 11 SDK, Git LFS, [just](https://github.com/casey/just)):
+The showcase is not released: it dogfoods the engine. Build both games from source (.NET 11 SDK, Git LFS,
+[just](https://github.com/casey/just)):
 
 ```bash
-git clone --recurse-submodules=engine https://github.com/Mainframe-Games/mainframe-engine-showcase.git
+git clone https://github.com/Mainframe-Games/mainframe-engine-showcase.git
 cd mainframe-engine-showcase
-just engine-init
 just forest
 just neon
 ```
 
-The engine is the `engine/` submodule and both games build it from source. See [AGENTS.md](AGENTS.md) for every
-command and the rules for changing the engine.
+Both games reference the `MainframeEngine` NuGet package, like any `dotnet new mfgame` project. See
+[AGENTS.md](AGENTS.md) for every command and the rules for changing the engine.
 
 ## Licence
 

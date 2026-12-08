@@ -3,10 +3,8 @@
   <!-- The Forest's code: the first-person controller, world helpers and dev tools. The editor loads this assembly to edit them. -->
 
   <ItemGroup>
-    <ProjectReference Include="$(MainframeEnginePath)/MainframeEngine/MainframeEngine.csproj" />
-    <!-- Registers [Export]/[Signal]/[Replicated] members so scenes can save and load this assembly's types. -->
-    <ProjectReference Include="$(MainframeEnginePath)/MainframeEngine.Generators/MainframeEngine.Generators.csproj"
-                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <!-- The engine, its source generator ([Export]/[Signal]/[Replicated] registration), natives and content. -->
+    <PackageReference Include="MainframeEngine" Version="$(MainframeEngineVersion)" />
   </ItemGroup>
 
   <!-- Debug builds record the project's Assets folder so a running game hot-reloads its .rml/.rcss from the sources. -->

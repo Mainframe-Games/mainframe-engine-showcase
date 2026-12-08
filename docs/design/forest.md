@@ -7,8 +7,8 @@ small forest with a stream, meant to look like a UE or Unity scene (G8d, [ADR 01
 [ADR 0155](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0155-curve3d-river3d-forest-project.md); the G8d proposal's [budgets](#budgets),
 [rendering phases](#rendering-phases-g8d1g8d8) and [decisions](#decisions) are below, with the
 [changes from the proposal](#changes-from-the-proposal)).
-Like the [Demo](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/demo.md) it is a real game project with its own `Examples/Forest/Forest.slnx`, built against the engine submodule
-(`MainframeEnginePath = ../../engine`). It lived in the engine repo until it moved here with its history (engine ADR 0289).
+Like the [Demo](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/demo.md) it is a real game project with its own `Examples/Forest/Forest.slnx`, built against the `MainframeEngine`
+NuGet package (`MainframeEngineVersion` in `Examples/Forest/Directory.Build.props`). It lived in the engine repo until it moved here with its history (engine ADR 0289).
 
 **Current state: the playable valley.** The project, the first-person controller, the CC0 art ([Assets](#assets)), the
 procedural [audio](#audio) and [the valley](#the-valley): a generated 320 m terrain with a stream (a small fall, three
@@ -20,8 +20,7 @@ physical morning sky with fog, light shafts, eye adaptation, SSAO (GTAO, [ADR 01
 look-developed against Unreal forest references ([look-dev](#look-dev-adr-0178), ADR 0178: a low back-light, a warm
 white haze, muted greens, flowers, dust motes). Also the [reference shots](#reference-shots), the
 [benchmark](#forestdev---autowalk-and-the-benchmark), a path-following `--autowalk` and the [pause menu](#pause-menu)
-(Esc: live graphics, audio and control settings, a fly-over, the reference shots and a free camera; ADR 0180), the
-release zip (`build/package-example.sh`, the `forest` job in `publish.yml`, the editor's example picker) and the
+(Esc: live graphics, audio and control settings, a fly-over, the reference shots and a free camera; ADR 0180) and the
 [`forest-mini`](#tests) render golden. Not yet: butterflies, a CI step that builds the Forest and runs `Forest.Tests`, and
 `build/forest-smoke.sh`.
 
@@ -1132,7 +1131,7 @@ with what happened to each:
 4. No upscaling for Medium. **Superseded:** the Forest renders its 3D view at 0.75 with TAAU
    ([ADR 0174](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0174-taa-upscaling.md)).
 5. No clouds with the physical sky (the HDRI option has them). **Holds.**
-6. Self-contained player zips in the release. **Not built:** the release attaches the source zip only.
+6. Self-contained player zips in the release. **Dropped:** the showcase is not released (it dogfoods the engine).
 7. Stay within the 400 MB LFS budget and never pull Forest content in CI. **Holds** (`forest-mini` uses engine assets).
 8. No underwater rendering. **Holds.**
 9. The sun's colour stays authored. **Holds.**

@@ -13,30 +13,29 @@ stays in the engine repo.
 
 ## Build & Run
 
-The engine is the git submodule `engine/`, and both games build it from source through `MainframeEnginePath`
-(`Examples/<Game>/Directory.Build.props`). After a clone:
+Both games reference the `MainframeEngine` NuGet package from nuget.org, like any `dotnet new mfgame` project: the
+version is `MainframeEngineVersion` in each `Examples/<Game>/Directory.Build.props`. After a clone:
 
 ```bash
 git lfs install
-just engine-init       # engine/, its Spine submodule and its LFS content
 just test              # Forest.Tests + Neon.Tests (no GPU)
 just forest            # the Forest in Release (game flags after --)
 just neon              # Neon in Release
 just shaders-check     # Neon's surface shaders are current (slangc)
-just publish-local     # the release zips (version: the engine tag engine/ is on, or pass one)
 just docs              # the docs site
 ```
 
 `just` lists every recipe: reference shots, the benchmark, the art pipelines (Blender), app icons, audio renders.
 
-- Package versions come from the engine (`Directory.Packages.props` imports `engine/Directory.Packages.props`). Do not add
-  packages without discussing them first.
-- Never change files under `engine/`. An engine feature or fix the games need is an issue and a PR in the engine repo,
-  then a bump of `engine/` here (`git -C engine checkout <tag>`, commit the submodule).
+- Each game pins its packages on its own `PackageReference`s (`ImportDirectoryPackagesProps` is off, as in the
+  template). Do not add packages without discussing them first.
+- An engine feature or fix the games need is an issue and a PR in the engine repo, then, once it is released, a bump of
+  `MainframeEngineVersion` in both games (keep them the same). To try an unreleased
+  engine, `just pack` in an engine checkout and add `artifacts/nuget` as a local NuGet source; never commit that.
 - Engine rules apply to game code: content is read through `ContentFiles`, per-frame code does not allocate, game
   strings go through `Tr` (see the engine's `AGENTS.md`).
 
 ## Project memory
 
 Read `memory/README.md` and `memory/context/current-state.md` before starting work. The games' decisions before the
-move are the engine's ADRs (`engine/memory/decisions/`).
+move are the engine's ADRs ([`memory/decisions/`](https://github.com/Mainframe-Games/mainframe-engine/tree/main/memory/decisions) in the engine repo).

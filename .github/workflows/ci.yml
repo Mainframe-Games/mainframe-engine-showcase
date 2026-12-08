@@ -4,7 +4,6 @@ name: CI
 on:
   pull_request:
   workflow_dispatch:
-  workflow_call: # publish.yml runs it before releasing
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -21,8 +20,8 @@ env:
 
 jobs:
   test:
-    # Forest.Tests and Neon.Tests against engine/ (no GPU). LFS: the engine's build content (as the engine's CI pulls it)
-    # and Neon's (its apartment tests read the model); the Forest's tests need none. Cached by object ID.
+    # Forest.Tests and Neon.Tests against the MainframeEngine package (no GPU). LFS: both games' content (the Forest's
+    # tests read LFS pointers, Neon's apartment tests read the model). Cached by object ID.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -30,31 +29,18 @@ jobs:
         with:
           lfs: false
 
-      - name: Engine submodule (and Spine, the only engine submodule a build needs)
-        run: |
-          git submodule update --init --depth 1 engine
-          git -C engine submodule update --init --depth 1 Plugins/Spine
-
       - name: List LFS objects
-        run: |
-          {
-            git lfs ls-files -l --include="Examples/Forest/**,Examples/Neon/**"
-            git -C engine lfs ls-files -l --exclude="docs/**,Examples/**,Tests/**"
-          } | cut -d' ' -f1 | sort > .lfs-assets-id
+        run: git lfs ls-files -l --include="Examples/Forest/**,Examples/Neon/**" | cut -d' ' -f1 | sort > .lfs-assets-id
 
       - name: Cache LFS objects
         uses: actions/cache@v4
         with:
-          path: |
-            .git/lfs
-            .git/modules/engine/lfs
+          path: .git/lfs
           key: lfs-test-${{ hashFiles('.lfs-assets-id') }}
           restore-keys: lfs-test-
 
       - name: Fetch LFS objects
-        run: |
-          git lfs pull --include="Examples/Forest/**,Examples/Neon/**"
-          git -C engine lfs pull --exclude="docs/**,Examples/**,Tests/**"
+        run: git lfs pull --include="Examples/Forest/**,Examples/Neon/**"
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -63,14 +49,14 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ${{ env.NUGET_PACKAGES }}
-          key: nuget-${{ hashFiles('engine/Directory.Packages.props', '**/*.csproj') }}
+          key: nuget-${{ hashFiles('**/*.csproj', 'Examples/*/Directory.Build.props') }}
           restore-keys: nuget-
 
       - name: Forest tests
-        run: dotnet test Examples/Forest/Forest.Tests -c Release -p:CompileShaders=false
+        run: dotnet test Examples/Forest/Forest.Tests -c Release
 
       - name: Neon tests
-        run: dotnet test Examples/Neon/Neon.Tests -c Release -p:CompileShaders=false
+        run: dotnet test Examples/Neon/Neon.Tests -c Release
 
   shaders:
     # Neon's surface shaders: the committed SPIR-V and layouts match their sources.
@@ -80,11 +66,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           lfs: false
-
-      - name: Engine submodule (and Spine, which the engine build needs)
-        run: |
-          git submodule update --init --depth 1 engine
-          git -C engine submodule update --init --depth 1 Plugins/Spine
 
       - name: Install Slang and SPIRV-Tools
         env:
@@ -103,7 +84,7 @@ jobs:
           global-json-file: global.json
 
       - name: Surface shaders are current
-        run: dotnet run --project engine/Tools/MainframeEngine.ShaderBuild -- check Examples/Neon/Assets
+        run: dotnet msbuild Examples/Neon/Neon.Desktop -restore -nologo -v:m -t:MainframeShaders -p:MainframeShadersCommand=check
 
   workflow:
     # The Mainframe workflow's check (.agents/workflow.md).

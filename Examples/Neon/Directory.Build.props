@@ -6,13 +6,19 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!--
+      The game states its package versions on its own PackageReferences, like a `dotnet new mfgame` project: no
+      Directory.Packages.props from further up applies.
+    -->
+    <ImportDirectoryPackagesProps>false</ImportDirectoryPackagesProps>
   </PropertyGroup>
 
   <PropertyGroup>
-    <!-- The engine this game builds against: the engine/ submodule (the folder holding MainframeEngine.slnx). -->
-    <MainframeEnginePath>$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(MSBuildThisFileDirectory)', '../../engine'))))</MainframeEnginePath>
+    <!--
+      The MainframeEngine package version: the engine release this game builds against (the same in both games). The
+      package also brings the source generator, the natives, the engine content and the build integration (DEMO from
+      "isDemo" in project.mfproj, .po to .mo, the macOS app bundle, mf-shaders).
+    -->
+    <MainframeEngineVersion>1.2.1</MainframeEngineVersion>
   </PropertyGroup>
-
-  <!-- Demo builds: "isDemo" in project.mfproj (or -p:MainframeDemo=true) compiles the game with DEMO defined (#if DEMO). -->
-  <Import Project="$(MainframeEnginePath)/build/MainframeGame.props" />
 </Project>

@@ -7,7 +7,7 @@ first-person walk round a two-bedroom industrial loft about 20 floors up in a ra
 ([ADR 0218](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0218-neon-example.md)). You can open the doors, run the shower and the taps, flip the
 lights, watch TV, play music, close the blinds, sit at a computer whose six monitors are live and whose terminal runs
 the apartment, and step out on the balcony over the traffic. You can never leave. Like the Forest it is a game project
-of its own (`Examples/Neon/Neon.slnx`) built against the engine submodule (`MainframeEnginePath = ../../engine`); it
+of its own (`Examples/Neon/Neon.slnx`) built against the `MainframeEngine` NuGet package (`MainframeEngineVersion`); it
 moved here from the engine repo with its history (engine ADR 0289).
 
 It was built together with three engine features it needed:
