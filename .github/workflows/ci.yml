@@ -38,7 +38,7 @@ jobs:
       - name: List LFS objects
         run: |
           {
-            git lfs ls-files -l --include="Examples/Neon/**"
+            git lfs ls-files -l --include="Examples/Forest/**,Examples/Neon/**"
             git -C engine lfs ls-files -l --exclude="docs/**,Examples/**,Tests/**"
           } | cut -d' ' -f1 | sort > .lfs-assets-id
 
@@ -53,7 +53,7 @@ jobs:
 
       - name: Fetch LFS objects
         run: |
-          git lfs pull --include="Examples/Neon/**"
+          git lfs pull --include="Examples/Forest/**,Examples/Neon/**"
           git -C engine lfs pull --exclude="docs/**,Examples/**,Tests/**"
 
       - uses: actions/setup-dotnet@v4
@@ -81,8 +81,10 @@ jobs:
         with:
           lfs: false
 
-      - name: Engine submodule
-        run: git submodule update --init --depth 1 engine
+      - name: Engine submodule (and Spine, which the engine build needs)
+        run: |
+          git submodule update --init --depth 1 engine
+          git -C engine submodule update --init --depth 1 Plugins/Spine
 
       - name: Install Slang and SPIRV-Tools
         env:
