@@ -8,16 +8,16 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!--
       The game states its package versions on its own PackageReferences, like a `dotnet new mfgame` project: no
-      Directory.Packages.props from further up applies, here or in the release zip.
+      Directory.Packages.props from further up applies.
     -->
     <ImportDirectoryPackagesProps>false</ImportDirectoryPackagesProps>
   </PropertyGroup>
 
   <PropertyGroup>
     <!--
-      The MainframeEngine package version: the engine release this game builds against, and the tag of a showcase
-      release (build/engine-version.sh). The package also brings the source generator, the natives, the engine content
-      and the build integration (DEMO from "isDemo" in project.mfproj, .po to .mo, the macOS app bundle, mf-shaders).
+      The MainframeEngine package version: the engine release this game builds against (the same in both games). The
+      package also brings the source generator, the natives, the engine content and the build integration (DEMO from
+      "isDemo" in project.mfproj, .po to .mo, the macOS app bundle, mf-shaders).
     -->
     <MainframeEngineVersion>1.2.1</MainframeEngineVersion>
   </PropertyGroup>

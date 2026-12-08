@@ -43,7 +43,7 @@ PRs squash-merge, and their branch is deleted on merge. GitHub enforces both.
 
 - `main` is PR-only and `ci-success` must pass. No force pushes.
 - Branches are `feature/<slug>` or `fix/<slug>`.
-- Releases come from `publish.yml`, tagged with the games' `MainframeEngineVersion`. Never bump versions in files.
+- No releases: this repo is for dogfooding the engine. It has no tags and no publish workflow.
 - GitHub Actions minutes are scarce: run things locally first.
 
 ## Human checks

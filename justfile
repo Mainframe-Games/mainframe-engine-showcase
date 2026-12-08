@@ -3,7 +3,6 @@
 
 set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 
-artifacts := justfile_directory() / "artifacts"
 # The game executable whose Assets/ hold surface shaders with committed SPIR-V (.slang, engine ADR 0237)
 surface_shader_project := "Examples/Neon/Neon.Desktop"
 
@@ -84,15 +83,6 @@ neon-art *args:
 # Build Neon's city kit (Assets/Art/City: towers, rail, vehicles, signs glTFs and the signs.png words atlas; fetches Noto Sans JP into a cache) headless in Blender from Tools/city/build_city_kit.py (args: --preview DIR, --verify DIR, --no-atlas)
 neon-city-art *args:
     "${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}" -b --factory-startup --python Examples/Neon/Tools/city/build_city_kit.py -- {{args}}
-
-# The release zips the editor's Download menu fetches, exactly like the publish workflow (version: the engine's, default the games' MainframeEngineVersion)
-publish-local version="":
-    #!/usr/bin/env bash
-    set -euo pipefail
-    version="{{version}}"
-    if [[ -z "$version" ]]; then version="$(build/engine-version.sh)"; fi
-    build/package-example.sh Forest "$version" "{{artifacts}}/release"
-    build/package-example.sh Neon "$version" "{{artifacts}}/release"
 
 # Unreleased changes to the state file and milestones (the workflow's state sync)
 state-pending:
