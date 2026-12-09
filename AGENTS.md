@@ -1,7 +1,8 @@
 # Mainframe Engine showcase
 
-Instructions for any coding agent, or person, working here. Read `.agents/workflow.md`, then
-`.agents/mainframe-workflow/workflow/README.md`, before starting work. `CLAUDE.md` only imports this file.
+Instructions for any coding agent, or person, working here. Read `.agents/workflow.md` before starting work. This project follows the
+[Mainframe workflow](https://github.com/Mainframe-Games/workflow): its `mf-*` skills are installed once per machine,
+and `mf-start` begins every piece of work. `CLAUDE.md` only imports this file.
 
 Two first-person games that show what [Mainframe Engine](https://github.com/Mainframe-Games/mainframe-engine) can do:
 

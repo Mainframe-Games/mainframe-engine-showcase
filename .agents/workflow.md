@@ -11,9 +11,9 @@ state_max_lines: 100
 
 # Project workflow
 
-This project's settings for the [workflow](mainframe-workflow/workflow/README.md). They win over the workflow pages.
+This project's settings for the [workflow](https://github.com/Mainframe-Games/workflow/blob/main/workflow/README.md). They win over the workflow pages.
 
-In the block above, paths are relative to the repo root and a blank value means unused. `decision_naming` is `numbered`, `dated` or `slug`. Only a [state sync](mainframe-workflow/workflow/state-sync.md) edits `state` and `milestones`.
+In the block above, paths are relative to the repo root and a blank value means unused. `decision_naming` is `numbered`, `dated` or `slug`. Only a [state sync](https://github.com/Mainframe-Games/workflow/blob/main/workflow/state-sync.md) edits `state` and `milestones`.
 
 ## Gates
 
@@ -22,7 +22,7 @@ Commands that must pass before shipping. The engine comes from NuGet: no engine 
 - `just test`
 - `just shaders-check` (needs `slangc` from the Vulkan SDK)
 - `just docs-build`
-- `bash .agents/mainframe-workflow/scripts/check.sh`
+- `just workflow-check`
 
 ## Shipping
 
@@ -30,7 +30,7 @@ Commands that must pass before shipping. The engine comes from NuGet: no engine 
 
 Use `move` when finished proposals move to a current-state doc. Engine changes the games need are not made here: they
 are an issue and a PR in [mainframe-engine](https://github.com/Mainframe-Games/mainframe-engine) (the
-[engine bug](mainframe-workflow/workflow/engine-bug.md) flow), then a bump of `MainframeEngineVersion` in both games once the engine releases it.
+[engine bug](https://github.com/Mainframe-Games/workflow/blob/main/workflow/engine-bug.md) flow), then a bump of `MainframeEngineVersion` in both games once the engine releases it.
 
 ## Commits
 

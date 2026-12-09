@@ -86,7 +86,11 @@ neon-city-art *args:
 
 # Unreleased changes to the state file and milestones (the workflow's state sync)
 state-pending:
-    bash .agents/mainframe-workflow/scripts/check.sh --pending
+    bash "${MAINFRAME_WORKFLOW:-$HOME/.claude/plugins/marketplaces/mainframe}/scripts/check.sh" --pending
+
+# The workflow's check on this branch (the mainframe-workflow plugin's clone; MAINFRAME_WORKFLOW overrides it)
+workflow-check:
+    bash "${MAINFRAME_WORKFLOW:-$HOME/.claude/plugins/marketplaces/mainframe}/scripts/check.sh"
 
 # Serve the docs site (docs-site/, renders docs/) with live reload and open it
 docs: _docs-deps
