@@ -21,6 +21,7 @@ public enum BirdSpecies
     Woodpecker,
 }
 
+#if MAINFRAME_1X
 /// <summary>
 /// Bird songs and calls built from ZzFX notes (<see cref="Zzfx.Generate"/>, 44.1 kHz mono): each species has a recipe
 /// that varies its notes from a seed, and the notes are mixed into one buffer at their start times. Variants 0–3 are
@@ -288,3 +289,4 @@ public static class BirdSynth
         return mix;
     }
 }
+#endif

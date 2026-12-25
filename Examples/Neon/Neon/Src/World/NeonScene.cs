@@ -3,6 +3,7 @@ using MainframeEngine;
 
 namespace Neon;
 
+#if MAINFRAME_1X
 /// <summary>
 /// Neon's main scene (<c>Assets/Scenes/neon.mfscene</c>, written by <c>--write-scenes</c>): a dim moonlight, a dark
 /// procedural night sky glowing magenta at the horizon, the <see cref="NeonCity"/> round the tower (built when ready; no
@@ -136,3 +137,4 @@ public static class NeonScene
         return child;
     }
 }
+#endif

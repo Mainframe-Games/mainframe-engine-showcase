@@ -3,6 +3,7 @@ using MainframeEngine;
 
 namespace Forest;
 
+#if MAINFRAME_1X
 /// <summary>One ambientCG terrain texture set under <c>Assets/Art/Terrain/&lt;Name&gt;/</c> (see <see cref="ForestAssets"/>).</summary>
 /// <param name="Name">Display name and folder (<c>Grass</c>).</param>
 /// <param name="Tag">The layer's <see cref="TerrainLayer.Tag"/>: the footstep surface (<c>grass</c>).</param>
@@ -30,7 +31,9 @@ public sealed record ForestLayerAsset(string Name, string Tag, string AssetId, f
     /// <summary>Every file of the set.</summary>
     public string[] Files => [AlbedoPath, NormalPath, OrmPath, HeightPath];
 }
+#endif
 
+#if MAINFRAME_1X
 /// <summary>
 /// One ambientCG debris set under <c>Assets/Art/Debris/&lt;AssetId&gt;/</c> (ADR 0175): scattered leaves with opacity, laid
 /// on the ground as cards (the leaf-litter clutter).
@@ -54,6 +57,7 @@ public sealed record ForestDebrisAsset(string AssetId, float SizeMeters)
     /// <summary>Every file of the set.</summary>
     public string[] Files => [AlbedoPath, NormalPath, OrmPath];
 }
+#endif
 
 /// <summary>What a prop is, for scattering and footsteps.</summary>
 public enum ForestPropKind
@@ -66,6 +70,7 @@ public enum ForestPropKind
     Furniture,
 }
 
+#if MAINFRAME_1X
 /// <summary>One Poly Haven glTF model under <c>Assets/Art/Props/&lt;AssetId&gt;/</c> (see <see cref="ForestAssets"/>).</summary>
 /// <param name="AssetId">The Poly Haven asset id and folder (<c>boulder_01</c>).</param>
 /// <param name="Resolution">The texture set imported (<c>1k</c>, <c>2k</c>).</param>
@@ -96,7 +101,9 @@ public sealed record ForestPropAsset(string AssetId, string Resolution, ForestPr
     /// <summary>Every file of the model.</summary>
     public string[] Files => [ModelPath, BufferPath, AlbedoPath, NormalPath, OrmPath, .. (ExtraTextures ?? []).Select(t => $"{Folder}/textures/{t}")];
 }
+#endif
 
+#if MAINFRAME_1X
 /// <summary>
 /// One tiling texture set of the log cabin (<c>Assets/Art/Cabin/Textures/</c>, ambientCG or Poly Haven, imported at 1024² by
 /// <c>fetch_assets.py --only cabin</c>): colour, OpenGL normal and packed ORM, referenced by the cabin's glTF.
@@ -111,7 +118,9 @@ public sealed record ForestTextureSet(string AssetId)
 
     public string[] Files => [AlbedoPath, NormalPath, OrmPath];
 }
+#endif
 
+#if MAINFRAME_1X
 /// <summary>
 /// The Forest's third-party art (all CC0; <c>Examples/Forest/NOTICE.md</c>), imported by
 /// <c>Examples/Forest/Tools/fetch_assets.py</c> into <c>Assets/Art</c>: nine ambientCG terrain layers, twenty-three Poly
@@ -360,3 +369,4 @@ public static class ForestAssets
             Collect(child, transform, meshes, only, inside);
     }
 }
+#endif

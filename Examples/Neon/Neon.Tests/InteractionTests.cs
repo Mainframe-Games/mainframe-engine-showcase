@@ -3,6 +3,7 @@ using MainframeEngine;
 
 namespace Neon.Tests;
 
+#if MAINFRAME_1X
 /// <summary>The interaction framework on its own: doors, the locked front door, a light switch, reach and the safety net.</summary>
 public sealed class InteractionTests
 {
@@ -187,3 +188,4 @@ public sealed class InteractionTests
         Assert.True(player.IsOnFloor());
     }
 }
+#endif

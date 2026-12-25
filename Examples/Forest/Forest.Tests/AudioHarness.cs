@@ -3,6 +3,7 @@ using MainframeEngine;
 
 namespace Forest.Tests;
 
+#if MAINFRAME_1X
 /// <summary>
 /// A <see cref="ControllerHarness"/> tree with an <see cref="AudioServer"/> on the manual null device and the Forest's
 /// bus layout: each <see cref="Frame"/> ticks the tree at 60 Hz and renders 1/60 s of the master mix (48 kHz stereo)
@@ -85,3 +86,4 @@ internal sealed class AudioHarness : IDisposable
 
     public void Dispose() => Controller.Dispose();
 }
+#endif

@@ -2,6 +2,7 @@ using MainframeEngine;
 
 namespace Neon;
 
+#if MAINFRAME_1X
 /// <summary>
 /// Every setting of the pause menu, in display order: Display (the window and the image), Graphics (the quality preset,
 /// shadows, the city, the weather), Camera (the tonemap, glow and lens), Audio and Controls. Each applies live.
@@ -501,3 +502,4 @@ public static class NeonOptions
         Set = (w, v) => w.User?.SetBusVolume(bus, v),
     };
 }
+#endif

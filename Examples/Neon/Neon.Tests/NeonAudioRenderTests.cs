@@ -4,6 +4,7 @@ using MainframeEngine.Audio;
 
 namespace Neon.Tests;
 
+#if MAINFRAME_1X
 /// <summary>
 /// Renders the soundscape through the engine's offline path (the manual null device, Neon's bus layout, the master
 /// mix) into <c>Examples/Neon/artifacts/audio/*.wav</c> for listening (<c>just neon-audio</c>), plus every raw sound into
@@ -286,3 +287,4 @@ public sealed class NeonAudioRenderTests(ITestOutputHelper output)
         output.WriteLine($"wrote {Directory.GetFiles(folder, "*.wav").Length} files to {folder}");
     }
 }
+#endif

@@ -2,6 +2,7 @@ using MainframeEngine;
 
 namespace Forest;
 
+#if MAINFRAME_1X
 /// <summary>
 /// Every Forest sound as an in-memory <see cref="AudioStream"/> (<see cref="AudioStream.FromSamples"/>), synthesised
 /// once by <see cref="ForestSynth"/> and <see cref="BirdSynth"/>. Each group is built on first use (≈ 0.1 s for the
@@ -142,3 +143,4 @@ public sealed class ForestSoundBank
         return stream;
     }
 }
+#endif

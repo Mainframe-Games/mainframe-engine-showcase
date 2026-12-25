@@ -15,6 +15,7 @@ internal sealed class FakeDisplay : INeonDisplay
     public float TaaSharpness { get; set; } = 0.25f;
 }
 
+#if MAINFRAME_1X
 /// <summary>The parts of Neon's scene the menu acts on, with Neon's look.</summary>
 internal static class MenuScene
 {
@@ -39,7 +40,9 @@ internal static class MenuScene
         return world;
     }
 }
+#endif
 
+#if MAINFRAME_1X
 /// <summary>The pause menu's settings model: the option table, defaults, clamping, presets and persistence.</summary>
 public sealed class NeonOptionsTests
 {
@@ -282,7 +285,9 @@ public sealed class NeonOptionsTests
         Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, NeonMenu.KeysSource)));
     }
 }
+#endif
 
+#if MAINFRAME_1X
 /// <summary>The city's options, on a built city.</summary>
 public sealed class CityMenuTests
 {
@@ -324,7 +329,9 @@ public sealed class CityMenuTests
         }
     }
 }
+#endif
 
+#if MAINFRAME_1X
 /// <summary>Opening and closing the menu.</summary>
 public sealed class NeonMenuTests
 {
@@ -373,3 +380,4 @@ public sealed class NeonMenuTests
         menu.Free();
     }
 }
+#endif

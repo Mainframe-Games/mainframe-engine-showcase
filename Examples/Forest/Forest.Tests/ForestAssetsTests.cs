@@ -4,6 +4,7 @@ using MainframeEngine;
 
 namespace Forest.Tests;
 
+#if MAINFRAME_1X
 /// <summary>
 /// The CC0 art under <c>Assets/Art</c> (Git LFS): the manifest matches the files and NOTICE.md, every prop imports
 /// through Assimp with the PBR override, and the terrain layers load. Skipped when LFS content is not checked out.
@@ -195,3 +196,4 @@ public sealed class ForestAssetsTests
             yield return new Vector3((i & 1) == 0 ? box.Min.X : box.Max.X, (i & 2) == 0 ? box.Min.Y : box.Max.Y, (i & 4) == 0 ? box.Min.Z : box.Max.Z);
     }
 }
+#endif

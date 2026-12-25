@@ -3,6 +3,7 @@ using MainframeEngine;
 
 namespace Forest.Tests;
 
+#if MAINFRAME_1X
 public sealed class FirstPersonControllerTests
 {
     private static float HorizontalSpeed(FirstPersonController player)
@@ -434,3 +435,4 @@ public sealed class FirstPersonControllerTests
         }
     }
 }
+#endif

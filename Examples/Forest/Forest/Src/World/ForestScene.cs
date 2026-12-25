@@ -3,6 +3,7 @@ using MainframeEngine;
 
 namespace Forest;
 
+#if MAINFRAME_1X
 /// <summary>
 /// The Forest's main scene (<c>Assets/Scenes/forest.mfscene</c>, written by <c>--write-scenes</c>): the morning sun,
 /// the environment (physical sky, sky lighting, valley fog, light shafts, auto exposure, glow, wind), the
@@ -193,3 +194,4 @@ public static class ForestScene
         return child;
     }
 }
+#endif

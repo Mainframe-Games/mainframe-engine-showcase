@@ -2,6 +2,7 @@ using MainframeEngine;
 
 namespace Neon;
 
+#if MAINFRAME_1X
 /// <summary>
 /// <c>--write-scenes &lt;dir&gt;</c>: regenerates Neon's scene files from their builders in <c>dir</c>
 /// (<c>Assets/Scenes</c>), with resources referenced as the project's (two levels above <c>dir</c>).
@@ -41,3 +42,4 @@ public static class SceneWriter
         }
     }
 }
+#endif

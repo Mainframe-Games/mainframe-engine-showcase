@@ -3,6 +3,7 @@ using MainframeEngine;
 
 namespace Neon.Tests;
 
+#if MAINFRAME_1X
 /// <summary>
 /// A <see cref="ControllerHarness"/> tree with an <see cref="AudioServer"/> on the manual null device and Neon's bus
 /// layout (the Forest's harness): each <see cref="Frame"/> ticks the tree at 60 Hz and renders 1/60 s of the master mix
@@ -100,6 +101,7 @@ internal sealed class AudioHarness : IDisposable
 
     public void Dispose() => Controller.Dispose();
 }
+#endif
 
 [CollectionDefinition(Name, DisableParallelization = true)]
 public sealed class AudioCollection

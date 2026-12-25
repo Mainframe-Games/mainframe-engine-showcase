@@ -4,6 +4,7 @@ using MainframeEngine;
 
 namespace Forest;
 
+#if MAINFRAME_1X
 /// <summary>
 /// Dust motes in the sunlit air (ADR 0178; the references' floating specks in the shafts): G8e.6's
 /// <see cref="SprayCards3D"/> (camera-facing cards, lit by the sky and the shadowed sun, brighter looking into it) shrunk
@@ -59,3 +60,4 @@ public static class ForestDust
         return root;
     }
 }
+#endif

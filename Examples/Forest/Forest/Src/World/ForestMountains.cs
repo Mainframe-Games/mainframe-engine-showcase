@@ -6,6 +6,7 @@ using DrawingColor = System.Drawing.Color;
 
 namespace Forest;
 
+#if MAINFRAME_1X
 /// <summary>
 /// The distant mountains round the valley: a second, coarse <see cref="Terrain3D"/> (2048 m at 8 m, centred on the map,
 /// no collision, no shadows) and the far lake. Outside the map its ground starts at the valley terrain's edge (the cliff
@@ -249,3 +250,4 @@ public static class ForestMountains
         return mesh;
     }
 }
+#endif

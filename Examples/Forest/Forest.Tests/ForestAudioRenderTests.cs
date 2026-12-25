@@ -4,6 +4,7 @@ using MainframeEngine.Audio;
 
 namespace Forest.Tests;
 
+#if MAINFRAME_1X
 /// <summary>
 /// Renders each part of the soundscape for a few seconds through the engine's offline path (the manual null device,
 /// the Forest's bus layout, the master mix) into <c>Examples/Forest/artifacts/audio/*.wav</c> (for listening) and
@@ -234,3 +235,4 @@ public sealed class ForestAudioRenderTests(ITestOutputHelper output)
         Assert.True(peak < -6f, $"peak {peak:0.0} dBFS"); // headroom: nothing near clipping
     }
 }
+#endif

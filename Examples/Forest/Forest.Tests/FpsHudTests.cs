@@ -1,5 +1,6 @@
 namespace Forest.Tests;
 
+#if MAINFRAME_1X
 /// <summary>The frame-rate readout: its averaging window and when <see cref="ForestDev"/> shows it.</summary>
 public sealed class FpsHudTests
 {
@@ -44,3 +45,4 @@ public sealed class FpsHudTests
     public void ShowsInPlayButNotInCapturesOrMeasurements(string[] args, bool shown) =>
         Assert.Equal(shown, ForestDev.ShowsFps(args));
 }
+#endif

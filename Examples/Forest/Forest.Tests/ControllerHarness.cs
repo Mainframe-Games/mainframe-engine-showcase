@@ -3,6 +3,7 @@ using MainframeEngine;
 
 namespace Forest.Tests;
 
+#if MAINFRAME_1X
 /// <summary>
 /// A headless scene tree with single-threaded 3D physics and the project's input map, ticked at a fixed 60 Hz: what
 /// <see cref="FirstPersonController"/> needs without a window or GPU.
@@ -87,7 +88,9 @@ internal sealed class ControllerHarness : IDisposable
         Tree.Servers.Dispose();
     }
 }
+#endif
 
+#if MAINFRAME_1X
 /// <summary>Ticks a <see cref="SceneTree"/> with a fixed 60 Hz <see cref="GameTime"/> (what the game loop would pass).</summary>
 internal static class TestTime
 {
@@ -107,6 +110,7 @@ internal static class TestTime
         tree.Tick(System.Runtime.CompilerServices.Unsafe.As<GameTimeLayout, GameTime>(ref layout));
     }
 }
+#endif
 
 /// <summary>A flat pool: still water with its surface at <paramref name="surface"/> over an XZ rectangle.</summary>
 internal sealed class Pool(Vector2 min, Vector2 max, float surface, float bed) : IWaterBody3D

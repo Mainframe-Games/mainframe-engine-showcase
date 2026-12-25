@@ -31,6 +31,7 @@ public sealed class RendererDisplay(IVulkanContext vulkan) : INeonDisplay
         tree?.Servers.Render is { Vulkan: { } vulkan } ? new RendererDisplay(vulkan) : null;
 }
 
+#if MAINFRAME_1X
 /// <summary>
 /// What the pause menu's options act on: the scene's moon, environment, post profile, lens, probes, city, apartment, player
 /// and frame-rate readout, the renderer, and the engine's <see cref="UserSettings"/> (window, volumes). Built by
@@ -308,3 +309,4 @@ public sealed class NeonWorld
         return null;
     }
 }
+#endif

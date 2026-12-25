@@ -1,5 +1,6 @@
 using System.Numerics;
 using MainframeEngine;
+using MainframeEngine.Ecs;
 
 namespace Forest;
 
@@ -16,10 +17,13 @@ public interface IFootstepSurface
 }
 
 /// <summary>A static body with a footstep surface name: logs are <c>wood</c>, rocks <c>rock</c>.</summary>
-public sealed class SurfaceBody3D : StaticBody3D, IFootstepSurface
+[Component]
+public struct SurfaceBody3D()
 {
     /// <summary>The surface footsteps on this body use.</summary>
-    [Export] public string Surface { get; set; } = "rock";
-
-    public string GetFootstepSurface(Vector3 position) => Surface;
+    public StringName Surface = "rock";
 }
+
+// 1.x: what else SurfaceBody3D had. Port it, then delete this comment.
+//
+// public string GetFootstepSurface(Vector3 position) => Surface;

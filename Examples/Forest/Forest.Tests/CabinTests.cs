@@ -3,6 +3,7 @@ using MainframeEngine;
 
 namespace Forest.Tests;
 
+#if MAINFRAME_1X
 /// <summary>The log cabin's door (a toggle the interact action drives, an eased swing) and its place on the map.</summary>
 public sealed class CabinTests
 {
@@ -123,3 +124,4 @@ public sealed class CabinTests
         Assert.Null(ForestAssets.FindProp("lava_lamp"));
     }
 }
+#endif

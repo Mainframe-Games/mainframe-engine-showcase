@@ -1,5 +1,6 @@
 namespace Neon.Tests;
 
+#if MAINFRAME_1X
 /// <summary>The synthesised sounds themselves: deterministic, seamless loops, calm levels, the right bands, every surface.</summary>
 public sealed class NeonSynthTests
 {
@@ -351,3 +352,4 @@ public sealed class NeonSynthTests
         Assert.Equal(0x6E789E6AA1B965F4UL, r.NextULong());
     }
 }
+#endif

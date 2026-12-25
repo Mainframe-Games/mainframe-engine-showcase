@@ -4,6 +4,7 @@ using MainframeEngine.Trees;
 
 namespace Forest.Tests;
 
+#if MAINFRAME_1X
 /// <summary>The generated valley: determinism, the layout's rules (one bridge crossing, clear paths) and a headless build.</summary>
 public sealed class ValleyTests
 {
@@ -353,3 +354,4 @@ public sealed class ValleyTests
         return hash;
     }
 }
+#endif

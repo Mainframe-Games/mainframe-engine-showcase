@@ -1,7 +1,51 @@
 {
-  "format": 2,
+  "format": 3,
   "uid": "scn_46fdae7fe59e",
   "resources": {
+    "SceneEnvironment_jlofm": {
+      "type": "SceneEnvironment",
+      "props": {
+        "Sky": { "res": "Sky_5kj71" },
+        "AmbientSource": "Sky",
+        "AmbientEnergy": 0.6,
+        "ReflectedLightSource": "Sky",
+        "PostProcess": { "res": "PostProcessProfile_m5hc5" },
+        "CameraAttributes": { "res": "CameraAttributesPractical_vwyhr" },
+        "FogEnabled": true,
+        "FogLightColor": [0.24, 0.07, 0.24],
+        "FogDensity": 0.0026,
+        "FogHeight": -40,
+        "FogHeightDensity": 0.012,
+        "VolumetricFogDensity": 0.004,
+        "VolumetricFogLength": 48,
+        "VolumetricFogAmbientInject": 0.6
+      }
+    },
+    "LightProbeBakeSettings_97k1u": {
+      "type": "LightProbeBakeSettings",
+      "props": {
+        "ProbeSpacing": [1, 1, 1],
+        "RaysPerProbe": 192,
+        "Bounces": 2
+      }
+    },
+    "LightProbeData_qxa3w": {
+      "ref": "res_cfd113a68c2d",
+      "path": "Assets/Scenes/neon-lighting.mfres"
+    },
+    "CapsuleShape3D_ak3q9": {
+      "type": "CapsuleShape3D",
+      "props": {
+        "Radius": 0.3,
+        "Height": 1.75
+      }
+    },
+    "BoxShape3D_3i7zb": {
+      "type": "BoxShape3D",
+      "props": {
+        "Size": [400, 10, 400]
+      }
+    },
     "Sky_5kj71": {
       "type": "Sky",
       "props": {
@@ -21,158 +65,145 @@
     "CameraAttributesPractical_vwyhr": {
       "ref": "res_2c4dcf095e19",
       "path": "Assets/PostProcess/neon-lens.mfres"
-    },
-    "LightProbeData_qxa3w": {
-      "ref": "res_cfd113a68c2d",
-      "path": "Assets/Scenes/neon-lighting.mfres"
-    },
-    "CapsuleShape3D_ak3q9": {
-      "type": "CapsuleShape3D",
-      "props": {
-        "Radius": 0.3,
-        "Height": 1.75
-      }
-    },
-    "BoxShape3D_3i7zb": {
-      "type": "BoxShape3D",
-      "props": {
-        "Size": [400, 10, 400]
-      }
     }
   },
-  "nodes": [
+  "environment": { "res": "SceneEnvironment_jlofm" },
+  "entities": [
     {
-      "name": "neon",
-      "type": "Node3D"
-    },
-    {
-      "name": "Moon",
-      "parent": ".",
-      "type": "DirectionalLight3D",
-      "props": {
-        "RotationDegrees": [-40, 200, 0],
-        "Color": [0.55, 0.65, 1],
-        "Energy": 0.12,
-        "ShadowCascades": 2,
-        "ShadowMaxDistance": 40
+      "id": "neon",
+      "components": {
+        "LocalTransform": {}
       }
     },
     {
-      "name": "Environment",
-      "parent": ".",
-      "type": "WorldEnvironment",
-      "v": 2,
-      "props": {
-        "Sky": { "res": "Sky_5kj71" },
-        "AmbientSource": "Sky",
-        "AmbientEnergy": 0.6,
-        "ReflectedLightSource": "Sky",
-        "PostProcess": { "res": "PostProcessProfile_m5hc5" },
-        "CameraAttributes": { "res": "CameraAttributesPractical_vwyhr" },
-        "FogEnabled": true,
-        "FogLightColor": [0.24, 0.07, 0.24],
-        "FogDensity": 0.0026,
-        "FogHeight": -40,
-        "FogHeightDensity": 0.012,
-        "VolumetricFogDensity": 0.004,
-        "VolumetricFogLength": 48,
-        "VolumetricFogAmbientInject": 0.6
+      "id": "Moon",
+      "parent": "neon",
+      "components": {
+        "DirectionalLightSource": {
+          "Color": [0.55, 0.65, 1],
+          "Energy": 0.12,
+          "Shadow": {
+            "Casts": true,
+            "Resolution": 2048
+          },
+          "ShadowCascades": 2,
+          "ShadowMaxDistance": 40
+        },
+        "LocalTransform": {
+          "Rotation": [0.05939118, 0.92541665, 0.3368241, -0.16317596],
+          "Scale": [0.9999999, 1, 0.9999998]
+        }
       }
     },
     {
-      "name": "City",
-      "parent": ".",
-      "type": "NeonCity"
-    },
-    {
-      "name": "Apartment",
-      "parent": ".",
-      "type": "NeonApartment"
-    },
-    {
-      "name": "Lighting",
-      "parent": ".",
-      "type": "LightProbeVolume",
-      "props": {
-        "Position": [0, 3, 1.25],
-        "Size": [14.6, 6.2, 13.9],
-        "ProbeSpacing": [1, 1, 1],
-        "RaysPerProbe": 192,
-        "Bounces": 2,
-        "Energy": 1.5,
-        "Data": { "res": "LightProbeData_qxa3w" },
-        "BakeWhenStale": true
+      "id": "City",
+      "parent": "neon",
+      "components": {
+        "LocalTransform": {},
+        "NeonCity": {}
       }
     },
     {
-      "name": "Player",
-      "parent": ".",
-      "type": "FirstPersonController",
-      "props": {
-        "Position": [5.1, 0.02, -4],
-        "FloorSnapLength": 0.35
+      "id": "Apartment",
+      "parent": "neon",
+      "components": {
+        "LocalTransform": {},
+        "NeonApartment": {}
       }
     },
     {
-      "name": "Shape",
+      "id": "Lighting",
+      "parent": "neon",
+      "components": {
+        "LightProbeBake": {
+          "Settings": { "res": "LightProbeBakeSettings_97k1u" },
+          "Size": [14.6, 6.2, 13.9],
+          "WhenStale": true
+        },
+        "LightProbes": {
+          "Data": { "res": "LightProbeData_qxa3w" },
+          "Energy": 1.5
+        },
+        "LocalTransform": {
+          "Translation": [0, 3, 1.25]
+        }
+      }
+    },
+    {
+      "id": "Player",
+      "components": {
+        "Body3D": {
+          "Mode": "Kinematic"
+        },
+        "BodyVelocity3D": {},
+        "Character3D": {
+          "FloorSnapLength": 0.35
+        },
+        "Collider3D": {
+          "Shape": { "res": "CapsuleShape3D_ak3q9" },
+          "Offset": [0, 0.875, 0]
+        },
+        "FirstPersonController": {},
+        "LocalTransform": {
+          "Translation": [5.1, 0.02, -4]
+        }
+      }
+    },
+    {
+      "id": "Head",
       "parent": "Player",
-      "type": "CollisionShape3D",
-      "props": {
-        "Position": [0, 0.875, 0],
-        "Shape": { "res": "CapsuleShape3D_ak3q9" }
+      "components": {
+        "LocalTransform": {
+          "Translation": [0, 1.63, 0],
+          "Rotation": [0, 1, 0, -4.371139E-08]
+        }
       }
     },
     {
-      "name": "Head",
-      "parent": "Player",
-      "type": "Node3D",
-      "props": {
-        "Position": [0, 1.63, 0],
-        "RotationDegrees": [0, 180, 0]
+      "id": "Camera",
+      "parent": "Head",
+      "components": {
+        "CameraView": {
+          "Fov": 58.71551,
+          "Near": 0.05,
+          "Far": 2000,
+          "Priority": 1
+        },
+        "LocalTransform": {}
       }
     },
     {
-      "name": "Camera",
-      "parent": "Player/Head",
-      "type": "Camera3D",
-      "props": {
-        "Current": true,
-        "Fov": 58.71551,
-        "Near": 0.05,
-        "Far": 2000
+      "id": "Interactor",
+      "components": {
+        "Interactor": {}
       }
     },
     {
-      "name": "Interactor",
-      "parent": "Player",
-      "type": "Interactor"
-    },
-    {
-      "name": "Audio",
-      "parent": ".",
-      "type": "NeonAudio"
-    },
-    {
-      "name": "Pause",
-      "parent": ".",
-      "type": "NeonPause"
-    },
-    {
-      "name": "FallSafety",
-      "parent": ".",
-      "type": "FallSafety",
-      "props": {
-        "Position": [0, -13, 0],
-        "Monitorable": false,
-        "RespawnPosition": [5.1, 0.02, -4]
+      "id": "Audio",
+      "components": {
+        "NeonAudio": {}
       }
     },
     {
-      "name": "Shape",
-      "parent": "FallSafety",
-      "type": "CollisionShape3D",
-      "props": {
-        "Shape": { "res": "BoxShape3D_3i7zb" }
+      "id": "Pause",
+      "components": {
+        "NeonPause": {}
+      }
+    },
+    {
+      "id": "FallSafety",
+      "parent": "neon",
+      "components": {
+        "Collider3D": {
+          "Shape": { "res": "BoxShape3D_3i7zb" }
+        },
+        "FallSafety": {
+          "RespawnPosition": [5.1, 0.02, -4]
+        },
+        "LocalTransform": {
+          "Translation": [0, -13, 0]
+        },
+        "Trigger3D": {}
       }
     }
   ]

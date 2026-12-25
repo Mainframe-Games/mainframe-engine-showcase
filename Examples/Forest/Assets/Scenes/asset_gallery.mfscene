@@ -1,10 +1,13 @@
 {
-  "format": 2,
+  "format": 3,
   "uid": "scn_531c01a6a659",
-  "nodes": [
+  "entities": [
     {
-      "name": "asset_gallery",
-      "type": "ForestAssetGallery"
+      "id": "asset_gallery",
+      "components": {
+        "ForestAssetGallery": {},
+        "LocalTransform": {}
+      }
     }
   ]
 }

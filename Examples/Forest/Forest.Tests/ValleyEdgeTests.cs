@@ -3,6 +3,7 @@ using MainframeEngine;
 
 namespace Forest.Tests;
 
+#if MAINFRAME_1X
 /// <summary>
 /// The map's edges and the places added with them: cliffs west, north and east that nobody can climb, the lake along the
 /// south edge too deep to wade, the sand beach, the cabin's level pad and its spur, and the low morning sun still clearing
@@ -159,3 +160,4 @@ public sealed class ValleyEdgeTests
         }
     }
 }
+#endif

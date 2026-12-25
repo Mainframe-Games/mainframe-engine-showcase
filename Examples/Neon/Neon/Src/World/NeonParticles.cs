@@ -3,6 +3,7 @@ using MainframeEngine;
 
 namespace Neon;
 
+#if MAINFRAME_1X
 /// <summary>
 /// The apartment's water: running water from the shower head and the taps, and the shower's steam. Particles have no
 /// collision, so each stream's lifetime is the time a drop takes to fall to the basin or floor below it.
@@ -122,3 +123,4 @@ public static class NeonParticles
         },
     };
 }
+#endif

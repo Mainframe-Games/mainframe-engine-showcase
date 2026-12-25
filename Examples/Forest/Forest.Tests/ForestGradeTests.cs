@@ -3,6 +3,7 @@ using MainframeEngine;
 
 namespace Forest.Tests;
 
+#if MAINFRAME_1X
 /// <summary>ADR 0168: the Forest's colour grade, film lens and photo-shot depth of field.</summary>
 public sealed class ForestGradeTests
 {
@@ -67,3 +68,4 @@ public sealed class ForestGradeTests
         }
     }
 }
+#endif

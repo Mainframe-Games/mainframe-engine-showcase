@@ -16,6 +16,7 @@ internal sealed class FakeDisplay : IForestDisplay
     public bool VSync { get; set; } = true;
 }
 
+#if MAINFRAME_1X
 /// <summary>The parts of the Forest scene the menu acts on, with the Forest's look (the profile and lens files' values).</summary>
 internal static class MenuScene
 {
@@ -65,6 +66,7 @@ internal static class MenuScene
         return world;
     }
 }
+#endif
 
 /// <summary>RmlUi is process-global: the tests that start a <see cref="UiServer"/> run one at a time.</summary>
 [CollectionDefinition(Name, DisableParallelization = true)]
@@ -73,6 +75,7 @@ public sealed class MenuCollection
     public const string Name = "Menu";
 }
 
+#if MAINFRAME_1X
 /// <summary>The pause menu's settings model (ADR 0180): the option table, defaults, clamping, persistence and mapping.</summary>
 public sealed class ForestOptionsTests
 {
@@ -447,7 +450,9 @@ public sealed class ForestOptionsTests
     public void SavedSettingsApplyInPlayButNotInCapturesOrMeasurements(string[] args, bool applies) =>
         Assert.Equal(applies, ForestDev.UsesPlayerSettings(args));
 }
+#endif
 
+#if MAINFRAME_1X
 /// <summary>The Cameras page's views (<see cref="ForestCameras"/>) and the menu's control of the player.</summary>
 public sealed class ForestCamerasTests
 {
@@ -588,7 +593,9 @@ public sealed class ForestCamerasTests
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 }
+#endif
 
+#if MAINFRAME_1X
 /// <summary>The menu document over a headless UI server: Escape, the pages, clicks and sliders reach the game.</summary>
 [Collection(MenuCollection.Name)]
 public sealed class PauseMenuTests
@@ -786,3 +793,4 @@ public sealed class PauseMenuTests
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 }
+#endif

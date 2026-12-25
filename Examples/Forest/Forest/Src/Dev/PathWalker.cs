@@ -3,6 +3,7 @@ using MainframeEngine;
 
 namespace Forest;
 
+#if MAINFRAME_1X
 /// <summary>
 /// Synthetic input that walks a <see cref="FirstPersonController"/> along the walking loop (<see cref="ValleyLayout"/>):
 /// it presses <c>move_forward</c> and turns the view towards a point a few metres ahead on the path, sprints on part of
@@ -97,3 +98,4 @@ public sealed class PathWalker
         input.ActionRelease("jump");
     }
 }
+#endif

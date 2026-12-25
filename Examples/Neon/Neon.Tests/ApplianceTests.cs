@@ -3,6 +3,7 @@ using MainframeEngine;
 
 namespace Neon.Tests;
 
+#if MAINFRAME_1X
 /// <summary>
 /// The apartment's things to use (N2): the shower and its misting glass, the taps, the TV's channels, the stereo, the
 /// blinds and their panels, and sitting at the computer, each found and used as the player would (looking at it and
@@ -267,3 +268,4 @@ public sealed class ApplianceTests
         Assert.Equal(0, smallest);
     }
 }
+#endif

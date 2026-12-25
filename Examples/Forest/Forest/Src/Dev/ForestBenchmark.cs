@@ -7,6 +7,7 @@ using MainframeEngine;
 
 namespace Forest;
 
+#if MAINFRAME_1X
 /// <summary>
 /// <c>++ --benchmark</c>: after <see cref="WarmUpFrames"/> frames a camera flies <see cref="Spline"/> (an open
 /// <see cref="Curve3D"/> through its points at a steady speed, G13.8) (low through the glade,
@@ -377,3 +378,4 @@ public sealed class ForestBenchmark
         int RenderHeight = 0, string? Scaling = null, double AutoExposureGpuP50Ms = 0,
         Dictionary<string, Percentile2>? GpuZones = null, Dictionary<string, Percentile2>? CpuScopes = null);
 }
+#endif

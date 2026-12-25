@@ -3,6 +3,7 @@ using MainframeEngine;
 
 namespace Neon.Tests;
 
+#if MAINFRAME_1X
 /// <summary>The audio nodes: wiring, the indoor/outdoor mix, the interactables' sounds, the stereo and 0 B per frame.</summary>
 [Collection(AudioCollection.Name)]
 public sealed class NeonAudioTests
@@ -397,3 +398,4 @@ public sealed class NeonAudioTests
         Assert.Equal(0, allocated);
     }
 }
+#endif

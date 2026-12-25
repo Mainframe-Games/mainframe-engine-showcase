@@ -2,6 +2,7 @@ using MainframeEngine;
 
 namespace Forest;
 
+#if MAINFRAME_1X
 /// <summary>
 /// Every setting of the pause menu (ADR 0180), in display order: the Graphics page (display, shadows and light,
 /// atmosphere, camera and post, vegetation), Audio and Controls. Each is applied live through the engine's runtime
@@ -444,3 +445,4 @@ public static class ForestOptions
         Set = (w, v) => { set(w.Settings.Audio, v); w.Audio?.ApplySettings(w.Settings.Audio); },
     };
 }
+#endif

@@ -2,6 +2,7 @@ using MainframeEngine;
 
 namespace Forest;
 
+#if MAINFRAME_1X
 /// <summary>
 /// <c>--write-scenes &lt;dir&gt;</c>: regenerates the Forest's scene files from their builders and the colour-grading LUT
 /// (<see cref="ForestGrade.LutPath"/>) in the project folder two levels above <c>dir</c> (<c>Assets/Scenes</c>), and
@@ -47,3 +48,4 @@ public static class SceneWriter
         }
     }
 }
+#endif

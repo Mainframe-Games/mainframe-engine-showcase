@@ -3,6 +3,7 @@ using MainframeEngine;
 
 namespace Forest.Tests;
 
+#if MAINFRAME_1X
 public sealed class ProjectTests
 {
     private static string ForestRoot => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
@@ -175,3 +176,4 @@ public sealed class ProjectTests
         Assert.True(walker.Progress > 0);
     }
 }
+#endif

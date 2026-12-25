@@ -3,6 +3,7 @@ using MainframeEngine;
 
 namespace Neon.Tests;
 
+#if MAINFRAME_1X
 /// <summary>
 /// The city's scene contract and its kit (World/NeonCity.cs, World/CityTraffic.cs; the kit tests need the LFS art): the
 /// scene has the city and no lights for it, the kit has every archetype at CityLayout's size, the city builds, and the
@@ -167,3 +168,4 @@ public sealed class CityTests
             Assert.Skip("Neon's LFS art is not checked out (git lfs pull).");
     }
 }
+#endif

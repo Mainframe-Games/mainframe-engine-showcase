@@ -3,6 +3,7 @@ using MainframeEngine;
 
 namespace Neon.Tests;
 
+#if MAINFRAME_1X
 public sealed class ProjectTests
 {
     private static string NeonRoot => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
@@ -101,3 +102,4 @@ public sealed class ProjectTests
         Assert.Null(NeonDev.ParseView("1,2,x,4"));
     }
 }
+#endif

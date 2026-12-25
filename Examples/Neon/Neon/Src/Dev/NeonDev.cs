@@ -4,6 +4,7 @@ using MainframeEngine;
 
 namespace Neon;
 
+#if MAINFRAME_1X
 /// <summary>
 /// Game flags for looking around without playing (after <c>++</c>): <c>--view x,y,z,yaw[,pitch]</c> puts the player's
 /// feet at (x, y, z) in the apartment, turned yaw degrees (0 looks along −Z, the front door; 180 the windows) and
@@ -78,3 +79,4 @@ public static class NeonDev
         return (new Vector3(values[0], values[1], values[2]), values[3], values[4]);
     }
 }
+#endif

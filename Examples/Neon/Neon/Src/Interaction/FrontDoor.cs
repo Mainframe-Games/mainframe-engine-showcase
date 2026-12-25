@@ -1,4 +1,5 @@
 using MainframeEngine;
+using MainframeEngine.Ecs;
 
 namespace Neon;
 
@@ -7,21 +8,23 @@ namespace Neon;
 /// and raises <see cref="Rattled"/> (a buzz and a panel message come with the apartment's art and audio). Its body is on
 /// the world and interact layers.
 /// </summary>
-public sealed class FrontDoor : Node3D, IInteractable
-{
-    /// <summary>How many times the player tried the door.</summary>
-    public int Attempts { get; private set; }
+[Component]
+public struct FrontDoor : ITag;
 
-    /// <summary>Raised on every try.</summary>
-    [Signal] public event Action? Rattled;
+/// <summary>What was the signal Rattled: send it with an <see cref="EventWriter{T}"/>, read it with an <see cref="EventReader{T}"/>.</summary>
+public readonly record struct FrontDoorRattled(Entity Source);
 
-    public string Verb => Verbs.Locked;
-
-    public bool CanInteract => true;
-
-    public void Interact()
-    {
-        Attempts++;
-        Rattled?.Invoke();
-    }
-}
+// 1.x: what else FrontDoor had. Port it, then delete this comment.
+//
+// /// <summary>How many times the player tried the door.</summary>
+// public int Attempts { get; private set; }
+//
+// public string Verb => Verbs.Locked;
+//
+// public bool CanInteract => true;
+//
+// public void Interact()
+// {
+//     Attempts++;
+//     Rattled?.Invoke();
+// }

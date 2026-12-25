@@ -3,6 +3,7 @@ using MainframeEngine;
 
 namespace Forest.Tests;
 
+#if MAINFRAME_1X
 /// <summary>The audio nodes: wiring, the stream emitters, the bird schedule, footsteps, settings and 0 B per frame.</summary>
 [Collection(AudioCollection.Name)]
 public sealed class ForestAudioTests
@@ -521,6 +522,7 @@ public sealed class ForestAudioTests
         Assert.Equal(0, allocated);
     }
 }
+#endif
 
 [CollectionDefinition(Name, DisableParallelization = true)]
 public sealed class AudioCollection

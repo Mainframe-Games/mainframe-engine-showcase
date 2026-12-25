@@ -4,6 +4,7 @@ using DrawingColor = System.Drawing.Color;
 
 namespace Forest;
 
+#if MAINFRAME_1X
 /// <summary>
 /// The near forest-floor clutter (G8e.7, ADR 0175): what a walker sees between the grass and the ferns within 15–22 m:
 /// ambientCG leaf-litter cards lying on the ground, twigs (Poly Haven's dry branches, small), pine cones (procedural)
@@ -315,3 +316,4 @@ public static class ForestClutter
         return mesh;
     }
 }
+#endif

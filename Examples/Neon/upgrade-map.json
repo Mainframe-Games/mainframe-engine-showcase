@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "scenes": {
+    "Assets/Scenes/neon.mfscene": {
+      ".": "neon",
+      "Apartment": "Apartment",
+      "Audio": "Audio",
+      "City": "City",
+      "Environment": null,
+      "FallSafety": "FallSafety",
+      "FallSafety/Shape": null,
+      "Lighting": "Lighting",
+      "Moon": "Moon",
+      "Pause": "Pause",
+      "Player": "Player",
+      "Player/Head": "Head",
+      "Player/Head/Camera": "Camera",
+      "Player/Interactor": "Interactor",
+      "Player/Shape": null
+    }
+  }
+}

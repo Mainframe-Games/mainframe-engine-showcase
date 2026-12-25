@@ -3,6 +3,7 @@ using MainframeEngine;
 
 namespace Forest;
 
+#if MAINFRAME_1X
 /// <summary>
 /// Shared pieces for the Forest's particles (the cabin's fire and chimney smoke): a procedural soft round sprite and the
 /// additive, unshaded billboard material the flames and embers use.
@@ -89,3 +90,4 @@ public static class ForestParticles
         },
     };
 }
+#endif

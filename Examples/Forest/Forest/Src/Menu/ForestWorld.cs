@@ -31,6 +31,7 @@ public sealed class RendererDisplay(IRenderer renderer, IVulkanContext vulkan) :
         tree?.Servers.Render is { Vulkan: { } vulkan } render ? new RendererDisplay(render.Renderer, vulkan) : null;
 }
 
+#if MAINFRAME_1X
 /// <summary>
 /// What the pause menu's options act on (ADR 0180): the Forest scene's sun, environment, post profile, lens, probes,
 /// terrain, player, audio and frame-rate readout, the renderer, and the player's <see cref="ForestSettings"/>. Built by
@@ -276,3 +277,4 @@ public sealed class ForestWorld
         return null;
     }
 }
+#endif

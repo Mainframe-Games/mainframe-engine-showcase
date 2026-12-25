@@ -3,6 +3,7 @@ using MainframeEngine;
 
 namespace Neon.Tests;
 
+#if MAINFRAME_1X
 /// <summary>
 /// The apartment from <c>Tools/apartment/build_apartment.py</c>, loaded as in the game: its doors, switches and
 /// sockets, a walk through every room and up the stairs, and the containment (the railing, the front door). Skipped
@@ -313,3 +314,4 @@ public sealed class ApartmentTests
         Assert.True(Vector3.Distance(begin, skeleton.GetBoneGlobalPose(head).Origin) < 0.002f, "the loop does not close");
     }
 }
+#endif

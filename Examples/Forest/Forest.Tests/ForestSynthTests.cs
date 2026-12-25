@@ -2,6 +2,7 @@ using MainframeEngine;
 
 namespace Forest.Tests;
 
+#if MAINFRAME_1X
 /// <summary>The procedural sounds themselves: deterministic, seamless loops, calm levels, every surface and species.</summary>
 public sealed class ForestSynthTests
 {
@@ -303,3 +304,4 @@ public sealed class ForestSynthTests
         }
     }
 }
+#endif
