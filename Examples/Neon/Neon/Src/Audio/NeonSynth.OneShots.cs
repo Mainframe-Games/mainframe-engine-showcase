@@ -124,7 +124,7 @@ public static partial class NeonSynth
 
     /// <summary>
     /// A flying car's engines for a pass-by, <see cref="FlyingCarSeconds"/> (play it on a moving
-    /// <see cref="MainframeEngine.AudioPlayer3D"/> with Doppler: the distance makes the swell, the Doppler the pitch fall).
+    /// <see cref="MainframeEngine.AudioEmitter3D"/> with Doppler: the distance makes the swell, the Doppler the pitch fall).
     /// A turbine whine (1.18 and 2.36 kHz, wavering), a low roar and an airy hiss, swelling gently to the middle.
     /// </summary>
     public static float[] FlyingCar(ulong seed)

@@ -1,10 +1,17 @@
 using MainframeEngine;
 
 // The Forest: a first-person walk (GameHost flags: --scene, --max-frames, --hidden, --fixed-fps, --no-vsync,
-// --editor-port, --screenshot; game flags after ++: ForestDev). `--write-menu <file>` regenerates the pause menu's document.
+// --editor-port, --screenshot; game flags after ++: ForestDev). `--write-menu <file>` regenerates the pause menu's document,
+// `--write-lut <file>` the colour grade's table.
 if (args is ["--write-menu", var file])
 {
     File.WriteAllText(file, Forest.PauseMenu.BuildRml());
+    return 0;
+}
+
+if (args is ["--write-lut", var lut])
+{
+    Forest.ForestGrade.CreateLut().Save(lut);
     return 0;
 }
 

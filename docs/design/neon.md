@@ -7,7 +7,8 @@ first-person walk round a two-bedroom industrial loft about 20 floors up in a ra
 ([ADR 0218](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0218-neon-example.md)). You can open the doors, run the shower and the taps, flip the
 lights, watch TV, play music, close the blinds, sit at a computer whose six monitors are live and whose terminal runs
 the apartment, and step out on the balcony over the traffic. You can never leave. Like the Forest it is a game project
-of its own (`Examples/Neon/Neon.slnx`) built against the `MainframeEngine` NuGet package (`MainframeEngineVersion`); it
+of its own (`Examples/Neon/Neon.slnx`) built against the engine's `2.0` branch (the submodule `engine/`) as components and
+systems ([ECS](https://github.com/Mainframe-Games/mainframe-engine/blob/2.0/docs/engine/ecs.md)): `NeonGame.Setup` names its resources and systems. It
 moved here from the engine repo with its history (engine ADR 0289).
 
 It was built together with three engine features it needed:
@@ -27,17 +28,15 @@ Examples/Neon/
 ├── project.mfproj        "Neon Demo" (window title and app name), window.icon Assets/Brand/icon.png, main scene neon,
 │                         the input map (the Forest's without wading), shadows High, TAA, the audio bus layout
 ├── Brand/                the app icon: icon.svg, icon-small.svg, icon-macos.svg → png/, neon.ico, neon.icns (`just neon-brand`)
-├── Neon/Src/Player       FirstPersonController (the Forest's, without wading; MovementLocked, EyeHeightOverride,
-│                         SetLook for the seat), IFootstepSurface
-├── Neon/Src/Interaction  IInteractable, Interactor + InteractPrompt; DoorBase (Door, SlidingDoor), FrontDoor,
-│                         LightSwitch; Appliance (Shower, Tap, Tv, Stereo, BlindsPanel), Blinds, ComputerSeat
-├── Neon/Src/Computer     ComputerRig (the monitors and the keyboard), Terminal, Screens (the panels), TvFeed
-├── Neon/Src/World        NeonScene + SceneWriter, NeonApartment, NeonParticles, FallSafety; the city: CityLayout,
-│                         CityKit, NeonCity, CityTraffic, NeonRain, NeonLook
-├── Neon/Src/Audio        NeonAudio, NeonSynth, NeonSoundBank, NeonMusic + NeonMusicPlayer, NeonFootstepAudio, NeonDsp
-├── Neon/Src/Menu         NeonPause (sets the menu up), NeonMenu, NeonOptions + NeonOption, NeonWorld, NeonFps
-├── Neon/Src/Dev          NeonDev (the game flags)
-├── Neon.Desktop/         GameHost.Run(args, typeof(Neon.FirstPersonController).Assembly) + --write-scenes <dir>
+├── Neon/Src/Player       FirstPersonController (the Forest's, without wading), MouseLook, PlayerControl, FootstepSurface
+├── Neon/Src/Interaction  Interactable, Interactor + InteractPrompt; Door, FrontDoor, LightSwitch, Appliance, Shower,
+│                         Media (Tv, Stereo), Blinds, Chair
+├── Neon/Src/Computer     Computer (the monitors and the keyboard), Terminal, Screens (the panels), TvPicture
+├── Neon/Src/World        NeonApartment, NeonParticles, FallSafety; the city: CityLayout, NeonCity, CityTraffic, NeonRain, NeonLook
+├── Neon/Src/Audio        NeonAudio + Soundscape, NeonSynth, NeonSoundBank, NeonMusic + NeonStereo, FootstepSounds, NeonDsp
+├── Neon/Src/Menu         NeonMenu, NeonOptions + NeonOption, NeonWorld
+├── Neon/Src/Dev          NeonDev (the game flags), FpsHud
+├── Neon.Desktop/         GameHost.Run(args, NeonGame.Setup, …), --write-menu <file>
 ├── Neon.Tests/           xUnit v3, no GPU; the art tests skip without the LFS content
 ├── Tools/                fetch_assets.py (the CC0 texture sets), apartment/build_apartment.py + make_posters.py,
 │                         city/build_city_kit.py (Blender, headless)
@@ -98,27 +97,27 @@ bound to the head bone alone. `NeonResident` keeps the import's textures and cut
 clip, `idle-loop`, 8 s of small motions (breath, head, raised knee, feet) in whole cycles so it closes on itself. She is
 excluded from the probe bake (`GIMode.Disabled`).
 
-`NeonApartment` (`[Tool]`) instantiates the model and walks it: PBR materials (the ORM by file name), collision,
-doors, 16 `OmniLight3D`s (four with cube shadows: the living room, computer room, bathroom and loft; nearest-light
+`Apartment` (made for the scene's `NeonApartment`) spawns the model and walks it: PBR materials (the ORM by file name), collision,
+doors, 16 omni lights (four with cube shadows: the living room, computer room, bathroom and loft; nearest-light
 selection, ADR 0217, keeps the 16 nearest when the city or a future room adds more), switches, and the interactables.
 Shared imported meshes are converted under a lock (tests build several apartments at once).
 
 ## Interaction
 
-`Interactor` (a child of the player) casts one ray a frame, 2.2 m from the camera, against the world and interact
-layers; the collider it hits or an ancestor that is an `IInteractable` is what `interact` (E, pad X) uses and what the
-prompt shows. Every interactable raises an event the [audio](#audio) listens to.
+`Interactor` (a world resource) casts one ray a frame, 2.2 m from the camera, against the world and interact
+layers; the entity it hits, or a parent of it, that is `Interactable` is what `interact` (E, pad X) uses and what the
+prompt shows. `interact` sends a `Used` event, and each kind of thing has a system that reads it.
 
 | Thing | Class | Does |
 |---|---|---|
-| Doors | `Door`, `SlidingDoor` | Eased swing or slide; the collider moves with the leaf |
+| Doors | `Door` (hinged, or sliding with a `SlideDistance`) | Eased swing or slide; the collider moves with the leaf |
 | Front door | `FrontDoor` | Always "Locked"; buzzes |
-| Light switches | `LightSwitch` | A room's lights (`Visible`) and its `LED_<Room>` glow |
-| Shower | `Shower` (an `Appliance`) | The valve outside the glass runs water streaks and steam, and mists the glass over ≈ 20 s |
-| Taps | `Tap` | A thin stream into the basin |
-| TV | `Tv` | On, three channels, off (the picture is `TvFeed`, below) |
-| Stereo | `Stereo` | Play, next track, stop (the music is `NeonMusicPlayer`) |
-| Blinds | `BlindsPanel` + `Blinds` | A wall panel per room opens or closes its venetian blinds (slats turn and stack) |
+| Light switches | `LightSwitch` | A room's lights (its `Enabled`) and its `LED_<Room>` glow |
+| Shower | `Appliance` + `Shower` | The valve outside the glass runs water streaks and steam, and mists the glass over ≈ 20 s |
+| Taps | `Appliance` | A thin stream into the basin |
+| TV | `Tv` | On, three channels, off (the picture is `TvPicture`, below) |
+| Stereo | `Stereo` | Play, next track, stop (the music is `NeonStereo`) |
+| Blinds | `Blinds` | A wall panel per room opens or closes its venetian blinds (slats turn and stack) |
 | Balcony chairs | `Chair` | Sit: the same body lock and seated eye, facing the city; `interact` or `pause` stands up. |
 | Computer | `Chair` | Sit: the body is locked, the eye eases to 1.18 m facing the monitors, the keyboard types into the terminal; Esc stands up |
 
@@ -128,19 +127,19 @@ Particles have no collision, so water streaks die when they reach the basin or f
 
 The monitors are E2's viewport textures:
 
-- **One 2D atlas** (`ComputerRig`, a 1920 × 720 `SubViewport` with `Disable3D`) holds five 640 × 360 panels:
+- **One 2D atlas** (`Computer.Atlas`, a 1920 × 720 `OffscreenView`) holds five 640 × 360 panels:
   graphs, the terminal, the traffic map, a hex dump and a status panel (clock, weather, a music visualiser). Each
   monitor's own `StandardMaterial3D` shows one cell through `UvScale`/`UvOffset` on its `EmissionTexture`.
 - **One 3D sub-viewport** with its own small world turns a wireframe tower on the sixth monitor.
 - **The TV** draws its three channels (news with a ticker, ads for made-up brands, a synthwave video) into its own
-  960 × 540 2D view (`TvFeed`).
+  960 × 540 2D view (`TvPicture`, `TvFeed`).
 
 Three sub-viewports in all, well under the engine's seven a frame. Panels redraw every frame from preallocated buffers
 and constant strings: 0 B per frame.
 
 `Terminal` is a small shell over an `ITerminalHost` (the apartment): `help`, `whoami`, `weather`, `traffic` (the city's
 vehicle count), `lights <room|all> on|off`, `blinds open|close`, `music play|next|stop`, `tv on|off`, `clear`, `exit`.
-`InputEventText` feeds it while seated; `interact` (E) is a letter then, so only `pause` (Esc) or `exit` stands up.
+The `Keyboard` input server feeds it while seated; `interact` (E) is a letter then, so only `pause` (Esc) or `exit` stands up.
 
 ## The city
 
@@ -148,17 +147,17 @@ vehicle count), `lights <room|all> on|off`, `blinds open|close`, `music play|nex
 towers of 8 archetypes, about 2 500 signs, three holograms, and the loops traffic runs on. Scene space is the
 apartment's: the street is 70 m below the apartment's floor (`CityLayout.GroundY`).
 
-`NeonCity` (`[Tool]`) builds it at load from the kit (`Tools/city/build_city_kit.py`: headless in Blender; the signs'
+`City` (made for the scene's `NeonCity`) builds it at load from the kit (`Tools/city/build_city_kit.py`: headless in Blender; the signs'
 made-up words come from Noto Sans JP, OFL, rendered into an atlas):
 
-- two `MultiMeshInstance3D`s per tower archetype, far and `_Near`, with `instanceCustom` seeds for the `facade` shader.
+- two multimeshes per tower archetype, far and `_Near`, with `instanceCustom` seeds for the `facade` shader.
   The player never leaves the apartment, so level of detail is decided once, by distance from it
   (`CityLayout.DetailRadius`, 380 m): near meshes add piers every bay, risers and wall units;
 - roof clutter and street furniture from `props.gltf`, placed by `CityLayout.Props`: air handlers, tanks, dishes, cooling
   towers, pipes, solar rows, helipads, steel crowns, antennas and a few cranes on the roofs; lamps, signals, kiosks and
   awnings on the streets. Towers are stretched up per instance (`HeightScale`), so anything that must keep its shape is
   a prop and not part of the tower mesh;
-- the crowd (`crowd.slang`: one instance per walker, moved along its pavement by the shader; nobody is a node), wires
+- the crowd (`crowd.slang`: one instance per walker, moved along its pavement by the shader; nobody is an entity), wires
   and lantern strings over the side streets, sky bridges between neighbouring towers;
 - the home tower's facade round the apartment and its neighbours' balconies, the wet `street` ground, the pools of light
   on it (`spill`), three `skyline` cylinders far off, the signs (`sign`, `screen`), the koi, dancer and logo `hologram`s,
@@ -203,11 +202,11 @@ a light rain, 30 % of a downpour.
 `CityTraffic` runs two kinds of vehicle over the layout's loops:
 
 - **Crowds.** Cars both ways on every street loop and hover cars on the far sky lanes are `MultiMesh` instances,
-  their transforms sampled from each loop's baked `Curve3D` every frame (a few hundred vehicles, no nodes).
+  their transforms sampled from each loop's baked `Curve3D` every frame (a few hundred vehicles, none an entity).
 - **Followers** ([Paths](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/paths.md)). The four-car train (`PathRotationMode.Oriented` on the rail's up vectors), the two
   airships with their ad screens and the hover cars on the lane that passes the balcony each ride a `Path3D` with a
-  `PathFollow3D` moving by `Speed`. They carry their sounds: the train's rumble, the airships' drone, and a Doppler
-  whoosh (`CityTraffic.FlyBy`) when a hover car comes within 70 m of the listener.
+  `PathFollower3D` moving by its speed. They carry their sounds: the train's rumble, the airships' drone, and a Doppler
+  whoosh (`FlyBy`) when a hover car comes within 70 m of the listener.
 
 Moving vehicles are `GIMode.Disabled`, so they never make the probe bake stale. `MapPositions` writes the vehicles'
 positions for the computer's map. 0 B per frame.
@@ -216,13 +215,12 @@ positions for the computer's map. 0 B per frame.
 
 - **Sky and air:** a dark procedural sky glowing magenta at the horizon, purple fog and height fog. A dim moon is the
   only directional light.
-- **Post** (`NeonLook` writes `Assets/PostProcess/neon.mfres` and `neon-lens.mfres`): AgX, a wide additive glow over the
+- **Post** (`Assets/PostProcess/neon.mfres` and `neon-lens.mfres`, tuned in edit mode): AgX, a wide additive glow over the
   neon only (threshold 1.6: above the windows, under the trims and signs, so a facade stays sharp), GTAO, a mild grade,
   vignette and a little chromatic aberration. No film grain.
-- **Light probes:** a 1 m box `LightProbeVolume` over the apartment and the balcony, baked with `--bake-lighting`
+- **Light probes:** 1 m light probes in a box over the apartment and the balcony, baked with `--bake-probes`
   (`Assets/Scenes/neon-lighting.mfres` + `.mfprobes`, ADR 0170). Its sky occlusion keeps the sky's magenta out of indoor
-  reflections. The bake is deterministic (moving meshes are excluded), so a launch finds it current; a stale bake
-  re-bakes in the background in about a second.
+  reflections. The game never bakes by itself: a bake's hash differs between machines (`--bake-probes`, below).
 
 ### Reference shots
 
@@ -251,7 +249,7 @@ lists the sounds and the API. These are the decisions behind it.
   is 0 inside the apartment's box and 1 on the balcony, eased over 0.35 s. The two loops are uncorrelated, so equal
   power keeps the loudness steady through the crossfade.
 - **Outdoor emitters are muffled with the voice's distance low-pass.** This applies to city events, fly-bys, and the
-  train and airships once the city registers them with `RegisterOutdoor` (or creates them with `CreateLoop`).
+  train and airships (every emitter with an `OutdoorSound`).
   - The distance low-pass is the only filter that moves live, so `NeonAudio` sets each emitter's `MaxDistance` just
     past its current distance. It then aims `LowPassAtMaxDistance` so that the engine's linear interpolation lands on
     the target cutoff: about 800 Hz inside, 9 kHz outside.
@@ -260,24 +258,23 @@ lists the sounds and the API. These are the decisions behind it.
   - The margin also sets the lowest cutoff reachable this way, about 800 Hz.
   - A proper per-voice or per-bus live filter in the engine would remove this workaround.
 - **The music uses adaptive music, with stems rendered at run time.**
-  - Each song is a `MusicManifest` built in code (`AdaptiveMusic.FromManifest`). It has one 8-bar looping section,
+  - Each song is a `MusicManifest` built in code (`NeonMusic.CreateMusic`). It has one 8-bar looping section,
     four layers with a low-pass each, and a `muffle` parameter whose curves drive the cutoffs and volumes.
   - The runtime streams stems from files, so the synth writes them once to `$TMPDIR/neon-music`, named by song, seed
     and `NeonMusic.StemVersion`. Bump `StemVersion` when a recipe changes. No audio is committed.
   - Tempos give a whole number of frames per beat at 48 kHz: 100 and 90 BPM.
   - Each pass's release tails and echoes are added onto the start of the loop (`SignalTools.WrapTail`), so the loop
     point is seamless.
-- **The stereo is placed by hand.** Adaptive music is not positional, so `NeonMusicPlayer` sets the level from the
+- **The stereo is placed by hand.** Adaptive music is not positional, so `NeonStereo` sets the level from the
   distance to the `Stereo` socket (inverse, 3 m unit size, at most −24 dB). It sets `muffle` from the listener's room:
   - none in the open-plan rooms;
   - 0.25 on the loft;
   - 0.5 to 0.9 behind a door, depending on whether it is open.
-- **Hooks are events on the interactables:**
-  - `DoorBase.Toggled(bool open)` when a door starts to move, and `DoorBase.Settled(bool open)` when it comes to rest.
-    The hinged door's thud plays on `Settled(false)`.
-  - `LightSwitch.Switched(bool on)` fires only when the player flips the switch, so lights changed from code stay
-    silent.
-  - `FrontDoor.Rattled` already existed.
+- **Hooks are events:**
+  - `DoorMoved(Door, Open, Settled)` when a door starts to move and when it comes to rest. The hinged door's thud plays
+    when it settles shut.
+  - `Used` for the light switches and the front door, so lights changed from code stay silent.
+  - Other systems send `PlaySound(sound, place)` for a one-shot; `Soundscape.Spawn` makes a loop.
 - **0 B per frame** is gated by `NeonAudioTests.FramesAllocateNothing` with the apartment, footsteps, doors, switches,
   city events, fly-bys and the stereo all running.
 
@@ -287,7 +284,7 @@ lists the sounds and the API. These are the decisions behind it.
 `NeonMenu` works as the [Forest's](forest.md) does: `pause` (Esc, Start) opens it over the running city, the player is
 disabled and the rain, traffic and holograms carry on, so a change shows at once. It is a document generated from
 `NeonOptions.All`, styled by `Assets/UI/menu.rcss` as a terminal in the rain (square corners, hairlines, Roboto Mono,
-magenta for what is selected and cyan for values). `NeonPause`, in the scene, sets it up when ready. Not while seated (or
+magenta for what is selected and cyan for values). Not while seated (or
 standing up): there Esc stands the player up.
 
 | Page | Options |
@@ -309,7 +306,8 @@ nothing.
 After `++`: `--no-capture`, `--view x,y,z,yaw[,pitch]` (feet in apartment space; yaw 0 looks at the front door),
 `--open-doors`, `--lights-off <Room>`, `--tv <channel>` (after half a second), `--music`, `--shower`,
 `--blinds-closed`, `--menu [display|graphics|camera|audio|controls|keys]` (starts with the menu open),
-`--option key=value` (a menu option for one run, switches 0/1 and choices by index).
+`--option key=value` (a menu option for one run, switches 0/1 and choices by index), `--show-fps`, `--fullscreen`,
+`--resolution WxH`, `--bake-probes <file.mfres>`.
 
 ## Recipes
 
@@ -324,8 +322,12 @@ just neon-brand            # the app icon
 python3 Examples/Neon/Tools/fetch_assets.py   # the CC0 texture sets
 ```
 
-Re-bake the probes after changing the apartment or the city: from `Neon.Desktop/bin/Release/net11.0`, `dotnet
-Neon.Desktop.dll --bake-lighting --headless`, then copy `Assets/Scenes/neon-lighting.*` back to the project.
+Bake the probes again after changing the apartment or the city, and commit both files:
+
+```bash
+dotnet run --project Examples/Neon/Neon.Desktop -c Release -- --headless \
+  ++ --bake-probes "$PWD/Examples/Neon/Assets/Scenes/neon-lighting.mfres"
+```
 
 ## Tests
 
@@ -341,7 +343,7 @@ Neon.Desktop.dll --bake-lighting --headless`, then copy `Assets/Scenes/neon-ligh
   the map, 0 B.
 - `NeonMenuTests`: the option table, presets, read-back, persistence, what scripted runs must not save.
 - `NeonSynthTests`, `NeonMusicTests`, `NeonAudioTests`, `NeonAudioRenderTests`: see [Audio](#audio).
-- `ProjectTests`: the committed scene matches the builder.
+- `ProjectTests`: the project file, and what the scene file holds.
 
 ## Related
 

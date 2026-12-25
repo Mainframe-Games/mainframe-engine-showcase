@@ -4,13 +4,13 @@
 The grade itself is ForestGrade.Grade (Forest/Src/World/ForestGrade.cs): white balance, a tone curve, split toning, a
 foliage hue push and a saturation shape, applied to display values after the tonemap. This script measures how the
 ungraded shots actually look and writes the numbers that make them land on the targets below into
-Forest/Src/World/ForestGradeFit.cs (generated; do not edit). Then `--write-scenes` writes the .cube.
+Forest/Src/World/ForestGradeFit.cs (generated; do not edit). Then `--write-lut` writes the .cube.
 
     # 1. Render the shots without the grade (display awake, LFS art):
     FOREST_SHOTS_OUT=/tmp/ungraded build/forest-screenshots.sh 300 --set Environment.PostProcess.AdjustmentEnabled=false
     # 2. Fit, then regenerate the LUT:
     python3 Examples/Forest/Tools/grade_from_shots.py /tmp/ungraded/*.png
-    dotnet run --project Examples/Forest/Forest.Desktop -c Release -- --write-scenes Examples/Forest/Assets/Scenes
+    dotnet run --project Examples/Forest/Forest.Desktop -c Release -- --write-lut "$PWD/Examples/Forest/Assets/Grading/forest-morning.cube"
 
 The targets are measured from reference images (ADR 0178: Brogan's five Unreal forest screenshots, not in the repo) with the
 same metrics; `--reference ref1.png ref2.png ... --` re-measures them and prints them (paste them below) before fitting.

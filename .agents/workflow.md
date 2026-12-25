@@ -17,7 +17,7 @@ In the block above, paths are relative to the repo root and a blank value means 
 
 ## Gates
 
-Commands that must pass before shipping. The engine comes from NuGet: no engine checkout needed.
+Commands that must pass before shipping. The engine is the submodule `engine/`: `just engine-init` first.
 
 - `just test`
 - `just shaders-check` (needs `slangc` from the Vulkan SDK)
@@ -29,19 +29,20 @@ Commands that must pass before shipping. The engine comes from NuGet: no engine 
 `move`
 
 Use `move` when finished proposals move to a current-state doc. Engine changes the games need are not made here: they
-are an issue and a PR in [mainframe-engine](https://github.com/Mainframe-Games/mainframe-engine) (the
-[engine bug](https://github.com/Mainframe-Games/workflow/blob/main/workflow/engine-bug.md) flow), then a bump of `MainframeEngineVersion` in both games once the engine releases it.
+are an issue and a PR in [mainframe-engine](https://github.com/Mainframe-Games/mainframe-engine) into `2.0` (the
+[engine bug](https://github.com/Mainframe-Games/workflow/blob/main/workflow/engine-bug.md) flow), then a commit that moves the `engine/` submodule.
 
 ## Commits
 
-Commit and push only when the owner asks. Subjects are plain: `Area: outcome` (`Forest: …`, `Neon: …`, `Engine: bump
-to vX.Y.Z`), and the PR number lands with the merge.
+Commit and push only when the owner asks. Subjects are plain: `Area: outcome` (`Forest: …`, `Neon: …`, `Engine: move
+to <what it brings>`).
 
 ## Git
 
-PRs squash-merge, and their branch is deleted on merge. GitHub enforces both.
+Work goes straight to `main`, without a pull request (the owner's decision, 2026-12-26). A pull request, where one is
+wanted, squash-merges.
 
-- `main` is PR-only and `ci-success` must pass. No force pushes.
+- Run the gates before pushing: CI runs on `main` after the push. No force pushes.
 - Branches are `feature/<slug>` or `fix/<slug>`.
 - No releases: this repo is for dogfooding the engine. It has no tags and no publish workflow.
 - GitHub Actions minutes are scarce: run things locally first.

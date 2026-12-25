@@ -19,7 +19,7 @@ namespace Forest;
 /// <item><c>--fullscreen</c>: opens in full screen at the desktop's resolution, whatever else asks for a window; <c>--resolution WxH</c>: resizes the window so the frame
 /// is W × H pixels.</item>
 /// <item><c>--scale s</c>: the 3D render scale (ADR 0174; 0.25–1): the project renders at 0.75 and TAAU upscales, <c>--scale 1</c> is native resolution.</item>
-/// <item><c>--no-capture</c>: the controller does not capture the mouse (scripted runs, screenshots); <c>--no-audio</c>; <c>--no-fps</c>; <c>--show-fps</c>: the
+/// <item><c>--no-capture</c>: the controller does not capture the mouse (scripted runs, screenshots); <c>--no-fps</c>; <c>--show-fps</c>: the
 /// readout also in a benchmark, to watch it.</item>
 /// <item><c>--menu graphics|audio|controls|cameras</c>: opens the pause menu on a page; <c>--camera flyover|free|&lt;shot&gt;</c>: starts a camera of its Cameras page;
 /// <c>--option key=value</c> sets a menu option (<see cref="ForestOptions"/>; switches 0/1, choices by index) for the run.</item>

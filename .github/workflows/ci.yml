@@ -1,7 +1,8 @@
 name: CI
 
-# No push trigger: main only changes through pull requests that already passed this workflow.
 on:
+  push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -20,7 +21,7 @@ env:
 
 jobs:
   test:
-    # Forest.Tests and Neon.Tests against the MainframeEngine package (no GPU). LFS: both games' content (the Forest's
+    # Forest.Tests and Neon.Tests against the engine in engine/ (no GPU). LFS: both games' content (the Forest's
     # tests read LFS pointers, Neon's apartment tests read the model). Cached by object ID.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -42,6 +43,13 @@ jobs:
       - name: Fetch LFS objects
         run: git lfs pull --include="Examples/Forest/**,Examples/Neon/**"
 
+      # What `just engine-init` does. The engine's LFS files that a game needs are its trees' bark and leaves and its UI's images.
+      - name: Check out the engine
+        run: |
+          git submodule update --init --depth 1 engine
+          git -C engine submodule update --init --depth 1 Plugins/Spine
+          git -C engine lfs pull --include="MainframeEngine/Assets/**"
+
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
@@ -49,7 +57,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ${{ env.NUGET_PACKAGES }}
-          key: nuget-${{ hashFiles('**/*.csproj', 'Examples/*/Directory.Build.props') }}
+          key: nuget-${{ hashFiles('**/*.csproj', 'Examples/*/Directory.Build.props', 'engine/Directory.Packages.props') }}
           restore-keys: nuget-
 
       - name: Forest tests
@@ -66,6 +74,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           lfs: false
+
+      - name: Check out the engine
+        run: |
+          git submodule update --init --depth 1 engine
+          git -C engine submodule update --init --depth 1 Plugins/Spine
 
       - name: Install Slang and SPIRV-Tools
         env:

@@ -6,8 +6,8 @@ namespace Neon;
 /// Neon's post-processing look as resource files, as the Forest's <c>ForestLook</c>: <see cref="ProfilePath"/> (a
 /// <see cref="PostProcessProfile"/>: AgX, a wide glow over the neon only so the facades stay sharp, GTAO for the apartment)
 /// and <see cref="LensPath"/> (a <see cref="CameraAttributesPractical"/>: a mild vignette and a touch of chromatic
-/// aberration). The files are the source of truth: <c>--write-scenes</c> writes them from <see cref="CreateProfile"/> and
-/// <see cref="CreateLens"/> only when they are missing, so values tuned in the editor survive a scene rebuild.
+/// aberration). The files are the source of truth, tuned in edit mode; <see cref="CreateProfile"/> and
+/// <see cref="CreateLens"/> are the first version of them.
 /// </summary>
 public static class NeonLook
 {
@@ -53,31 +53,4 @@ public static class NeonLook
         VignetteIntensity = 0.3f,
         ChromaticAberrationIntensity = 0.12f,
     };
-
-    /// <summary>The profile file, or (before <c>--write-scenes</c> wrote it) a new inline copy of <see cref="CreateProfile"/>.</summary>
-    public static PostProcessProfile LoadProfile() =>
-        ResourceLoader.Exists(ProfilePath) ? ResourceLoader.Load<PostProcessProfile>(ProfilePath) : CreateProfile();
-
-    /// <summary>The lens file, or a new inline <see cref="CreateLens"/>.</summary>
-    public static CameraAttributesPractical LoadLens() =>
-        ResourceLoader.Exists(LensPath) ? ResourceLoader.Load<CameraAttributesPractical>(LensPath) : CreateLens();
-
-    /// <summary>Writes the files that are missing (the database must be rooted at the project); returns the paths written.</summary>
-    public static IReadOnlyList<string> WriteMissing()
-    {
-        var written = new List<string>();
-        if (!File.Exists(AssetDatabase.Current.ToAbsolutePath(ProfilePath)))
-        {
-            ResourceSaver.Save(CreateProfile(), ProfilePath);
-            written.Add(ProfilePath);
-        }
-
-        if (!File.Exists(AssetDatabase.Current.ToAbsolutePath(LensPath)))
-        {
-            ResourceSaver.Save(CreateLens(), LensPath);
-            written.Add(LensPath);
-        }
-
-        return written;
-    }
 }

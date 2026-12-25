@@ -1,5 +1,5 @@
 # Mainframe Engine showcase — local commands. `just` lists them. CI calls dotnet directly (see .github/workflows/ci.yml).
-# The games build against the MainframeEngine NuGet package (MainframeEngineVersion in Examples/<Game>/Directory.Build.props).
+# The games build against the engine's source in engine/ (a submodule on the engine's 2.0 branch): `just engine-init` after a clone.
 
 set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 
@@ -10,10 +10,16 @@ surface_shader_project := "Examples/Neon/Neon.Desktop"
 default:
     @just --list
 
+# Check out the engine/ submodule at the commit this repo names, with what a game needs of it: Spine's runtime and the engine's own LFS files (after a clone, and after a pull that moves it)
+engine-init:
+    git submodule update --init engine
+    git -C engine submodule update --init --depth 1 Plugins/Spine
+    git -C engine lfs pull --include="MainframeEngine/**"
+
 # Unit tests of both games (no GPU)
 test: forest-test neon-test
 
-# Rebuild Neon's surface shaders' SPIR-V and layouts with the package's mf-shaders (needs slangc from the Vulkan SDK)
+# Rebuild Neon's surface shaders' SPIR-V and layouts with the engine's mf-shaders (needs slangc from the Vulkan SDK)
 canvas-shaders project=surface_shader_project:
     dotnet msbuild {{project}} -restore -nologo -v:m -t:MainframeShaders
 

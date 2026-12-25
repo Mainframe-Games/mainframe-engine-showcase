@@ -14,11 +14,12 @@ stays in the engine repo.
 
 ## Build & Run
 
-Both games reference the `MainframeEngine` NuGet package from nuget.org, like any `dotnet new mfgame` project: the
-version is `MainframeEngineVersion` in each `Examples/<Game>/Directory.Build.props`. After a clone:
+Both games build against the engine's source: the submodule `engine/`, on the engine's `2.0` branch until 2.0 is
+released. `MainframeEnginePath` in each `Examples/<Game>/Directory.Build.props` points at it. After a clone:
 
 ```bash
 git lfs install
+just engine-init       # checks out engine/ and the parts of it a game needs; again after a pull that moves it
 just test              # Forest.Tests + Neon.Tests (no GPU)
 just forest            # the Forest in Release (game flags after --)
 just neon              # Neon in Release
@@ -30,9 +31,10 @@ just docs              # the docs site
 
 - Each game pins its packages on its own `PackageReference`s (`ImportDirectoryPackagesProps` is off, as in the
   template). Do not add packages without discussing them first.
-- An engine feature or fix the games need is an issue and a PR in the engine repo, then, once it is released, a bump of
-  `MainframeEngineVersion` in both games (keep them the same). To try an unreleased
-  engine, `just pack` in an engine checkout and add `artifacts/nuget` as a local NuGet source; never commit that.
+- An engine feature or fix the games need is a PR in the engine repo into `2.0`, then a commit here that moves the
+  submodule. Commit only a submodule commit that is on GitHub.
+- The engine is an ECS: a game is components, systems and resources (`engine/docs/engine/ecs.md`). What the names of
+  the 1.x node API became is in `engine/docs/upgrade/2.0/patterns.md`.
 - Engine rules apply to game code: content is read through `ContentFiles`, per-frame code does not allocate, game
   strings go through `Tr` (see the engine's `AGENTS.md`).
 

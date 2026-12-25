@@ -15,7 +15,7 @@ public static class ForestScene
 
     /// <summary>
     /// The valley's baked light probes (ADR 0170), relative to the project folder: a <see cref="LightProbeData"/> and its
-    /// <c>.mfprobes</c> file (LFS), written by <c>--bake-lighting</c> (or the editor's Bake Lighting) next to the scene.
+    /// <c>.mfprobes</c> file (LFS), written by the game argument <c>--bake-probes</c> (<see cref="ForestDev"/>).
     /// </summary>
     public const string ProbesPath = "Assets/Scenes/forest-lighting.mfres";
 }

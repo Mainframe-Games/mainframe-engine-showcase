@@ -33,10 +33,10 @@ R1 Glade, R2 Fall, R3 Bridge, R4 Vista (the misty pond), R5 Floor (the fern dell
 R9 Cabin (inside the log cabin, by the fire).
 
 Run it with `dotnet run --project Examples/Forest/Forest.Desktop -c Release`. Game flags go after `++`: `--autowalk`,
-`--autowalk-lap`, `--shot <n>`, `--view x,y,z,tx,ty,tz`, `--benchmark`, `--resolution WxH`, `--set Node.Property=value`
+`--autowalk-lap`, `--shot <n>`, `--view x,y,z,tx,ty,tz`, `--benchmark`, `--resolution WxH`, `--set Name.Field=value`
 (tune the look for a run), `--menu <page>`, `--camera flyover|free|<shot>`, `--option key=value` (a menu option for
-the run), `--no-capture` (do not capture the mouse), `--no-audio` (no procedural soundscape;
-`just forest-audio` renders it to WAV files).
+the run), `--no-capture` (do not capture the mouse), `--fullscreen`, `--show-fps`
+(the frame rate, also in a benchmark). `just forest-audio` renders the procedural soundscape to WAV files.
 
 The art (CC0, from ambientCG and Poly Haven, listed in [NOTICE.md](NOTICE.md)) is in `Assets/Art`, stored with Git LFS:
 run `git lfs pull` once. `just forest --scene Assets/Scenes/asset_gallery.mfscene ++ --view props` (or `terrain`,
@@ -66,19 +66,15 @@ Examples/Forest/
 ├── Forest.slnx, Directory.Build.props, global.json, .gitignore, .gitattributes, NOTICE.md
 ├── project.mfproj        "Forest Demo": main scene, 1920 × 1080 px window, TAA, input map, autoload Dev
 ├── benchmark-baseline.json  just forest-bench's reference (this Mac)
-├── Forest/               node library: Src/Player (FirstPersonController, footstep surfaces, settings),
-│                         Src/World (the scene, ForestValley + ValleyGenerator + ForestVegetation, ForestAssets, the
+├── Forest/               the game's components and systems: Src/ForestGame (Setup), Src/Player (FirstPersonController, footstep surfaces, settings),
+│                         Src/World (the scene, ForestValley + ValleyBuilder + ValleyGenerator + ForestVegetation, ForestAssets, the
 │                         asset gallery), Src/Dev (ForestDev, PathWalker, ForestBenchmark), Src/Audio,
 │                         Src/Menu (PauseMenu, ForestOptions, ForestWorld, ForestCameras, FreeFlyCamera)
-├── Forest.Desktop/       GameHost.Run(args, …) + --write-scenes <dir>
+├── Forest.Desktop/       GameHost.Run(args, ForestGame.Setup, …)
 ├── Forest.Tests/         xUnit v3; no GPU (the asset tests skip without the LFS content)
 ├── Tools/                fetch_assets.py: downloads and imports Assets/Art; cabin/build_cabin.py: the log cabin (Blender)
-└── Assets/              Scenes/forest.mfscene, Scenes/asset_gallery.mfscene (generated), Settings/AudioBusLayout.mfres,
+└── Assets/              Scenes/forest.mfscene, Scenes/asset_gallery.mfscene, Settings/AudioBusLayout.mfres,
                           Art/ (CC0 terrain layers, props, sky)
 ```
 
-Regenerate the scene after changing `ForestScene`:
-
-```bash
-dotnet run --project Examples/Forest/Forest.Desktop -- --write-scenes Examples/Forest/Assets/Scenes
-```
+The scene files are the source: edit them by hand or in edit mode (F9). The valley is generated when the scene opens.

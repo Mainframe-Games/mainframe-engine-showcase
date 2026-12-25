@@ -35,7 +35,7 @@ AgX and a colour-grading LUT, at 2560 × 1440 with 3D at 75 % and TAA upscaling
 night: open the doors, run the shower, flip the lights and the blinds, watch TV, put music on, sit at a computer whose
 six monitors are live and whose terminal runs the apartment, and step out on the balcony over traffic, holograms and
 an elevated train — but never leave. Textured CC0 interiors built by a Blender script, about 820 instanced towers whose
-neon is all emission and glow, cars on baked curves, a train and fly-bys on `Path3D` followers, sub-viewport screens,
+neon is all emission and glow, cars on baked curves, a train and fly-bys that follow paths, sub-viewport screens,
 nearest-light selection, baked probes, and synthesised sound with an adaptive-music stereo
 ([design](docs/design/neon.md)).
 
@@ -62,11 +62,12 @@ The showcase is not released: it dogfoods the engine. Build both games from sour
 ```bash
 git clone https://github.com/Mainframe-Games/mainframe-engine-showcase.git
 cd mainframe-engine-showcase
+just engine-init       # the engine, in engine/ (again after every pull that moves it)
 just forest
 just neon
 ```
 
-Both games reference the `MainframeEngine` NuGet package, like any `dotnet new mfgame` project. See
+Both games build against the engine's `2.0` branch, checked out as the submodule `engine/`. See
 [AGENTS.md](AGENTS.md) for every command and the rules for changing the engine.
 
 ## Licence

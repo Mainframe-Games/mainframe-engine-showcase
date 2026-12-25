@@ -2,15 +2,15 @@
 
 A first-person walk round a two-bedroom industrial loft about 20 floors up in a rainy neon city: a double-height
 living room, a mezzanine with the master bedroom, steel stairs, a bathroom, a computer room and a balcony. You can open
-doors and flip the lights, but you can never leave. It is a game project of its own, built against this checkout's
-engine like [the Forest](../Forest/README.md), and **not** part of `MainframeEngine.slnx`.
+doors and flip the lights, but you can never leave. It is a game project of its own, built against the engine
+in the submodule `engine/`, like [the Forest](../Forest/README.md).
 
 **Status: complete** ([design](../../docs/design/neon.md), ADR 0218). A textured loft (CC0 sets, original posters) with
 doors, a locked front door, working server racks, light switches, a shower with steam and misting glass, taps, a TV with three channels, a
 stereo playing two synthesised songs, motorised blinds, balcony chairs you can sit in to watch the city, and a computer you sit at: six live monitors and a terminal
 whose commands run the apartment. Outside, a seeded neon city of ~820 instanced towers with rooms in parallax behind their
 windows, cluttered roofs, signs, holograms, light rain, wet streets, a crowd under umbrellas, lantern strings, cars,
-hover cars, an elevated train and airships (the close ones on `Path3D` followers). Esc opens a cyberpunk pause menu with
+hover cars, an elevated train and airships (the close ones follow paths). Esc opens a cyberpunk pause menu with
 every display, graphics, camera, audio and control option, applied live over the running city.
 
 ## Run
@@ -39,12 +39,13 @@ frame rate.
 
 ## Layout
 
-- `Neon/Src/Player/` — `FirstPersonController` (the Forest's, without wading) and `IFootstepSurface`.
-- `Neon/Src/Interaction/` — `IInteractable`; the `Interactor` (one ray a frame from the camera, 2.2 m, on the world and
-  interact layers) and its `InteractPrompt`; `Door`, `SlidingDoor`, `FrontDoor` and `LightSwitch`.
+- `Neon/Src/Player/` — `FirstPersonController` (the Forest's, without wading), `MouseLook` and `FootstepSurface`.
+- `Neon/Src/NeonGame.cs` — `Setup`: the game's resources and systems.
+- `Neon/Src/Interaction/` — `Interactable`; the `Interactor` (one ray a frame from the camera, 2.2 m, on the world and
+  interact layers) and its `InteractPrompt`; doors, light switches, appliances, the TV and stereo, blinds, chairs.
 - `Neon/Src/Audio/` — the synthesised soundscape (see [Audio](#audio)).
-- `Neon/Src/World/` — `NeonScene` (the scene builder: `--write-scenes`), `NeonApartment` (loads the model and turns its
-  named nodes into doors, lights, switches, colliders and sockets), `FallSafety` (respawns a player who falls out).
+- `Neon/Src/World/` — `NeonApartment` (loads the model and turns its
+  named meshes into doors, lights, switches, colliders and sockets), `FallSafety` (respawns a player who falls out).
 - `Neon/Src/World/` (the city, phase N3) — `CityLayout` (the seeded city as data: streets, blocks, towers, signs,
   holograms, props and the traffic loops, in scene space with the street 70 m below the apartment), `NeonCity` (builds it
   at load from the kit: tower MultiMeshes near and far, roof and street props, the crowd, lantern strings, sky bridges,
@@ -52,21 +53,20 @@ frame rate.
   `CityTraffic` (a first, simple traffic over the loops), `NeonRain`, `NeonLook` (the post-processing files in
   `Assets/PostProcess`).
 - `Neon/Src/Menu/` — `NeonMenu` (the pause menu, generated from `NeonOptions`), `NeonWorld` (what the options act on,
-  saved through the engine's `UserSettings`), `NeonPause` (sets it up), `NeonFps`; styled by `Assets/UI/menu.rcss`.
+  saved through the engine's `UserSettings`); styled by `Assets/UI/menu.rcss`.
 - `Tools/city/build_city_kit.py` — the city kit (towers, props, rail, vehicles, signs) and the signs' words atlas,
   headless in Blender (`Assets/Art/City`).
-- `Assets/Shaders/` — the city's Godot spatial shaders (`facade`, `skyline`, `street`, `spill`, `crowd`, `hologram`,
+- `Assets/Shaders/` — the city's surface shaders (`facade`, `skyline`, `street`, `spill`, `crowd`, `hologram`,
   `screen`, `sign`, `beam`) and their committed SPIR-V.
 - `Tools/apartment/build_apartment.py` — the apartment, headless in Blender (seeded; `--preview DIR`, `--verify DIR`).
   Its docstring lists the naming conventions the game reads.
 - `Tools/apartment/build_resident.py` — the woman on the bed (off for now: `NeonApartment.ShowResident`), an MPFB character with baked lingerie and stockings and a looping idle (`--preview DIR`, `--no-export`); `fetch_mpfb_packs.py` installs MPFB and its CC0 packs in Blender.
-- `Assets/Scenes/neon.mfscene` — written by `dotnet run --project Examples/Neon/Neon.Desktop -- --write-scenes
-  Examples/Neon/Assets/Scenes`; a test checks it matches the builder.
+- `Assets/Scenes/neon.mfscene` — the scene, edited by hand or in edit mode (F9).
 
 ## Audio
 
 Every sound is synthesised in C# at load, as in the Forest: there are no recorded files. Game code only uses the
-`AudioServer`, the audio nodes and `AudioStream.FromSamples`.
+`AudioServer`, the audio components and `AudioStream.FromSamples`.
 
 - **`NeonSynth`** (`NeonSynth.cs`, `.OneShots.cs`, `.Primitives.cs`) — seeded, deterministic recipes from noise,
   filters and band-limited oscillators. Loops are seamless: noise is crossfaded across the seam and tones run a whole
@@ -88,15 +88,15 @@ Every sound is synthesised in C# at load, as in the Forest: there are no recorde
 - **`NeonMusic`** — the stereo's two original synthwave loops, *Night Drive* (100 BPM, A minor, four on the floor)
   and *Rain Signal* (90 BPM, D minor, half-time with an arpeggio). Each has 8 bars and four stems: drums, bass, pads
   and lead.
-  - **They play through the engine's adaptive music** (`AdaptiveMusicPlayer`, ADR 0196) rather than as plain loops.
+  - **They play through the engine's adaptive music** (ADR 0196) rather than as plain loops.
     Each song is a manifest built in code: one looping section, a low-pass on every layer, and a `muffle` parameter
     whose curves close the filters and soften the lead.
   - The stems are rendered once into a cache folder (`$TMPDIR/neon-music`), because the runtime streams stems from
     files. Nothing is committed, and the stems are reused while their song, seed and version match.
-  - Adaptive music is not positional, so `NeonMusicPlayer` places it: it sets the level from the distance to the
+  - Adaptive music is not positional, so `NeonStereo` places it: it sets the level from the distance to the
     `Stereo` socket and sets `muffle` from the listener's room and the doors in between.
   - Also here: the TV ad's jingle, a 7.5 s loop.
-- **`NeonAudio`** — a root node in the scene, with generated children:
+- **`NeonAudio`** — a component in the scene with the mix's knobs; `Soundscape` spawns and drives what sounds:
   - **Beds.** Rain and city loops, outdoor and indoor, crossfaded at equal power by *openness*. Openness is 0 inside
     the apartment's box (x −7..7, y 0..6, z −5.5..5.5) and 1 on the balcony and beyond. The open slider lets some of
     the outside in near it.
@@ -106,8 +106,7 @@ Every sound is synthesised in C# at load, as in the Forest: there are no recorde
     emitters that interactables create are muffled indoors through each voice's distance low-pass.
   - **Footsteps.** They play on the Bathroom bus in the bathroom.
   - **Machines and the stereo.** The fridge hum at `Furn_Fridge`, PC fans at the two racks, and the stereo.
-  - **Hooks.** Doors (`DoorBase.Toggled`/`Settled`), the slider, the front door's `Rattled` and the switches'
-    `Switched`.
+  - **Hooks.** The events `DoorMoved` and `Used`.
 - **Buses** (`Assets/Settings/AudioBusLayout.mfres`, referenced from `project.mfproj`):
 
   | Bus | Level | Effects |
@@ -124,10 +123,9 @@ Every sound is synthesised in C# at load, as in the Forest: there are no recorde
 **For interactables** (0 B per call):
 
 ```csharp
-NeonAudio.PlayAt(NeonSound.KeyClick, worldPosition);                    // a one-shot from the pool (volumeDb, bus optional)
-var shower = NeonAudio.CreateLoop(NeonSound.Shower, showerNode);        // an AudioPlayer3D the caller Play()s / Stop()s
-var tap = NeonAudio.CreateLoop(NeonSound.Tap, tapNode, NeonAudio.BathroomBus);
-var stereo = NeonAudio.Current?.Music;                                  // the stereo: Play(), Next(), Stop(), Toggle(), SongChanged
+sounds.Send(new PlaySound(NeonSound.KeyClick, position));                // a one-shot from the pool (an EventWriter<PlaySound>)
+var tap = Soundscape.Spawn(world, NeonSound.Tap, parent, bus: NeonAudio.BathroomBus, playing: false); // a loop
+world.Add(tap, new RunsWith(appliance));                                 // plays while the appliance is on
 ```
 
 **Tests:**

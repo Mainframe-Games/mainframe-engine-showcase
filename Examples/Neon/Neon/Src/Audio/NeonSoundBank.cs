@@ -2,7 +2,7 @@ using MainframeEngine;
 
 namespace Neon;
 
-/// <summary>Every sound Neon synthesises (<see cref="NeonSoundBank"/>), for <see cref="NeonAudio.PlayAt"/> and <see cref="NeonAudio.CreateLoop"/>.</summary>
+/// <summary>Every sound Neon synthesises (<see cref="NeonSoundBank"/>), for <see cref="PlaySound"/> and <see cref="Soundscape.Spawn"/>.</summary>
 public enum NeonSound
 {
     // The rain and the city (loops unless noted).

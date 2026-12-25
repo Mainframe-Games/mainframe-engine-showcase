@@ -5,7 +5,7 @@ namespace Forest;
 
 /// <summary>
 /// The Forest's colour grade (ADR 0168; refitted in G8e.7, ADR 0175): a soft forest-morning look, generated here (own work,
-/// CC0) and committed as <see cref="LutPath"/> (a 33³ <c>.cube</c>, written by <c>--write-scenes</c>), plus the film lens
+/// CC0) and committed as <see cref="LutPath"/> (a 33³ <c>.cube</c>, written by <c>Forest.Desktop --write-lut &lt;file&gt;</c>), plus the film lens
 /// (vignette, grain) and the photo shots' depth of field. The grade works on display values, after the engine's ACES
 /// tonemap (AgX was compared in G8e.7 and read flat and washed in the shade), and its numbers are fitted to ungraded
 /// renders of the seven reference shots by <c>Tools/grade_from_shots.py</c> (<see cref="ForestGradeFit"/>):
@@ -35,7 +35,7 @@ public static class ForestGrade
 
     private static readonly Vector3 Luma = new(0.2126f, 0.7152f, 0.0722f);
 
-    /// <summary>The Forest's lens (on <see cref="WorldEnvironment.CameraAttributes"/>).</summary>
+    /// <summary>The Forest's lens (on <see cref="SceneEnvironment.CameraAttributes"/>).</summary>
     public static CameraAttributesPractical CreateLens() => new()
     {
         VignetteIntensity = VignetteIntensity,
@@ -114,15 +114,6 @@ public static class ForestGrade
 
     /// <summary>The grade as a 33³ table.</summary>
     public static CubeLut CreateLut() => CubeLut.FromFunction(LutSize, Grade, "Forest morning (Mainframe Engine, CC0)");
-
-    /// <summary>Writes <see cref="LutPath"/> under <paramref name="projectDirectory"/>.</summary>
-    public static string WriteLut(string projectDirectory)
-    {
-        var path = Path.Combine(projectDirectory, LutPath);
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        CreateLut().Save(path);
-        return path;
-    }
 
     private static float SmoothStep(float edge0, float edge1, float x)
     {

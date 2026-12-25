@@ -30,7 +30,7 @@ for n in ${NEON_SHOTS:-1 2 3 4 5 6 7 8}; do
   IFS='|' read -r name view flags <<< "${shots[$((n - 1))]}"
   # shellcheck disable=SC2086
   (cd "$bin" && dotnet Neon.Desktop.dll --fixed-fps 60 --max-frames "$frames" --no-log-file --screenshot "$out/$name.png" \
-    ++ --no-capture --no-audio --view "$view" $flags "$@")
+    ++ --no-capture --view "$view" $flags "$@")
   if command -v sips > /dev/null; then
     sips --resampleWidth 1600 "$out/$name.png" > /dev/null
   fi

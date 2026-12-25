@@ -6,7 +6,7 @@ namespace Neon;
 
 /// <summary>
 /// The stereo's music: two short, original synthwave loops synthesised here (drums, bass, pads and a lead, each a
-/// stem) and played through the engine's adaptive music (<see cref="AdaptiveMusicPlayer"/>, ADR 0196). Each song is a
+/// stem) and played through the engine's adaptive music (<see cref="NeonStereo"/>, ADR 0196). Each song is a
 /// manifest built in code (<see cref="CreateMusic"/>): one looping 8-bar section, four layers with a low-pass filter
 /// each, and a <see cref="MuffleParameter"/> (0–1) whose curves close the filters and soften the lead and drums, so
 /// the music sounds through walls when the player leaves the living room. The stems are rendered once into
@@ -481,7 +481,7 @@ public static class NeonMusic
     /// <summary>
     /// A TV ad's jingle, mono, a seamless <see cref="JingleSeconds"/> loop (16 beats at 128 BPM): a bouncy major hook on an
     /// FM bell and a square lead (I–V–vi–IV in C), a plucked bass, claps on 2 and 4, and a sparkle at the end. Mono,
-    /// because it plays from the TV's speaker (an <see cref="AudioPlayer3D"/>).
+    /// because it plays from the TV's speaker (an <see cref="AudioEmitter3D"/>).
     /// </summary>
     public static float[] Jingle(ulong seed)
     {

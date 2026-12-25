@@ -17,7 +17,7 @@ public sealed class ForestGradeTests
         Assert.Equal(ForestGrade.LutSize, committed.Size);
         Assert.Equal(generated.Title, committed.Title);
         for (var i = 0; i < generated.Entries.Length; i++)
-            Assert.True(Vector3.Distance(generated.Entries[i], committed.Entries[i]) < 2e-6f, $"entry {i} differs: write ForestGrade.WriteLut's");
+            Assert.True(Vector3.Distance(generated.Entries[i], committed.Entries[i]) < 2e-6f, $"entry {i} differs: write it with Forest.Desktop --write-lut");
     }
 
     [Fact]
