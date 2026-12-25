@@ -1,5 +1,6 @@
 using System.Numerics;
 using MainframeEngine;
+using MainframeEngine.Ecs;
 using Silk.NET.Input;
 
 namespace Forest.Tests;
@@ -16,25 +17,14 @@ internal sealed class FakeDisplay : IForestDisplay
     public bool VSync { get; set; } = true;
 }
 
-#if MAINFRAME_1X
 /// <summary>The parts of the Forest scene the menu acts on, with the Forest's look (the profile and lens files' values).</summary>
 internal static class MenuScene
 {
-    public static Node3D Build(Node3D scene)
+    /// <summary>Puts them in a world that has a <see cref="Valley"/>, the resource, as if it had just been built.</summary>
+    public static void AddTo(World world)
     {
-        scene.AddChild(new DirectionalLight3D
+        world.SetResource(new SceneEnvironment
         {
-            Name = "Sun",
-            RotationDegrees = new Vector3(-ValleyLayout.SunElevationDegrees, 180f - ValleyLayout.SunAzimuthDegrees, 0f),
-            ShadowResolution = 1024,
-            ShadowMaxDistance = 140f,
-            ShadowCascades = 4,
-            LightAngularDistance = 0.5f,
-            ContactShadows = true,
-        });
-        scene.AddChild(new WorldEnvironment
-        {
-            Name = "Environment",
             FogEnabled = true,
             FogDensity = 0.0015f,
             VolumetricFogEnabled = true,
@@ -51,22 +41,41 @@ internal static class MenuScene
             },
             CameraAttributes = new CameraAttributesPractical { VignetteIntensity = 0.2f, FilmGrainIntensity = 0.015f },
         });
-        return scene;
+        var sun = Quaternion.CreateFromYawPitchRoll(float.DegreesToRadians(180f - ValleyLayout.SunAzimuthDegrees), float.DegreesToRadians(-ValleyLayout.SunElevationDegrees), 0f);
+        world.Spawn(new LocalTransform(Vector3.Zero, sun), new DirectionalLightSource
+        {
+            Shadow = new LightShadow { Resolution = 1024 },
+            ShadowMaxDistance = 140f,
+            ShadowCascades = 4,
+            LightAngularDistance = 0.5f,
+            ContactShadows = true,
+        });
+        world.Spawn(new LocalTransform(), new LightProbeBake { WhenStale = true });
+
+        using var parts = new World();
+        var names = new Dictionary<string, Entity>
+        {
+            ["Terrain"] = parts.Spawn(new Terrain()),
+            ["Trees"] = parts.Spawn(new MainframeEngine.Ecs.Forest { Lod1Distance = 22f, Lod2Distance = 55f, MaxDistance = 400f, ImpostorDistance = 85f, ImpostorShadowDensity = 0.8f }),
+            ["Bushes"] = parts.Spawn(new MainframeEngine.Ecs.Forest { Lod1Distance = 18f, Lod2Distance = 40f, MaxDistance = 75f }),
+        };
+        world.Resource<Valley>().Entities = EntityScene.FromWorld(parts, names).Spawn(world);
     }
 
-    /// <summary>A world over <paramref name="scene"/> with every target the options need (a terrain and readout off-tree).</summary>
-    public static ForestWorld World(Node scene, ForestSettings? settings = null)
+    /// <summary>What the options act on, in a world with every target they need.</summary>
+    public static ForestWorld World(ForestSettings? settings = null)
     {
-        var world = ForestWorld.Capture(scene, new FakeDisplay(), settings ?? new ForestSettings());
-        world.Terrain ??= new Terrain3D();
-        world.Trees ??= new TreeScatter { Lod1Distance = 22f, Lod2Distance = 55f, MaxDistance = 400f, ImpostorDistance = 85f, ImpostorShadowDensity = 0.8f };
-        world.Bushes ??= new TreeScatter { Lod1Distance = 18f, Lod2Distance = 40f, MaxDistance = 75f };
-        world.Fps ??= new FpsHud();
-        world.CaptureBaselines();
-        return world;
+        var world = new World();
+        world.SetResource(new Valley(null!, []));
+        world.SetResource(new ForestMix(new ServerRegistry()));
+        world.Spawn(new FpsHud());
+        world.Spawn(new LocalTransform(), new FirstPersonController());
+        AddTo(world);
+        var options = new ForestWorld(world, new FakeDisplay(), settings ?? new ForestSettings());
+        options.Capture();
+        return options;
     }
 }
-#endif
 
 /// <summary>RmlUi is process-global: the tests that start a <see cref="UiServer"/> run one at a time.</summary>
 [CollectionDefinition(Name, DisableParallelization = true)]
@@ -75,7 +84,6 @@ public sealed class MenuCollection
     public const string Name = "Menu";
 }
 
-#if MAINFRAME_1X
 /// <summary>The pause menu's settings model (ADR 0180): the option table, defaults, clamping, persistence and mapping.</summary>
 public sealed class ForestOptionsTests
 {
@@ -142,7 +150,7 @@ public sealed class ForestOptionsTests
     [Fact]
     public void DefaultsAreTheScenesOwnValuesAndAFreshSettingsFile()
     {
-        var world = MenuScene.World(MenuScene.Build(new Node3D()));
+        var world = MenuScene.World();
         Assert.Equal(0f, world.DefaultOf(ForestOptions.Find("upscaling")!)); // TAAU
         Assert.Equal(0.75f, world.DefaultOf(ForestOptions.Find("render_scale")!));
         Assert.Equal(1f, world.DefaultOf(ForestOptions.Find("shadow_res")!)); // 1024
@@ -166,7 +174,7 @@ public sealed class ForestOptionsTests
     [Fact]
     public void EveryOptionReadsBackWhatWasApplied()
     {
-        var world = MenuScene.World(MenuScene.Build(new Node3D()));
+        var world = MenuScene.World();
         foreach (var option in ForestOptions.All.Where(o => o.Store != ForestOptionStore.Derived))
         {
             float[] values = option.Kind switch
@@ -188,13 +196,12 @@ public sealed class ForestOptionsTests
     [Fact]
     public void OptionsSetTheEnginesRuntimeProperties()
     {
-        var scene = MenuScene.Build(new Node3D());
-        var world = MenuScene.World(scene);
-        var display = (FakeDisplay)world.Display!;
-        var sun = scene.GetNode<DirectionalLight3D>("Sun");
-        var env = scene.GetNode<WorldEnvironment>("Environment");
-        var profile = env.PostProcess!;
-        var lens = env.CameraAttributes!;
+        var world = MenuScene.World();
+        var display = world.Display;
+        ref var sun = ref world.Sun;
+        var env = world.Environment;
+        var profile = world.Profile;
+        var lens = world.Lens;
 
         void Set(string key, float value) => world.Apply(ForestOptions.Find(key)!, value);
 
@@ -210,7 +217,7 @@ public sealed class ForestOptionsTests
         Assert.False(display.VSync);
 
         Set("shadow_res", 3);
-        Assert.Equal(4096, sun.ShadowResolution);
+        Assert.Equal(4096, sun.Shadow.Resolution);
         Set("shadow_distance", 200f);
         Assert.Equal(200f, sun.ShadowMaxDistance);
         Set("pcss", 0);
@@ -251,20 +258,18 @@ public sealed class ForestOptionsTests
         Assert.Equal(2f, lens.ChromaticAberrationIntensity, 4);
 
         Set("grass_density", 0.5f);
-        Assert.Equal(0.5f, world.Terrain!.FoliageDensityScale);
+        Assert.Equal(0.5f, world.Terrain.FoliageDensity);
 
-        var probes = world.Probes = new LightProbeVolume { BakeWhenStale = true };
         Set("sun_elevation", 25f); // the baked direction: a stale bake may still re-bake
-        Assert.True(probes.BakeWhenStale);
+        Assert.True(world.BakesWhenStale);
         Set("sun_elevation", 60f);
-        Assert.False(probes.BakeWhenStale); // moved on purpose: no background re-bake
+        Assert.False(world.BakesWhenStale); // moved on purpose: no background re-bake
         Set("sun_azimuth", 180f);
-        var towards = Vector3.Transform(Vector3.UnitZ, sun.Rotation);
-        Assert.Equal(MathF.Sin(float.DegreesToRadians(60f)), towards.Y, 3);
-        Assert.Equal(MathF.Cos(float.DegreesToRadians(60f)), towards.Z, 3); // due south: +Z
+        Assert.Equal(60f, world.SunAngles().Elevation, 2);
+        Assert.Equal(180f, world.SunAngles().Azimuth, 2);
 
         Set("fps", 0);
-        Assert.False(world.Fps!.Visible);
+        Assert.False(world.Fps.Shown);
         Set("fov", 100f);
         Assert.Equal(100f, world.Settings.HorizontalFov);
         Set("mute", 1);
@@ -274,7 +279,7 @@ public sealed class ForestOptionsTests
     [Fact]
     public void QualityStartsAtMediumWithTheScenesOwnValues()
     {
-        var world = MenuScene.World(MenuScene.Build(new Node3D()));
+        var world = MenuScene.World();
         var quality = ForestOptions.Find("quality")!;
         Assert.Equal(ForestQuality.Medium, world.Value(quality));
         Assert.Equal(ForestQuality.Medium, world.DefaultOf(quality));
@@ -284,7 +289,7 @@ public sealed class ForestOptionsTests
     [Fact]
     public void HighIsEveryPresetOptionAtItsMaximumAndLowNeverExceedsTheDefault()
     {
-        var world = MenuScene.World(MenuScene.Build(new Node3D()));
+        var world = MenuScene.World();
         var quality = ForestOptions.Find("quality")!;
         var defaults = ForestQuality.Options.ToDictionary(o => o.Key, o => world.DefaultOf(ForestOptions.Find(o.Key)!));
 
@@ -297,13 +302,13 @@ public sealed class ForestOptionsTests
         }
 
         Assert.Equal(ForestQuality.High, world.Value(quality));
-        Assert.Equal(1500f, world.Trees!.MaxDistance);
+        Assert.Equal(1500f, world.Trees.MaxDistance);
         Assert.Equal(250f, world.Trees.ImpostorDistance);
         Assert.Equal(44f, world.Trees.Lod1Distance, 3);
         Assert.Equal(110f, world.Trees.Lod2Distance, 3);
-        Assert.Equal(225f, world.Bushes!.MaxDistance);
+        Assert.Equal(225f, world.Bushes.MaxDistance);
         Assert.Equal(120f, world.Bushes.Lod2Distance, 3);
-        Assert.Equal(2f, world.Terrain!.FoliageDistanceScale);
+        Assert.Equal(2f, world.Terrain.FoliageDistance);
         Assert.Equal(2f, world.Terrain.LodBias);
 
         world.Apply(quality, ForestQuality.Low);
@@ -319,7 +324,7 @@ public sealed class ForestOptionsTests
     [Fact]
     public void ChangingAPresetOptionShowsCustomAndCustomChangesNothing()
     {
-        var world = MenuScene.World(MenuScene.Build(new Node3D()));
+        var world = MenuScene.World();
         var quality = ForestOptions.Find("quality")!;
         world.Apply(quality, ForestQuality.High);
         world.Apply(ForestOptions.Find("shadow_distance")!, 200f);
@@ -338,12 +343,12 @@ public sealed class ForestOptionsTests
     public void TheQualityComesBackFromTheOptionsItSavedAndResetIsMedium()
     {
         var settings = new ForestSettings();
-        var world = MenuScene.World(MenuScene.Build(new Node3D()), settings);
+        var world = MenuScene.World(settings);
         var quality = ForestOptions.Find("quality")!;
         world.Apply(quality, ForestQuality.High);
         Assert.DoesNotContain("quality", settings.Graphics.Keys);
 
-        var restarted = MenuScene.World(MenuScene.Build(new Node3D()), settings);
+        var restarted = MenuScene.World(settings);
         restarted.ApplySaved();
         Assert.Equal(ForestQuality.High, restarted.Value(quality));
 
@@ -355,8 +360,7 @@ public sealed class ForestOptionsTests
     [Fact]
     public void OnlyChangedSceneOptionsAreStoredAndResetRestoresThePage()
     {
-        var scene = MenuScene.Build(new Node3D());
-        var world = MenuScene.World(scene);
+        var world = MenuScene.World();
         world.Apply(ForestOptions.Find("ssao")!, 0f);
         world.Apply(ForestOptions.Find("haze")!, 1f); // its default: nothing to store
         world.Apply(ForestOptions.Find("master")!, 0.5f);
@@ -370,8 +374,8 @@ public sealed class ForestOptionsTests
         world.Apply(ForestOptions.Find("exposure")!, -1f);
         world.Reset(ForestOptions.Graphics);
         Assert.Empty(world.Settings.Graphics);
-        Assert.Equal(1024, scene.GetNode<DirectionalLight3D>("Sun").ShadowResolution);
-        Assert.Equal(1f, scene.GetNode<WorldEnvironment>("Environment").PostProcess!.TonemapExposure, 4);
+        Assert.Equal(1024, world.Sun.Shadow.Resolution);
+        Assert.Equal(1f, world.Profile.TonemapExposure, 4);
         Assert.Equal(0.5f, world.Settings.Audio.MasterVolume); // another page
 
         world.Reset(ForestOptions.Audio);
@@ -382,7 +386,7 @@ public sealed class ForestOptionsTests
     public void SettingsRoundTripThroughTheJsonFileAndApplyAtStart()
     {
         var path = Path.Combine(Directory.CreateTempSubdirectory("forest-menu").FullName, "settings.json");
-        var world = MenuScene.World(MenuScene.Build(new Node3D()));
+        var world = MenuScene.World();
         world.Apply(ForestOptions.Find("shadow_res")!, 2f);
         world.Apply(ForestOptions.Find("tonemapper")!, 1f);
         world.Apply(ForestOptions.Find("haze")!, 0.5f);
@@ -397,18 +401,17 @@ public sealed class ForestOptionsTests
         Assert.Equal(0.25f, loaded.Audio.WaterVolume);
 
         // A fresh scene with the loaded file: the saved values apply, the unknown key is dropped.
-        var scene = MenuScene.Build(new Node3D());
-        var fresh = MenuScene.World(scene, loaded);
+        var fresh = MenuScene.World(loaded);
         fresh.ApplySaved();
-        Assert.Equal(2048, scene.GetNode<DirectionalLight3D>("Sun").ShadowResolution);
-        Assert.Equal(Tonemapper.GodotAces, scene.GetNode<WorldEnvironment>("Environment").PostProcess!.Tonemapper);
-        Assert.Equal(0.00075f, scene.GetNode<WorldEnvironment>("Environment").FogDensity, 6);
+        Assert.Equal(2048, fresh.Sun.Shadow.Resolution);
+        Assert.Equal(Tonemapper.GodotAces, fresh.Profile.Tonemapper);
+        Assert.Equal(0.00075f, fresh.Environment.FogDensity, 6);
         Assert.DoesNotContain("removed_option", fresh.Settings.Graphics.Keys);
         Assert.Equal(1f, fresh.DefaultOf(ForestOptions.Find("haze")!)); // the defaults are still the scene's
 
         // Out-of-range values in a hand-edited file are clamped.
         loaded.Graphics["render_scale"] = 9f;
-        var clamped = MenuScene.World(MenuScene.Build(new Node3D()), loaded);
+        var clamped = MenuScene.World(loaded);
         clamped.ApplySaved();
         Assert.Equal(1f, clamped.RenderScale);
     }
@@ -436,6 +439,7 @@ public sealed class ForestOptionsTests
             Assert.True(File.Exists(Path.Combine(content, "shots", shot.Name + ".jpg")), shot.Name);
         Assert.Equal(0, ValleyLayout.Shots.Length % 3); // the Cameras page's rows of three cards have no empty slot
         var rml = PauseMenu.BuildRml();
+        Assert.Equal(rml.ReplaceLineEndings(), File.ReadAllText(Path.Combine(content, "menu.rml")).ReplaceLineEndings()); // else: Forest.Desktop --write-menu Assets/UI/menu.rml
         Assert.DoesNotContain("data-visible", rml, StringComparison.Ordinal); // RmlUi's keeps the space: data-class-hidden
     }
 
@@ -450,21 +454,35 @@ public sealed class ForestOptionsTests
     public void SavedSettingsApplyInPlayButNotInCapturesOrMeasurements(string[] args, bool applies) =>
         Assert.Equal(applies, ForestDev.UsesPlayerSettings(args));
 }
-#endif
 
-#if MAINFRAME_1X
 /// <summary>The Cameras page's views (<see cref="ForestCameras"/>) and the menu's control of the player.</summary>
 public sealed class ForestCamerasTests
 {
-    private static (ControllerHarness Harness, FirstPersonController Player, ForestCameras Cameras) Setup()
+    private static (ControllerHarness Harness, TestPlayer Player, ForestCameras Cameras) Setup()
     {
-        var h = new ControllerHarness();
+        var h = new ControllerHarness(); // without a valley the ground is at 0
         var player = h.AddPlayer(new Vector3(64, 0, 200), captureMouse: true);
-        var cameras = new ForestCameras { Name = "Cameras", Player = player, GroundHeight = static (_, _) => 0f };
-        h.Scene.AddChild(cameras);
         h.Run(2);
-        return (h, player, cameras);
+        return (h, player, h.World.Resource<ForestCameras>());
     }
+
+    // The view: what the camera with the highest priority sees.
+    private static Entity Seen(ControllerHarness h)
+    {
+        var seen = default(Entity);
+        var highest = int.MinValue;
+        foreach (var chunk in h.World.Query<CameraView>())
+        {
+            var views = chunk.ReadColumn<CameraView>();
+            for (var i = 0; i < views.Length; i++)
+                if (views[i].Enabled && views[i].Priority > highest)
+                    (highest, seen) = (views[i].Priority, chunk.Entities[i]);
+        }
+
+        return seen;
+    }
+
+    private static Vector3 At(ControllerHarness h, Entity camera) => h.World.Read<LocalTransform>(camera).Translation;
 
     [Fact]
     public void CamerasSwitchBetweenThePlayerTheShotsTheFlyOverAndTheFreeCamera()
@@ -472,16 +490,15 @@ public sealed class ForestCamerasTests
         var (h, player, cameras) = Setup();
         using var _ = h;
         Assert.Equal(ForestCameraMode.Player, cameras.Mode);
-        var viewport = h.Tree.Root;
 
         cameras.ShowShot(2);
         Assert.Equal(ForestCameraMode.Shot, cameras.Mode);
-        Assert.Same(cameras.CinematicCamera, viewport.ActiveCamera3D);
-        Assert.Equal(ProcessMode.Disabled, player.ProcessMode);
+        Assert.Equal(cameras.CinematicCamera, Seen(h));
+        Assert.False(h.Control.Enabled);
         Assert.Equal(MouseMode.Hidden, h.Input.MouseMode);
         var (eye, _) = ForestDev.ShotPose(ValleyLayout.Shots[2], static (_, _) => 0f);
-        Assert.Equal(eye, cameras.CinematicCamera!.GlobalPosition);
-        Assert.Equal(ValleyLayout.Shots[2].Fov, cameras.CinematicCamera.Fov);
+        Assert.Equal(eye, At(h, cameras.CinematicCamera));
+        Assert.Equal(ValleyLayout.Shots[2].Fov, h.World.Read<CameraView>(cameras.CinematicCamera).Fov);
 
         // Left and right step through the shots (and wrap).
         h.Hold("move_left");
@@ -491,24 +508,24 @@ public sealed class ForestCamerasTests
         Assert.Equal(1, cameras.ShotIndex);
         cameras.ShowShot(-1);
         Assert.Equal(ValleyLayout.Shots.Length - 1, cameras.ShotIndex);
-        Assert.Null(cameras.CinematicCamera.Attributes); // R8 keeps the world's lens…
+        Assert.Null(h.World.Read<CameraView>(cameras.CinematicCamera).Attributes.Value); // R8 keeps the world's lens…
         cameras.ShowShot(4);
-        Assert.True(cameras.CinematicCamera.Attributes!.DofBlurNearEnabled); // …R5 is a photo shot
+        Assert.True(h.World.Read<CameraView>(cameras.CinematicCamera).Attributes.Value!.DofBlurNearEnabled); // …R5 is a photo shot
 
         cameras.StartFreeFly();
         Assert.Equal(ForestCameraMode.FreeFly, cameras.Mode);
-        Assert.Same(cameras.FreeCamera, viewport.ActiveCamera3D);
+        Assert.Equal(cameras.FreeCamera, Seen(h));
         Assert.Equal(MouseMode.Captured, h.Input.MouseMode);
-        var start = cameras.FreeCamera!.GlobalPosition;
+        var start = At(h, cameras.FreeCamera);
         h.Hold("move_forward");
         h.Run(30);
         h.Release("move_forward");
-        Assert.True(Vector3.Distance(start, cameras.FreeCamera.GlobalPosition) > 2.5f);
+        Assert.True(Vector3.Distance(start, At(h, cameras.FreeCamera)) > 2.5f);
 
         cameras.ReturnToPlayer();
-        Assert.Same(player.Camera, viewport.ActiveCamera3D);
-        Assert.Equal(ProcessMode.Inherit, player.ProcessMode);
-        Assert.Equal(ProcessMode.Disabled, cameras.FreeCamera.ProcessMode);
+        Assert.Equal(player.Walker.Camera, Seen(h));
+        Assert.True(h.Control.Enabled);
+        Assert.False(h.World.Read<FreeFlyCamera>(cameras.FreeCamera).Enabled);
         Assert.Equal(MouseMode.Captured, h.Input.MouseMode);
     }
 
@@ -520,14 +537,14 @@ public sealed class ForestCamerasTests
         cameras.StartFlyOver();
         Assert.Equal(ForestCameraMode.FlyOver, cameras.Mode);
         Assert.InRange(cameras.FlyOverLength, 350f, 700f);
-        var camera = cameras.CinematicCamera!;
-        var previous = camera.GlobalPosition;
+        var camera = cameras.CinematicCamera;
+        var previous = At(h, camera);
         for (var i = 0; i < 120; i++)
         {
             h.Run(1);
-            var step = Vector3.Distance(previous, camera.GlobalPosition);
+            var step = Vector3.Distance(previous, At(h, camera));
             Assert.InRange(step, ForestCameras.FlyOverSpeed / 60f * 0.8f, ForestCameras.FlyOverSpeed / 60f * 1.2f);
-            previous = camera.GlobalPosition;
+            previous = At(h, camera);
         }
 
         // Loops past its end…
@@ -548,11 +565,11 @@ public sealed class ForestCamerasTests
         // A hill on the first leg (north from the trailhead), lower at the spline's points than between them: the curve
         // sagged into rising ground there.
         static float Ground(float x, float z) => 8f * MathF.Exp(-((x - 61f) * (x - 61f) + (z - 184f) * (z - 184f)) / 120f);
-        var cameras = new ForestCameras { GroundHeight = Ground };
-        for (var d = 0f; d < cameras.FlyOverLength; d += 0.5f)
+        var rail = new FlightRail(Ground, null, closed: true);
+        for (var d = 0f; d < rail.Length; d += 0.5f)
         {
-            var p = cameras.FlyOverPosition(d);
-            Assert.True(p.Y >= Ground(p.X, p.Z) + ForestCameras.MinClearance - 0.05f, $"the fly-over is {p.Y - Ground(p.X, p.Z):0.00} m above the ground at {p}");
+            var p = rail.PointAt(d);
+            Assert.True(p.Y >= Ground(p.X, p.Z) + FlightRail.MinClearance - 0.05f, $"the fly-over is {p.Y - Ground(p.X, p.Z):0.00} m above the ground at {p}");
         }
     }
 
@@ -562,23 +579,23 @@ public sealed class ForestCamerasTests
         var (h, player, cameras) = Setup();
         using var _ = h;
         cameras.MenuOpen = true;
-        Assert.Equal(ProcessMode.Disabled, player.ProcessMode);
+        Assert.False(h.Control.Enabled);
         Assert.Equal(MouseMode.Visible, h.Input.MouseMode);
-        var feet = player.GlobalPosition;
+        var feet = player.Position;
         h.Hold("move_forward");
         h.Run(30);
-        Assert.Equal(feet, player.GlobalPosition);
+        Assert.Equal(feet, player.Position);
         cameras.MenuOpen = false;
         Assert.Equal(MouseMode.Captured, h.Input.MouseMode);
         h.Run(30);
-        Assert.NotEqual(feet, player.GlobalPosition);
+        Assert.NotEqual(feet, player.Position);
         h.Release("move_forward");
 
         cameras.StartFlyOver();
         cameras.MenuOpen = true;
         cameras.MenuOpen = false;
         Assert.Equal(MouseMode.Hidden, h.Input.MouseMode); // a cinematic hides the cursor
-        Assert.Equal(ProcessMode.Disabled, player.ProcessMode);
+        Assert.False(h.Control.Enabled);
     }
 
     [Fact]
@@ -593,9 +610,7 @@ public sealed class ForestCamerasTests
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 }
-#endif
 
-#if MAINFRAME_1X
 /// <summary>The menu document over a headless UI server: Escape, the pages, clicks and sliders reach the game.</summary>
 [Collection(MenuCollection.Name)]
 public sealed class PauseMenuTests
@@ -605,27 +620,28 @@ public sealed class PauseMenuTests
         public MenuHarness(Vector2 viewport)
         {
             H = new ControllerHarness(uiViewport: viewport);
-            MenuScene.Build(H.Scene);
-            Player = H.AddPlayer(new Vector3(64, 0, 200), captureMouse: true);
-            Fps = FpsHud.Attach(H.Scene);
-            World = ForestWorld.Capture(H.Scene, new FakeDisplay(), new ForestSettings());
-            World.Terrain = new Terrain3D();
-            World.Trees = new TreeScatter { ImpostorDistance = 85f, ImpostorShadowDensity = 0.8f };
-            World.CaptureBaselines();
-            Cameras = new ForestCameras { Name = "Cameras", Player = Player, GroundHeight = static (_, _) => 0f };
-            H.Scene.AddChild(Cameras);
+            MenuScene.AddTo(H.World);
+            H.AddPlayer(new Vector3(64, 0, 200), captureMouse: true);
+            FpsHudSystems.Spawn(H.World);
+            World = new ForestWorld(H.World, new FakeDisplay(), new ForestSettings());
+            World.Capture();
+            Cameras = H.World.Resource<ForestCameras>();
             SettingsPath = Path.Combine(Directory.CreateTempSubdirectory("forest-menu").FullName, "settings.json");
-            Menu = PauseMenu.Attach(H.Scene, World, Cameras, SettingsPath);
+            Menu = new PauseMenu(H.World, World, Cameras, SettingsPath);
+            H.World.SetResource(Menu);
             H.Run(2);
         }
 
         public ControllerHarness H { get; }
-        public FirstPersonController Player { get; }
-        public FpsHud Fps { get; }
         public ForestWorld World { get; }
         public ForestCameras Cameras { get; }
         public PauseMenu Menu { get; }
         public string SettingsPath { get; }
+
+        /// <summary>The menu's document.</summary>
+        public UiView View => H.World.Resource<UiPages>().ViewOf(Menu.Entity)!;
+
+        public bool Shown => H.World.Read<UiPage>(Menu.Entity).Visible;
 
         public void Key(Key key, bool pressed) => H.Tree.PushInput(new InputEventKey { Key = key, Pressed = pressed });
 
@@ -645,15 +661,15 @@ public sealed class PauseMenuTests
     {
         using var m = new MenuHarness(new Vector2(1920, 1080));
         Assert.False(m.Menu.IsOpen);
-        Assert.False(m.Menu.Layer!.Visible);
+        Assert.False(m.Shown);
         m.H.Input.MouseMode = MouseMode.Captured;
 
         m.Tap(Key.Escape);
         Assert.True(m.Menu.IsOpen);
-        Assert.True(m.Menu.Layer!.Visible);
+        Assert.True(m.Shown);
         Assert.Equal(MouseMode.Visible, m.H.Input.MouseMode);
-        Assert.Equal(ProcessMode.Disabled, m.Player.ProcessMode);
-        Assert.True(m.Menu.IsLoaded);
+        Assert.False(m.H.Control.Enabled);
+        Assert.True(m.View.IsLoaded);
 
         // A held key repeats: still one toggle.
         m.Key(Key.Escape, true);
@@ -663,7 +679,7 @@ public sealed class PauseMenuTests
         m.H.Run(1);
         Assert.False(m.Menu.IsOpen);
         Assert.Equal(MouseMode.Captured, m.H.Input.MouseMode); // the player's pause did not release it again
-        Assert.Equal(ProcessMode.Inherit, m.Player.ProcessMode);
+        Assert.True(m.H.Control.Enabled);
 
         // Gamepad: Start opens, B closes.
         m.H.Tree.PushInput(new InputEventGamepadButton { Button = ButtonName.Start, Pressed = true });
@@ -682,39 +698,39 @@ public sealed class PauseMenuTests
         m.Menu.Open(ForestOptions.Graphics);
         m.H.Run(2);
         foreach (var option in ForestOptions.All)
-            Assert.True(m.Menu.GetElementById("opt-" + option.Key) is { IsValid: true }, option.Key);
+            Assert.True(m.View.GetElementById("opt-" + option.Key) is { IsValid: true }, option.Key);
 
         // A segmented choice: ACES (the second button of the tonemapper row).
-        m.Menu.QuerySelector("#opt-tonemapper .seg button:nth-child(2)")!.PerformClick();
+        m.View.QuerySelector("#opt-tonemapper .seg button:nth-child(2)")!.PerformClick();
         m.H.Run(2);
-        Assert.Equal(Tonemapper.GodotAces, m.World.Profile!.Tonemapper);
-        Assert.True(m.Menu.QuerySelector("#opt-tonemapper .seg button:nth-child(2)")!.IsClassSet("on"));
+        Assert.Equal(Tonemapper.GodotAces, m.World.Profile.Tonemapper);
+        Assert.True(m.View.QuerySelector("#opt-tonemapper .seg button:nth-child(2)")!.IsClassSet("on"));
 
         // A switch, and the dependent row greys out.
-        m.Menu.QuerySelector("#opt-ssao .seg button:nth-child(1)")!.PerformClick();
+        m.View.QuerySelector("#opt-ssao .seg button:nth-child(1)")!.PerformClick();
         m.H.Run(2);
         Assert.False(m.World.Profile.SsaoEnabled);
-        Assert.True(m.Menu.GetElementById("opt-ssao_intensity")!.IsClassSet("dim"));
+        Assert.True(m.View.GetElementById("opt-ssao_intensity")!.IsClassSet("dim"));
 
         // A slider: its value reaches the scene and the readout.
-        var slider = m.Menu.QuerySelector("#opt-shadow_distance input")!;
+        var slider = m.View.QuerySelector("#opt-shadow_distance input")!;
         slider.Value = "200";
         m.H.Run(2);
-        Assert.Equal(200f, m.World.Sun!.ShadowMaxDistance);
-        Assert.Contains("200 m", m.Menu.QuerySelector("#opt-shadow_distance .opt-val")!.InnerRml, StringComparison.Ordinal);
+        Assert.Equal(200f, m.World.Sun.ShadowMaxDistance);
+        Assert.Contains("200 m", m.View.QuerySelector("#opt-shadow_distance .opt-val")!.InnerRml, StringComparison.Ordinal);
 
         // The pages switch; Reset restores the page.
-        m.Menu.GetElementById("nav-audio")!.PerformClick();
+        m.View.GetElementById("nav-audio")!.PerformClick();
         m.H.Run(2);
         Assert.Equal(ForestOptions.Audio, m.Menu.Page);
         m.Menu.ShowPage(ForestOptions.Graphics);
-        m.Menu.GetElementById("reset")!.PerformClick();
+        m.View.GetElementById("reset")!.PerformClick();
         m.H.Run(2);
         Assert.Equal(Tonemapper.Agx, m.World.Profile.Tonemapper);
         Assert.Equal(140f, m.World.Sun.ShadowMaxDistance);
 
         // Closing saves (once).
-        m.Menu.GetElementById("resume")!.PerformClick();
+        m.View.GetElementById("resume")!.PerformClick();
         m.H.Run(2);
         Assert.False(m.Menu.IsOpen);
         Assert.Equal(1, m.Menu.Saves);
@@ -727,7 +743,7 @@ public sealed class PauseMenuTests
         using var m = new MenuHarness(new Vector2(1920, 1080));
         m.Menu.Open(PauseMenu.CamerasPage);
         m.H.Run(2);
-        m.Menu.GetElementById("shot-4")!.PerformClick();
+        m.View.GetElementById("shot-4")!.PerformClick();
         m.H.Run(2);
         Assert.False(m.Menu.IsOpen);
         Assert.Equal(ForestCameraMode.Shot, m.Cameras.Mode);
@@ -738,14 +754,13 @@ public sealed class PauseMenuTests
         Assert.True(m.Menu.IsOpen);
         Assert.Equal(PauseMenu.CamerasPage, m.Menu.Page);
         Assert.Equal("R4 · Vista", PauseMenu.StateOf(m.Cameras));
-        m.Menu.GetElementById("cam-flyover")!.PerformClick();
+        m.View.GetElementById("cam-flyover")!.PerformClick();
         m.H.Run(2);
         Assert.Equal(ForestCameraMode.FlyOver, m.Cameras.Mode);
         m.Tap(Key.Escape);
-        m.Menu.GetElementById("cam-player")!.PerformClick();
+        m.View.GetElementById("cam-player")!.PerformClick();
         m.H.Run(2);
         Assert.Equal(ForestCameraMode.Player, m.Cameras.Mode);
-        Assert.Same(m.Player.Camera, m.H.Tree.Root.ActiveCamera3D);
     }
 
     [Theory]
@@ -756,15 +771,15 @@ public sealed class PauseMenuTests
         using var m = new MenuHarness(new Vector2(width, height));
         m.Menu.Open(ForestOptions.Graphics);
         m.H.Run(3);
-        var panel = m.Menu.GetElementById("panel")!.Bounds;
+        var panel = m.View.GetElementById("panel")!.Bounds;
         Assert.True(panel.X >= 0 && panel.Y >= 0 && panel.X + panel.Width <= width && panel.Y + panel.Height <= height,
             $"panel {panel.X},{panel.Y} {panel.Width}x{panel.Height} in {width}x{height}");
-        var quit = m.Menu.GetElementById("quit")!.Bounds;
+        var quit = m.View.GetElementById("quit")!.Bounds;
         Assert.True(quit.Y + quit.Height <= height, $"quit at {quit.Y}");
         // Every row's control stays inside the panel.
         foreach (var option in ForestOptions.OnPage(ForestOptions.Graphics))
         {
-            var row = m.Menu.GetElementById("opt-" + option.Key)!.Bounds;
+            var row = m.View.GetElementById("opt-" + option.Key)!.Bounds;
             Assert.True(row.X >= panel.X && row.X + row.Width <= panel.X + panel.Width + 1, $"{option.Key}: {row.X} + {row.Width}");
         }
     }
@@ -793,4 +808,3 @@ public sealed class PauseMenuTests
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 }
-#endif

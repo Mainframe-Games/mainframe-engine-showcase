@@ -1,17 +1,11 @@
 using System.Numerics;
 using MainframeEngine;
+using MainframeEngine.Ecs;
 
 namespace Forest.Tests;
 
-#if MAINFRAME_1X
 public sealed class FirstPersonControllerTests
 {
-    private static float HorizontalSpeed(FirstPersonController player)
-    {
-        var v = player.GetRealVelocity();
-        return MathF.Sqrt(v.X * v.X + v.Z * v.Z);
-    }
-
     [Theory]
     [InlineData(null, 2.5f)]
     [InlineData("sprint", 5f)]
@@ -25,11 +19,11 @@ public sealed class FirstPersonControllerTests
         if (modifier is not null)
             h.Hold(modifier);
         h.RunSeconds(1.5f);
-        Assert.Equal(expected, HorizontalSpeed(player), 1);
-        Assert.True(player.GlobalPosition.Z < -1f, "yaw 0 walks along −Z");
-        Assert.Equal(0f, player.GlobalPosition.X, 2);
-        Assert.Equal(modifier == "crouch", player.IsCrouching);
-        Assert.Equal(modifier == "sprint", player.IsSprinting);
+        Assert.Equal(expected, player.HorizontalSpeed, 1);
+        Assert.True(player.Position.Z < -1f, "yaw 0 walks along −Z");
+        Assert.Equal(0f, player.Position.X, 2);
+        Assert.Equal(modifier == "crouch", player.Walker.Crouching);
+        Assert.Equal(modifier == "sprint", player.Walker.Sprinting);
     }
 
     [Fact]
@@ -40,7 +34,7 @@ public sealed class FirstPersonControllerTests
         h.Run(10);
         h.Hold("move_forward");
         h.Run(6); // 0.1 s at 14 m/s²
-        Assert.InRange(HorizontalSpeed(player), 1.2f, 1.6f);
+        Assert.InRange(player.HorizontalSpeed, 1.2f, 1.6f);
     }
 
     [Fact]
@@ -51,12 +45,12 @@ public sealed class FirstPersonControllerTests
         h.Run(10);
         h.Hold("move_forward");
         h.RunSeconds(1f);
-        Assert.True(player.GlobalPosition.X < -1f);
-        Assert.Equal(0f, player.GlobalPosition.Z, 1);
+        Assert.True(player.Position.X < -1f);
+        Assert.Equal(0f, player.Position.Z, 1);
         h.Release("move_forward");
         h.Hold("move_right"); // right of −X is −Z
         h.RunSeconds(1f);
-        Assert.True(player.GlobalPosition.Z < -0.5f);
+        Assert.True(player.Position.Z < -0.5f);
     }
 
     [Fact]
@@ -65,7 +59,7 @@ public sealed class FirstPersonControllerTests
         using var h = new ControllerHarness();
         var player = h.AddPlayer();
         h.Run(20);
-        var ground = player.GlobalPosition.Y;
+        var ground = player.Position.Y;
         h.Hold("jump");
         h.Run(1);
         h.Release("jump");
@@ -73,13 +67,13 @@ public sealed class FirstPersonControllerTests
         for (var i = 0; i < 90; i++)
         {
             h.Run(1);
-            top = MathF.Max(top, player.GlobalPosition.Y);
+            top = MathF.Max(top, player.Position.Y);
         }
 
-        var expected = player.JumpVelocity * player.JumpVelocity / (2 * player.Gravity); // ≈ 0.9 m
+        var expected = player.Controller.JumpVelocity * player.Controller.JumpVelocity / (2 * player.Controller.Gravity); // ≈ 0.9 m
         // The take-off step has no gravity yet, so the discrete arc lands within a few centimetres above v² / 2g.
         Assert.InRange(top - ground, expected - 0.05f, expected + 0.05f);
-        Assert.True(player.IsOnFloor());
+        Assert.True(player.IsOnFloor);
     }
 
     [Fact]
@@ -88,14 +82,14 @@ public sealed class FirstPersonControllerTests
         foreach (var (delayFrames, jumps) in new[] { (3, true), (15, false) })
         {
             using var h = new ControllerHarness(floor: false);
-            h.AddBox(new Vector3(0, -0.5f, 0), new Vector3(4, 1, 4), name: "Ledge");
+            h.AddBox(new Vector3(0, -0.5f, 0), new Vector3(4, 1, 4));
             var player = h.AddPlayer(new Vector3(0, 0, 1.5f));
             h.Run(10);
             h.Hold("move_forward"); // yaw 0 walks −Z: off the ledge at z = −2
             var frames = 0;
-            while (player.IsOnFloor() && frames++ < 240)
+            while (player.IsOnFloor && frames++ < 240)
                 h.Run(1);
-            Assert.False(player.IsOnFloor());
+            Assert.False(player.IsOnFloor);
             h.Run(delayFrames);
             h.Hold("jump");
             h.Run(1);
@@ -111,7 +105,7 @@ public sealed class FirstPersonControllerTests
         var player = h.AddPlayer(new Vector3(0, 1.5f, 0));
         // Falls ≈ 1.5 m: about 33 frames. Press jump 3 frames before touching down.
         var frames = 0;
-        while (player.GlobalPosition.Y > 0.12f && frames++ < 120)
+        while (player.Position.Y > 0.12f && frames++ < 120)
             h.Run(1);
         h.Hold("jump");
         h.Run(1);
@@ -138,16 +132,16 @@ public sealed class FirstPersonControllerTests
         h.Hold("move_forward");
         h.RunSeconds(4f);
         if (climbs)
-            Assert.True(player.GlobalPosition.Y > 1.5f, $"climbed only {player.GlobalPosition.Y:0.00} m (at z = {player.GlobalPosition.Z:0.00})");
+            Assert.True(player.Position.Y > 1.5f, $"climbed only {player.Position.Y:0.00} m (at z = {player.Position.Z:0.00})");
         else
-            Assert.True(player.GlobalPosition.Y < 0.6f, $"climbed {player.GlobalPosition.Y:0.00} m up a {degrees}° slope");
+            Assert.True(player.Position.Y < 0.6f, $"climbed {player.Position.Y:0.00} m up a {degrees}° slope");
     }
 
     [Fact]
     public void StandingUpWaitsForHeadroom()
     {
         using var h = new ControllerHarness();
-        h.AddBox(new Vector3(0, 1.5f, -3), new Vector3(4, 0.4f, 2), name: "Beam"); // underside at 1.3 m
+        h.AddBox(new Vector3(0, 1.5f, -3), new Vector3(4, 0.4f, 2)); // underside at 1.3 m
         var player = h.AddPlayer();
         h.Run(10);
         h.Hold("crouch");
@@ -155,15 +149,15 @@ public sealed class FirstPersonControllerTests
         h.RunSeconds(2.4f); // 1.3 m/s: under the beam's middle
         h.Release("move_forward");
         h.Run(10);
-        Assert.InRange(player.GlobalPosition.Z, -3.9f, -2.1f);
+        Assert.InRange(player.Position.Z, -3.9f, -2.1f);
         h.Release("crouch");
         h.Run(10);
-        Assert.True(player.IsCrouching, "stood up under the beam");
+        Assert.True(player.Walker.Crouching, "stood up under the beam");
         h.Hold("move_forward");
         h.RunSeconds(2f);
         h.Release("move_forward");
         h.Run(5);
-        Assert.False(player.IsCrouching);
+        Assert.False(player.Walker.Crouching);
     }
 
     [Fact]
@@ -176,14 +170,14 @@ public sealed class FirstPersonControllerTests
         h.Run(1);
         h.Release("crouch_toggle");
         h.Run(30);
-        Assert.True(player.IsCrouching);
-        Assert.InRange(player.Head!.Position.Y, player.CrouchHeight - 0.2f, player.CrouchHeight);
+        Assert.True(player.Walker.Crouching);
+        Assert.InRange(h.World.Read<LocalTransform>(player.Walker.Head).Translation.Y, player.Controller.CrouchHeight - 0.2f, player.Controller.CrouchHeight);
         h.Hold("crouch_toggle");
         h.Run(1);
         h.Release("crouch_toggle");
         h.Run(30);
-        Assert.False(player.IsCrouching);
-        Assert.Equal(player.StandingHeight - FirstPersonController.EyeBelowTop, player.Head!.Position.Y, 3);
+        Assert.False(player.Walker.Crouching);
+        Assert.Equal(player.Controller.StandingHeight - FirstPersonController.EyeBelowTop, h.World.Read<LocalTransform>(player.Walker.Head).Translation.Y, 3);
     }
 
     [Fact]
@@ -195,10 +189,10 @@ public sealed class FirstPersonControllerTests
         h.Run(10);
         h.Hold("move_forward");
         h.RunSeconds(1.5f);
-        var expected = player.WalkSpeed * WaterQueries.WadeSpeedScale(0.75f); // 0.7 × 2.5
-        Assert.Equal(expected, HorizontalSpeed(player), 1);
-        Assert.InRange(player.Immersion, 0.72f, 0.75f); // the feet rest a safe margin above the bed
-        Assert.Equal("water", player.LastFootstepSurface);
+        var expected = player.Controller.WalkSpeed * WaterQueries.WadeSpeedScale(0.75f); // 0.7 × 2.5
+        Assert.Equal(expected, player.HorizontalSpeed, 1);
+        Assert.InRange(player.Walker.Immersion, 0.72f, 0.75f); // the feet rest a safe margin above the bed
+        Assert.Equal("water", player.Walker.LastSurface.Value);
     }
 
     [Fact]
@@ -210,28 +204,19 @@ public sealed class FirstPersonControllerTests
         h.Run(10);
         h.Hold("move_forward");
         h.RunSeconds(5f);
-        Assert.InRange(player.GlobalPosition.Z, -5.2f, -4f);
+        Assert.InRange(player.Position.Z, -5.2f, -4f);
     }
 
     [Fact]
     public void FlowPushesTheWader()
     {
         using var h = new ControllerHarness();
-        var curve = new Curve3D();
-        curve.AddPoint(new Vector3(0, 0.5f, 20), @out: new Vector3(0, -0.5f, -13));
-        curve.AddPoint(new Vector3(0, -1f, -20), new Vector3(0, 0.5f, 13));
-        for (var i = 0; i < 2; i++)
-        {
-            curve.SetPointWidth(i, 6f);
-            curve.SetPointDepth(i, 0.5f);
-        }
-
-        h.Scene.AddChild(new River3D { Name = "River", Curve = curve });
+        h.AddRiver(drop: 1.5f, length: 40f, top: 0.5f, depth: 0.5f);
         var player = h.AddPlayer(new Vector3(0, 0, 0));
         h.RunSeconds(2f);
-        var flow = h.Water.FlowAt(player.GlobalPosition);
+        var flow = h.Water.FlowAt(player.Position);
         Assert.True(flow.Z < -0.5f);
-        Assert.Equal(flow.Z * player.FlowPush, player.GetRealVelocity().Z, 1);
+        Assert.Equal(flow.Z * player.Controller.FlowPush, player.Velocity.Z, 1);
     }
 
     [Fact]
@@ -239,39 +224,51 @@ public sealed class FirstPersonControllerTests
     {
         using var h = new ControllerHarness();
         var player = h.AddPlayer();
+        var mouse = new Vector2(400, 300);
+        void Move(float x, float y)
+        {
+            mouse += new Vector2(x, y);
+            h.Tree.PushInput(new InputEventMouseMotion { Relative = new Vector2(x, y), Position = mouse });
+            h.Run(1);
+        }
+
         h.Run(2);
-        h.Tree.PushInput(new InputEventMouseMotion { Relative = new Vector2(100, 50) });
-        Assert.Equal(0f, player.YawDegrees, 3);
+        Move(100, 50);
+        Assert.Equal(0f, player.Walker.YawDegrees, 3);
 
         h.Input.MouseMode = MouseMode.Captured;
-        h.Tree.PushInput(new InputEventMouseMotion { Relative = new Vector2(100, 50) });
-        Assert.Equal(-10f, player.YawDegrees, 3);  // 0.1° per count, right turns negative yaw
-        Assert.Equal(-5f, player.PitchDegrees, 3); // mouse down looks down
+        Move(100, 50); // the first motion after the capture may be the jump to where it was caught
+        Assert.Equal(0f, player.Walker.YawDegrees, 3);
+        Move(100, 50);
+        Assert.Equal(-10f, player.Walker.YawDegrees, 3);  // 0.1° per count, right turns negative yaw
+        Assert.Equal(-5f, player.Walker.PitchDegrees, 3); // mouse down looks down
+        h.Run(3);
+        Assert.Equal(-10f, player.Walker.YawDegrees, 3); // a mouse at rest does not turn
 
-        player.InvertY = true;
-        h.Tree.PushInput(new InputEventMouseMotion { Relative = new Vector2(0, 50) });
-        Assert.Equal(0f, player.PitchDegrees, 3);
+        player.Controller.InvertY = true;
+        Move(0, 50);
+        Assert.Equal(0f, player.Walker.PitchDegrees, 3);
 
-        h.Tree.PushInput(new InputEventMouseMotion { Relative = new Vector2(0, 100000) });
-        Assert.Equal(89f, player.PitchDegrees, 3);
-        player.InvertY = false;
-        h.Tree.PushInput(new InputEventMouseMotion { Relative = new Vector2(0, 100000) });
-        Assert.Equal(-89f, player.PitchDegrees, 3);
+        Move(0, 100000);
+        Assert.Equal(89f, player.Walker.PitchDegrees, 3);
+        player.Controller.InvertY = false;
+        Move(0, 100000);
+        Assert.Equal(-89f, player.Walker.PitchDegrees, 3);
     }
 
     [Fact]
     public void PauseReleasesTheMouseAndAClickRecapturesIt()
     {
         using var h = new ControllerHarness();
-        var player = h.AddPlayer(captureMouse: true);
+        h.AddPlayer(captureMouse: true);
         Assert.Equal(MouseMode.Captured, h.Input.MouseMode);
         h.Tree.PushInput(new InputEventKey { Key = Silk.NET.Input.Key.Escape, Pressed = true });
         h.Run(1);
         h.Tree.PushInput(new InputEventKey { Key = Silk.NET.Input.Key.Escape, Pressed = false });
         Assert.Equal(MouseMode.Visible, h.Input.MouseMode);
         h.Tree.PushInput(new InputEventMouseButton { Button = Silk.NET.Input.MouseButton.Left, Pressed = true });
+        h.Run(1);
         Assert.Equal(MouseMode.Captured, h.Input.MouseMode);
-        Assert.NotNull(player.Camera);
     }
 
     [Fact]
@@ -288,10 +285,10 @@ public sealed class FirstPersonControllerTests
         h.Run(2);
         h.Tree.PushInput(new InputEventGamepadAxis { Device = 0, Axis = GamepadAxis.RightStick, Value = new Vector2(1, 0) });
         h.RunSeconds(0.5f);
-        Assert.Equal(-player.GamepadLookSpeed * 0.5f, player.YawDegrees, 0);
+        Assert.Equal(-player.Controller.GamepadLookSpeed * 0.5f, player.Walker.YawDegrees, 0);
         h.Tree.PushInput(new InputEventGamepadAxis { Device = 0, Axis = GamepadAxis.RightStick, Value = new Vector2(0, -1) });
         h.RunSeconds(0.25f);
-        Assert.Equal(player.GamepadLookSpeed * 0.25f, player.PitchDegrees, 0); // stick up looks up
+        Assert.Equal(player.Controller.GamepadLookSpeed * 0.25f, player.Walker.PitchDegrees, 0); // stick up looks up
     }
 
     [Theory]
@@ -309,10 +306,10 @@ public sealed class FirstPersonControllerTests
         h.Run(1);
         var size = h.Tree.Root.Size;
         var aspect = size.X > 0 && size.Y > 0 ? size.X / size.Y : 16f / 9f;
-        Assert.Equal(FirstPersonController.VerticalFov(90f, aspect), player.Camera!.Fov, 2);
-        player.HorizontalFov = 75f;
+        Assert.Equal(FirstPersonController.VerticalFov(90f, aspect), h.World.Read<CameraView>(player.Walker.Camera).Fov, 2);
+        player.Controller.HorizontalFov = 75f;
         h.Run(1);
-        Assert.Equal(FirstPersonController.VerticalFov(75f, aspect), player.Camera!.Fov, 2);
+        Assert.Equal(FirstPersonController.VerticalFov(75f, aspect), h.World.Read<CameraView>(player.Walker.Camera).Fov, 2);
     }
 
     [Fact]
@@ -328,49 +325,43 @@ public sealed class FirstPersonControllerTests
         for (var i = 0; i < 120; i++)
         {
             h.Run(1);
-            maxY = MathF.Max(maxY, MathF.Abs(player.HeadBobOffset.Y));
-            maxX = MathF.Max(maxX, MathF.Abs(player.HeadBobOffset.X));
+            maxY = MathF.Max(maxY, MathF.Abs(h.World.Read<LocalTransform>(player.Walker.Camera).Translation.Y));
+            maxX = MathF.Max(maxX, MathF.Abs(h.World.Read<LocalTransform>(player.Walker.Camera).Translation.X));
         }
 
-        Assert.InRange(maxY, player.HeadBobAmount * 0.6f, player.HeadBobAmount * 1.05f);
-        Assert.InRange(maxX, player.HeadBobAmount * 0.25f, player.HeadBobAmount * 0.55f);
+        Assert.InRange(maxY, player.Controller.HeadBobAmount * 0.6f, player.Controller.HeadBobAmount * 1.05f);
+        Assert.InRange(maxX, player.Controller.HeadBobAmount * 0.25f, player.Controller.HeadBobAmount * 0.55f);
 
-        player.HeadBob = false;
+        player.Controller.HeadBob = false;
         h.Run(2);
-        Assert.Equal(Vector3.Zero, player.HeadBobOffset);
+        Assert.Equal(Vector3.Zero, h.World.Read<LocalTransform>(player.Walker.Camera).Translation);
     }
 
     [Fact]
     public void OneFootstepPerStrideWithTheSurfaceUnderfoot()
     {
         using var h = new ControllerHarness(floor: false);
-        h.AddBox(new Vector3(0, -0.5f, 0), new Vector3(200, 1, 200), surface: "wood", name: "Deck");
+        h.AddBox(new Vector3(0, -0.5f, 0), new Vector3(200, 1, 200), surface: "wood");
         var player = h.AddPlayer();
-        var heard = new List<string>();
-        player.Footstep += heard.Add;
         h.Run(10);
-        var landing = heard.Count; // touching down is a step
+        var landing = player.Walker.Footsteps; // touching down is a step
         Assert.Equal(1, landing);
         h.Hold("move_forward");
         h.RunSeconds(3f);
-        var strides = (int)(player.DistanceWalked / player.StrideLength);
-        Assert.InRange(heard.Count - landing, strides - 1, strides);
+        var strides = (int)(player.Walker.Distance / player.Controller.StrideLength);
+        Assert.InRange(player.Walker.Footsteps - landing, strides - 1, strides);
         Assert.InRange(strides, 8, 10); // ≈ 7.3 m at 2.5 m/s after accelerating
-        Assert.All(heard, s => Assert.Equal("wood", s));
+        Assert.Equal("wood", player.Walker.LastSurface.Value);
     }
 
     [Fact]
-    public void SurfaceFallsBackToTheResolverThenTheDefault()
+    public void TheSurfaceFallsBackToTheDefault()
     {
         using var h = new ControllerHarness();
         var player = h.AddPlayer();
+        player.Controller.DefaultSurface = "moss";
         h.Run(10);
-        Assert.Equal("default", player.ResolveSurface());
-        player.SurfaceResolver = p => p.X < 1 ? "moss" : null;
-        Assert.Equal("moss", player.ResolveSurface());
-        player.Position = new Vector3(5, 0.02f, 0);
-        h.Run(5);
-        Assert.Equal("default", player.ResolveSurface());
+        Assert.Equal("moss", player.Walker.LastSurface.Value); // the floor has no surface of its own, and there is no valley
     }
 
     [Fact]
@@ -380,8 +371,6 @@ public sealed class FirstPersonControllerTests
         h.Water.Register(new Pool(new Vector2(-50, -50), new Vector2(50, 0), surface: 0.5f, bed: 0f));
         h.AddBox(new Vector3(4, 0.5f, -3), new Vector3(1, 1, 1), surface: "wood");
         var player = h.AddPlayer();
-        var steps = 0;
-        player.Footstep += _ => steps++;
         h.Hold("move_forward");
         h.Hold("sprint", 1f);
         void Window()
@@ -389,7 +378,7 @@ public sealed class FirstPersonControllerTests
             for (var i = 0; i < 200; i++)
             {
                 h.Run(1);
-                player.AddLook(0.8f, 0);
+                player.Walker.AddLook(0.8f, 0);
                 if (i == 50)
                     h.Hold("jump");
                 if (i == 52)
@@ -408,7 +397,7 @@ public sealed class FirstPersonControllerTests
         }
 
         Assert.Equal(0, smallest);
-        Assert.True(steps > 10);
+        Assert.True(player.Walker.Footsteps > 10);
     }
 
     [Fact]
@@ -426,7 +415,6 @@ public sealed class FirstPersonControllerTests
             Assert.Equal(0.2f, player.MouseSensitivity);
             Assert.Equal(90f, player.GamepadLookSpeed);
             Assert.False(player.HeadBob);
-            player.Free();
             Assert.Equal(90f, ForestSettings.LoadOrDefault(path + ".missing").HorizontalFov);
         }
         finally
@@ -435,4 +423,3 @@ public sealed class FirstPersonControllerTests
         }
     }
 }
-#endif

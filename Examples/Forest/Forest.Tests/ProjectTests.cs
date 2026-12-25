@@ -1,9 +1,9 @@
-using System.Text;
+using System.Numerics;
 using MainframeEngine;
+using MainframeEngine.Ecs;
 
 namespace Forest.Tests;
 
-#if MAINFRAME_1X
 public sealed class ProjectTests
 {
     private static string ForestRoot => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
@@ -80,56 +80,38 @@ public sealed class ProjectTests
         Assert.Contains(Load().Input.GetAction(action)!.Bindings, b => b.Kind is InputBindingKind.GamepadButton or InputBindingKind.GamepadAxis);
 
     [Fact]
-    public void CommittedSceneMatchesTheBuilder()
-    {
-        var root = ForestScene.Build();
-        try
-        {
-            var committed = File.ReadAllText(Path.Combine(ForestRoot, ForestScene.Path)).ReplaceLineEndings();
-            var uid = System.Text.Json.JsonDocument.Parse(committed).RootElement.GetProperty("uid").GetString()!;
-            Assert.Equal(committed, Encoding.UTF8.GetString(SceneSaver.ToJson(root, uid)).ReplaceLineEndings());
-        }
-        finally
-        {
-            root.Free();
-        }
-    }
-
-    [Fact]
     public void SceneHasTheSunTheLookTheValleyThePlayerAndAudio()
     {
-        var root = ForestScene.Build();
-        try
-        {
-            var player = root.GetNode<FirstPersonController>("Player");
-            Assert.NotNull(player.GetNode<Camera3D>("Head/Camera"));
-            var sun = root.GetNode<DirectionalLight3D>("Sun");
-            Assert.True(sun.CastsShadows);
-            Assert.Same(sun, root.Children[0]); // the first directional light is the sky's sun
-            var environment = root.GetNode<WorldEnvironment>("Environment");
-            Assert.Equal(SkyEnvironmentType.Physical, environment.Sky!.Mode);
-            Assert.Equal(AmbientSource.Sky, environment.AmbientSource);
-            Assert.Equal(ReflectedLightSource.Sky, environment.ReflectedLightSource);
-            var post = environment.PostProcess!;
-            Assert.True(environment.FogEnabled && post.AutoExposureEnabled && post.GlowEnabled && post.SsaoEnabled);
-            Assert.True(environment.VolumetricFogEnabled && !post.LightShaftsEnabled); // ADR 0171: real shafts replace the screen-space ones
-            // ADR 0177: shaded views keep their sunlit slopes in range (Brogan's 2026-10-09 playtest).
-            Assert.Equal(AutoExposureMode.Histogram, post.AutoExposureMode);
-            Assert.True(post.AutoExposureHighlightProtection);
-            Assert.Equal(ForestLook.ProfilePath, post.ResourcePath); // ADR 0169: the look is a file the editor tunes
-            Assert.Equal(ForestLook.LensPath, environment.CameraAttributes!.ResourcePath);
-            Assert.NotNull(root.GetNode<ForestValley>("Valley"));
-            Assert.Equal("Valley/Stream", root.GetNode<ForestAudio>("Audio").RiverPath.ToString());
+        using var world = new World();
+        var scene = EntityScene.Parse(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, ForestScene.Path)));
+        var entities = scene.Spawn(world);
+        var player = entities["Player"];
+        Assert.True(world.Has<FirstPersonController>(player) && world.Has<Character3D>(player));
+        Assert.Equal(1, world.Query<CameraView>().EntityCount);
+        var sun = entities["Sun"];
+        Assert.True(world.Read<DirectionalLightSource>(sun).Shadow.Casts);
+        Assert.Equal(1, world.Query<DirectionalLightSource>().EntityCount); // the sky's sun
+        var environment = scene.Environment!;
+        Assert.Equal(SkyEnvironmentType.Physical, environment.Sky!.Mode);
+        Assert.Equal(AmbientSource.Sky, environment.AmbientSource);
+        Assert.Equal(ReflectedLightSource.Sky, environment.ReflectedLightSource);
+        var post = environment.PostProcess!;
+        Assert.True(environment.FogEnabled && post.AutoExposureEnabled && post.GlowEnabled && post.SsaoEnabled);
+        Assert.True(environment.VolumetricFogEnabled && !post.LightShaftsEnabled); // ADR 0171: real shafts replace the screen-space ones
+        // ADR 0177: shaded views keep their sunlit slopes in range (Brogan's 2026-10-09 playtest).
+        Assert.Equal(AutoExposureMode.Histogram, post.AutoExposureMode);
+        Assert.True(post.AutoExposureHighlightProtection);
+        Assert.Equal(ForestLook.ProfilePath, post.ResourcePath); // ADR 0169: the look is a file edit mode tunes
+        Assert.Equal(ForestLook.LensPath, environment.CameraAttributes!.ResourcePath);
+        Assert.True(world.Has<ForestValley>(entities["Valley"]));
+        Assert.True(world.Has<ForestAudio>(entities["Audio"]));
+        Assert.False(world.Read<LightProbeBake>(entities["Lighting"]).WhenStale); // the committed bake is what the game shows
+        Assert.True(world.Has<LightProbes>(entities["Lighting"]));
 
-            // A morning sun: low, from the north-north-east (ADR 0178: the walk's first leg looks into it).
-            var towardsSun = -sun.GlobalForward;
-            Assert.InRange(float.RadiansToDegrees(MathF.Asin(towardsSun.Y)), 18f, 30f);
-            Assert.True(towardsSun.Z < -0.7f && towardsSun.X > 0.2f, $"not north-north-east: {towardsSun}");
-        }
-        finally
-        {
-            root.Free();
-        }
+        // A morning sun: low, from the north-north-east (ADR 0178: the walk's first leg looks into it).
+        var towardsSun = Vector3.Transform(Vector3.UnitZ, world.Read<LocalTransform>(sun).Rotation);
+        Assert.InRange(float.RadiansToDegrees(MathF.Asin(towardsSun.Y)), 18f, 30f);
+        Assert.True(towardsSun.Z < -0.7f && towardsSun.X > 0.2f, $"not north-north-east: {towardsSun}");
     }
 
     [Fact]
@@ -164,16 +146,15 @@ public sealed class ProjectTests
     {
         using var h = new ControllerHarness();
         var player = h.AddPlayer();
-        var walker = new PathWalker([new(0, 0), new(0, -20), new(0, -40), new(0, 0)], new System.Numerics.Vector2(0, 0));
+        var walker = new PathWalker([new(0, 0), new(0, -20), new(0, -40), new(0, 0)], Vector2.Zero);
         for (var i = 0; i < 120; i++)
         {
-            walker.Drive(h.Input, player, ControllerHarness.Step);
+            walker.Drive(h.Input, ref player.Walker, h.World.Read<Character3D>(player.Entity), h.World.Read<BodyVelocity3D>(player.Entity), player.Position, ControllerHarness.Step);
             h.Run(1);
         }
 
         Assert.True(h.Input.IsActionPressed("move_forward"));
-        Assert.True(player.GlobalPosition.Z < -3f, $"walked to {player.GlobalPosition}");
+        Assert.True(player.Position.Z < -3f, $"walked to {player.Position}");
         Assert.True(walker.Progress > 0);
     }
 }
-#endif

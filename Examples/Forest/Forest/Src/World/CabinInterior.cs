@@ -63,7 +63,7 @@ public static partial class CabinInteriorSystems
     private static void Dim(ref CabinInterior room, in GlobalTransform place, Lookup<CabinDoor> doors, Res<SceneView> view, ResMut<SceneEnvironment> environment, Res<ScheduleTime> time)
     {
         var inside = view.Value.HasCamera && room.Contains(place, view.Value.Position);
-        if (inside && !room.CameraInside && room.Blend <= 0f)
+        if (inside && !room.CameraInside && room.Blend <= 0f && environment.Value is not null)
         {
             room.AmbientOutside = environment.Value.AmbientEnergy;
             room.FogOutside = environment.Value.VolumetricFogDensity;
@@ -80,7 +80,7 @@ public static partial class CabinInteriorSystems
 
         var t = ValleyNoise.SmoothStep(0f, 1f, room.Blend);
         room.Enclosure = t * (1f - room.OpenDoorLeak * (doors.TryGet(room.Door, out var door) ? door.Openness : 0f));
-        if (!changes)
+        if (!changes || environment.Value is null)
             return;
         environment.Value.AmbientEnergy = room.AmbientOutside * float.Lerp(1f, room.AmbientInside, t);
         environment.Value.VolumetricFogDensity = room.FogOutside * float.Lerp(1f, room.FogInside, t);

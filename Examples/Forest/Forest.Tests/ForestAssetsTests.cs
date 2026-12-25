@@ -1,10 +1,10 @@
 using System.Numerics;
 using System.Text;
 using MainframeEngine;
+using MainframeEngine.Ecs;
 
 namespace Forest.Tests;
 
-#if MAINFRAME_1X
 /// <summary>
 /// The CC0 art under <c>Assets/Art</c> (Git LFS): the manifest matches the files and NOTICE.md, every prop imports
 /// through Assimp with the PBR override, and the terrain layers load. Skipped when LFS content is not checked out.
@@ -113,38 +113,32 @@ public sealed class ForestAssetsTests
 
     [Theory]
     [MemberData(nameof(PropIds))]
-    public void PropInstantiatesWithThePbrMaterial(string id)
+    public void PropSpawnsWithThePbrMaterial(string id)
     {
         RequireLfsContent();
         var prop = ForestAssets.Props.Single(p => p.AssetId == id);
-        var root = ForestAssets.InstantiateProp(prop);
-        try
-        {
-            Assert.Equal(prop.ModelPath, root.SceneFilePath);
-            var meshes = root.FindChildren<MeshInstance3D>(owned: false);
-            Assert.NotEmpty(meshes);
-            var material = Assert.IsType<StandardMaterial3D>(meshes[0].MaterialOverride);
-            Assert.All(meshes, m => Assert.Same(material, m.MaterialOverride));
-            Assert.Equal(ShadingMode.Pbr, material.ShadingMode);
-            Assert.Equal(0f, material.Metallic);
-            Assert.EndsWith("_arm_" + prop.Resolution + ".jpg", material.OrmTexture!.ResourcePath);
-            Assert.NotNull(material.AlbedoTexture);
-            Assert.NotNull(material.NormalTexture);
-            Assert.Equal(prop.Cutout, material.Transparency == AlphaMode.Cutout);
-            Assert.Equal(prop.Cutout, material.DoubleSided);
-            if (prop.Cutout)
-                Assert.True(material.AlbedoTexture!.DecodePixels().Rgba.Where((_, i) => i % 4 == 3).Any(a => a < 128), "the cut-out albedo has alpha");
+        var parts = ForestAssets.LoadPropMeshes(prop);
+        Assert.NotEmpty(parts);
+        Assert.All(parts, p => Assert.True(p.Mesh.SurfaceCount > 0));
+        var material = ForestAssets.CreatePropMaterial(prop);
+        Assert.Equal(ShadingMode.Pbr, material.ShadingMode);
+        Assert.Equal(0f, material.Metallic);
+        Assert.EndsWith("_arm_" + prop.Resolution + ".jpg", material.OrmTexture!.ResourcePath);
+        Assert.NotNull(material.AlbedoTexture);
+        Assert.NotNull(material.NormalTexture);
+        Assert.Equal(prop.Cutout, material.Transparency == AlphaMode.Cutout);
+        Assert.Equal(prop.Cutout, material.DoubleSided);
+        if (prop.Cutout)
+            Assert.True(material.AlbedoTexture!.DecodePixels().Rgba.Where((_, i) => i % 4 == 3).Any(a => a < 128), "the cut-out albedo has alpha");
 
-            // The documented size matches the geometry (glTF y up, metres).
-            var size = ForestAssets.LoadPropMeshes(prop).Aggregate(new Aabb(new Vector3(float.MaxValue), new Vector3(float.MinValue)),
-                (box, entry) => Corners(entry.Mesh.Bounds).Aggregate(box, (b, c) => b.Encapsulate(entry.Transform * c))).Size;
-            Assert.True(Vector3.Distance(size, prop.Size) < 0.05f * prop.Size.Length() + 0.01f, $"{id}: {size} vs {prop.Size}");
-            Assert.All(meshes, m => Assert.True(m.Mesh!.SurfaceCount > 0));
-        }
-        finally
-        {
-            root.Free();
-        }
+        using var world = new World();
+        ForestAssets.SpawnProp(world, parts, new LocalTransform(), material);
+        Assert.Equal(parts.Count, world.Query<MeshInstance>().EntityCount);
+
+        // The documented size matches the geometry (glTF y up, metres).
+        var size = parts.Aggregate(new Aabb(new Vector3(float.MaxValue), new Vector3(float.MinValue)),
+            (box, entry) => Corners(entry.Mesh.Bounds).Aggregate(box, (b, c) => b.Encapsulate(entry.Transform * c))).Size;
+        Assert.True(Vector3.Distance(size, prop.Size) < 0.05f * prop.Size.Length() + 0.01f, $"{id}: {size} vs {prop.Size}");
     }
 
     [Fact]
@@ -160,19 +154,15 @@ public sealed class ForestAssetsTests
     }
 
     [Fact]
-    public void CommittedGallerySceneMatchesTheBuilder()
+    public void TheGallerySceneShowsEveryPlacement()
     {
-        var root = new ForestAssetGallery { Name = ForestAssetGallery.SceneId };
-        try
-        {
-            var committed = File.ReadAllText(Path.Combine(ForestRoot, ForestAssetGallery.ScenePath)).ReplaceLineEndings();
-            var uid = System.Text.Json.JsonDocument.Parse(committed).RootElement.GetProperty("uid").GetString()!;
-            Assert.Equal(committed, Encoding.UTF8.GetString(SceneSaver.ToJson(root, uid)).ReplaceLineEndings());
-        }
-        finally
-        {
-            root.Free();
-        }
+        RequireLfsContent();
+        using var h = new ControllerHarness(floor: false);
+        EntityScene.Parse(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, ForestAssetGallery.ScenePath))).Spawn(h.World);
+        h.Run(2);
+        Assert.Equal(1, h.World.Query<Terrain>().EntityCount);
+        Assert.True(h.World.Query<MeshInstance>().EntityCount >= ForestAssetGallery.Placements.Length);
+        Assert.Equal(SkyEnvironmentType.Panoramic, h.World.Resource<SceneEnvironment>().Sky!.Mode);
     }
 
     [Fact]
@@ -196,4 +186,3 @@ public sealed class ForestAssetsTests
             yield return new Vector3((i & 1) == 0 ? box.Min.X : box.Max.X, (i & 2) == 0 ? box.Min.Y : box.Max.Y, (i & 4) == 0 ? box.Min.Z : box.Max.Z);
     }
 }
-#endif

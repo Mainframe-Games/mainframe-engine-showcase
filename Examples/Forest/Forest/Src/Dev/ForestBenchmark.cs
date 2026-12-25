@@ -10,7 +10,7 @@ namespace Forest;
 
 /// <summary>
 /// <c>++ --benchmark</c>: after <see cref="WarmUpFrames"/> frames a camera flies <see cref="Spline"/> (an open
-/// <see cref="Curve3D"/> through its points at a steady speed, G13.8) (low through the glade,
+/// <see cref="FlightRail"/>, clear of the ground, at a steady speed) (low through the glade,
 /// past the fall, up over the pine canopy, over the pond and back to the trailhead) for <see cref="Frames"/> frames;
 /// wall-clock frame intervals are recorded (run it with <c>--fixed-fps 60 --no-vsync</c>: frame n shows the same pose on
 /// every machine), then p50/p90/p99 are printed and written as JSON, and the game quits. Allocation-free while flying.
@@ -36,8 +36,7 @@ public sealed class ForestBenchmark
     private int _profilerToken;
     private readonly long[] _allocations;
     private long _lastAllocated;
-    private readonly Vector3[] _points;
-    private readonly Curve3D _rail = new() { BakeInterval = 0.25f }; // the flight, open, sampled by arc length (G13.8)
+    private FlightRail? _rail;
     private readonly string? _outPath;
     private readonly long _processStart;
     private Entity _camera;
@@ -70,7 +69,6 @@ public sealed class ForestBenchmark
         _frameNumbers = new long[frames];
         _draws = new int[frames];
         _allocations = new long[frames];
-        _points = new Vector3[Spline.Length];
         _outPath = outPath;
         _processStart = Process.GetCurrentProcess().StartTime.ToUniversalTime().Ticks;
     }
@@ -89,11 +87,11 @@ public sealed class ForestBenchmark
             Setup(tree, ground);
         }
 
-        var length = _rail.GetBakedLength();
+        var length = _rail!.Length;
         var d = Math.Clamp((float)_frame / (WarmUpFrames + Frames), 0f, 1f) * length;
-        var position = _rail.SampleBaked(d, cubic: true);
+        var position = _rail.PointAt(d);
         // A quarter of an average segment ahead.
-        var ahead = _rail.SampleBaked(MathF.Min(d + length * 0.25f / (_points.Length - 1), length - 0.01f), cubic: true);
+        var ahead = _rail.PointAt(MathF.Min(d + length * 0.25f / _rail.Segments, length - 0.01f));
         ref var place = ref tree.World.Get<LocalTransform>(_camera);
         place.Translation = position;
         if (Vector3.DistanceSquared(ahead, position) > 1e-4f)
@@ -132,8 +130,7 @@ public sealed class ForestBenchmark
 
     private void Setup(SceneTree tree, ValleyGround ground)
     {
-        ResolveSpline(ground.HeightAt, tree.World.Resource<WaterQueries>(), _points);
-        _rail.SetSmoothPoints(_points, closed: false);
+        _rail = new FlightRail(ground.HeightAt, tree.World.Resource<WaterQueries>(), closed: false);
         _camera = tree.World.Spawn(new LocalTransform(), new CameraView { Near = 0.05f, Far = 1200f, Fov = 55f, Priority = ForestCameras.DevPriority }, default(WithScene));
 
         // G10: the profiler records the whole flight (its history sized for it; storage is allocated now, in the warm-up).
@@ -346,24 +343,7 @@ public sealed class ForestBenchmark
 
     // The camera's position at measured frame i (the frame after warm-up i + 1).
     private Vector3 PositionAt(int i) =>
-        _rail.SampleBaked(Math.Clamp((float)(WarmUpFrames + i + 1) / (WarmUpFrames + Frames), 0f, 1f) * _rail.GetBakedLength(), cubic: true);
-
-    /// <summary>
-    /// <see cref="Spline"/> in world space: each point's height above the ground (<paramref name="groundHeight"/>) or the
-    /// water (<paramref name="water"/>, when given), into <paramref name="points"/> (<see cref="Spline"/>'s length).
-    /// </summary>
-    public static void ResolveSpline(Func<float, float, float> groundHeight, WaterQueries? water, Vector3[] points)
-    {
-        for (var i = 0; i < Spline.Length; i++)
-        {
-            var s = Spline[i];
-            var ground = groundHeight(s.X, s.Z);
-            var surface = water?.SurfaceHeightAt(new Vector3(s.X, ground, s.Z)) ?? float.NaN;
-            if (float.IsFinite(surface))
-                ground = MathF.Max(ground, surface);
-            points[i] = new Vector3(s.X, ground + s.Y, s.Z);
-        }
-    }
+        _rail!.PointAt(Math.Clamp((float)(WarmUpFrames + i + 1) / (WarmUpFrames + Frames), 0f, 1f) * _rail.Length);
 
     /// <summary>The JSON a run writes.</summary>
     public sealed record BenchmarkResult(string Machine, string Os, string Cpu, int Width, int Height, int Frames, double LoadMs, double MeanMs,

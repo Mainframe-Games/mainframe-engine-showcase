@@ -1,9 +1,9 @@
 using System.Numerics;
 using MainframeEngine;
+using MainframeEngine.Ecs;
 
 namespace Forest.Tests;
 
-#if MAINFRAME_1X
 /// <summary>ADR 0168: the Forest's colour grade, film lens and photo-shot depth of field.</summary>
 public sealed class ForestGradeTests
 {
@@ -17,7 +17,7 @@ public sealed class ForestGradeTests
         Assert.Equal(ForestGrade.LutSize, committed.Size);
         Assert.Equal(generated.Title, committed.Title);
         for (var i = 0; i < generated.Entries.Length; i++)
-            Assert.True(Vector3.Distance(generated.Entries[i], committed.Entries[i]) < 2e-6f, $"entry {i} differs: run --write-scenes");
+            Assert.True(Vector3.Distance(generated.Entries[i], committed.Entries[i]) < 2e-6f, $"entry {i} differs: write ForestGrade.WriteLut's");
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public sealed class ForestGradeTests
     [Fact]
     public void TheEnvironmentGradesAndOnlyThePhotoShotsHaveDepthOfField()
     {
-        var environment = ForestScene.CreateEnvironment();
+        var environment = EntityScene.Parse(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, ForestScene.Path))).Environment!;
         Assert.True(environment.PostProcess!.AdjustmentEnabled);
         Assert.NotNull(environment.PostProcess.AdjustmentColorCorrection); // the forest-morning LUT
         var look = environment.PostProcessSettings;
@@ -68,4 +68,3 @@ public sealed class ForestGradeTests
         }
     }
 }
-#endif

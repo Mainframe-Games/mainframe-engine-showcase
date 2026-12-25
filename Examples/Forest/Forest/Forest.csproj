@@ -9,6 +9,10 @@
                       OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Forest.Tests" />
+  </ItemGroup>
+
   <!-- Debug builds record the project's Assets folder so a running game hot-reloads its .rml/.rcss from the sources. -->
   <ItemGroup Condition="'$(Configuration)' == 'Debug'">
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">

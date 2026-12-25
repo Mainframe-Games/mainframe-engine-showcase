@@ -44,6 +44,7 @@ public sealed class ForestGame(SceneTree tree, IReadOnlyList<string> args)
         var schedules = tree.Schedules;
         MouseLookSystems.AddSystems(schedules);
         ForestValleySystems.AddSystems(schedules);
+        ForestAssetGallerySystems.AddSystems(schedules);
         ForestDevSystems.AddSystems(schedules);
         FirstPersonControllerSystems.AddSystems(schedules);
         CabinDoorSystems.AddSystems(schedules);

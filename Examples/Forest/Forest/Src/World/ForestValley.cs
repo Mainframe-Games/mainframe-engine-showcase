@@ -171,6 +171,14 @@ public sealed class Valley(SceneTree tree, IReadOnlyList<string> args)
     /// <summary>The entity with that name, or none.</summary>
     public Entity Find(string name) => Entities is { } entities ? entities.Find(name) : default;
 
+    /// <summary>
+    /// <c>--bake-probes &lt;file.mfres&gt;</c>: bakes the light probes again when they are not of this valley, and saves them there. Never without it: the valley is made of
+    /// floating-point maths that differs in the last digits between machines, so a committed bake would count as stale on most of them, and each start would bake for minutes.
+    /// </summary>
+    internal bool BakesProbes => ProbesPath is not null;
+
+    internal string? ProbesPath { get; } = ForestDev.Argument(args, "--bake-probes");
+
     /// <summary>The tag of the terrain's layer at a place, or null outside.</summary>
     public string? LayerAt(Vector3 place) => tree.World.Resource<Terrains>().Of(Find("Terrain"))?.SurfaceTagAt(place.X, place.Z);
 
@@ -217,12 +225,20 @@ public static partial class ForestValleySystems
             foreach (ref var bake in chunk.Column<LightProbeBake>())
             {
                 bake.Terrain = terrain;
-                bake.WhenStale = true; // not in the scene file: without the valley every bake would be stale
+                bake.WhenStale = valley.BakesProbes;
             }
 
         foreach (var chunk in world.Query<LocalTransform, FirstPersonController>())
             foreach (ref var place in chunk.Column<LocalTransform>())
                 place.Translation.Y = ground.HeightAt(place.Translation.X, place.Translation.Z) + 0.02f;
         Log.Info($"[Forest] The valley is there after {valley.Load.Elapsed.TotalSeconds:0.0} s.");
+    }
+
+    [System]
+    private static void SaveProbes(EventReader<LightProbesBaked> baked, Lookup<LightProbes> probes, Res<Valley> valley)
+    {
+        foreach (ref readonly var it in baked)
+            if (valley.Value.ProbesPath is { } path && probes[it.Volume].Data.Value is { } data)
+                Log.Info($"[Forest] The baked light probes are saved in {ResourceSaver.Save(data, path)}.");
     }
 }

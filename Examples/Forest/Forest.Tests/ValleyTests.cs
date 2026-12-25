@@ -1,10 +1,10 @@
 using System.Numerics;
 using MainframeEngine;
+using MainframeEngine.Ecs;
 using MainframeEngine.Trees;
 
 namespace Forest.Tests;
 
-#if MAINFRAME_1X
 /// <summary>The generated valley: determinism, the layout's rules (one bridge crossing, clear paths) and a headless build.</summary>
 public sealed class ValleyTests
 {
@@ -120,25 +120,43 @@ public sealed class ValleyTests
         }
     }
 
+    // The game's way: the valley is built on a worker and joins the running scene.
+    private static Valley Build(ControllerHarness h, List<string>? stages = null)
+    {
+        h.World.Spawn(new ForestValley { Art = false }, new LocalTransform()); // no LFS content in CI
+        var valley = h.World.Resource<Valley>();
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        while (!valley.IsThere)
+        {
+            h.Run(1);
+            Assert.True(watch.Elapsed < TimeSpan.FromSeconds(120), $"The build is stuck in {valley.Load?.Stage} ({valley.Load?.StageText}).");
+            Assert.Null(valley.Load?.Error);
+            if (stages is not null && valley.Load is { } load && (stages.Count == 0 || stages[^1] != load.StageText))
+                stages.Add(load.StageText);
+            Thread.Sleep(1);
+        }
+
+        return valley;
+    }
+
     [Fact]
-    public void TheValleyBuildsHeadlessWithThePlayerOnTheGroundAtTheTrailhead()
+    public void TheValleyJoinsTheRunningSceneWithThePlayerOnTheGroundAtTheTrailhead()
     {
         using var h = new ControllerHarness(floor: false);
-        var scene = ForestScene.Build();
-        scene.GetNode<ForestValley>("Valley").Art = false; // no LFS content in CI
-        h.Tree.ChangeScene(scene);
-
-        var valley = scene.GetNode<ForestValley>("Valley");
-        var terrain = valley.Terrain!;
-        var player = scene.GetNode<FirstPersonController>("Player");
         var spawn = ValleyLayout.Spawn;
-        Assert.InRange(player.GlobalPosition.Y - terrain.HeightAt(spawn.X, spawn.Y), 0f, 0.1f);
+        var player = h.AddPlayer(new Vector3(spawn.X, 40f, spawn.Y));
+        var stages = new List<string>();
+        var valley = Build(h, stages);
+        var ground = valley.Ground!;
+        Assert.Contains("Growing trees", stages);
+        Assert.Contains("Carving the stream", stages);
+        Assert.InRange(player.Position.Y - ground.HeightAt(spawn.X, spawn.Y), -0.05f, 0.1f);
 
         h.RunSeconds(1f);
-        Assert.True(player.IsOnFloor(), $"the player stands at {player.GlobalPosition}");
-        Assert.InRange(player.GlobalPosition.Y - terrain.HeightAt(player.GlobalPosition.X, player.GlobalPosition.Z), -0.05f, 0.1f);
-        Assert.Equal(0f, h.Water.WaterDepthAt(player.GlobalPosition));
-        Assert.NotNull(player.SurfaceResolver);
+        Assert.True(player.IsOnFloor, $"the player stands at {player.Position}");
+        Assert.InRange(player.Position.Y - ground.HeightAt(player.Position.X, player.Position.Z), -0.05f, 0.1f);
+        Assert.Equal(0f, h.Water.WaterDepthAt(player.Position));
+        Assert.NotNull(valley.LayerAt(player.Position));
 
         // Water: the stream in pool 1 and the pond (terrain water layer).
         var pool = ValleyLayout.StreamPoints[4].Position;
@@ -148,164 +166,71 @@ public sealed class ValleyTests
         Assert.InRange(h.Water.SurfaceHeightAt(new Vector3(pond.X, 0f, pond.Y)), ValleyLayout.PondLevel - 0.05f, ValleyLayout.PondLevel + 0.01f);
 
         // The bridge's walkway spans the stream above the water.
-        var bridge = valley.Bridge!;
-        Assert.Equal("wood", bridge.Surface);
-        var centre = new Vector3(valley.Generator!.BridgeCentre.X, 0f, valley.Generator.BridgeCentre.Y);
-        Assert.True(bridge.GlobalPosition.Y > h.Water.SurfaceHeightAt(centre) + 0.5f);
+        var bridge = valley.Find("Bridge");
+        Assert.Equal("wood", h.World.Read<FootstepSurface>(bridge).Name.Value);
+        var centre = new Vector3(ground.Generator.BridgeCentre.X, 0f, ground.Generator.BridgeCentre.Y);
+        Assert.True(h.World.Read<GlobalTransform>(bridge).Translation.Y > h.Water.SurfaceHeightAt(centre) + 0.5f);
 
-        Assert.InRange(valley.Forest!.PlacementCount, 1500, 3000);
-        Assert.True(valley.Bushes!.PlacementCount > 100);
+        Assert.InRange(Placements(h, valley, "Trees"), 1500, 3000);
+        Assert.True(Placements(h, valley, "Bushes") > 100);
     }
+
+    private static int Placements(ControllerHarness h, Valley valley, string forest) => h.World.Read<MainframeEngine.Ecs.Forest>(valley.Find(forest)).Trees.Value!.Count;
 
     [Fact]
-    public void TheValleyBuiltOnTheLoadingThreadMatchesTheSyncBuild()
+    public void TwoBuildsGiveTheSameEntities()
     {
-        // ADR 0183: the game loads the scene asynchronously (the valley builds in LoadInBackground, outside the tree, and
-        // the scene warms up behind the loading screen); the editor and tests load it synchronously (the valley builds in
-        // ready). Both must build the same valley: every node, mesh and instance in the same place.
-        var scene = ForestScene.Build();
-        scene.GetNode<ForestValley>("Valley").Art = false; // no LFS content in CI
-        var path = Path.Combine(Path.GetTempPath(), $"forest-async-{Guid.NewGuid():N}.mfscene");
-        File.WriteAllBytes(path, SceneSaver.ToJson(scene));
-        scene.Free();
-        try
-        {
-            using var sync = new ControllerHarness(floor: false);
-            sync.Tree.ChangeSceneToFile(path);
-            sync.Run(ForestValley.PrewarmFrames + 4);
-            var syncValley = sync.Tree.CurrentScene!.GetNode<ForestValley>("Valley");
-            Assert.True(syncValley.IsBuilt);
-
-            using var async = new ControllerHarness(floor: false);
-            var load = async.Tree.ChangeSceneToFileAsync(path);
-            var watch = System.Diagnostics.Stopwatch.StartNew();
-            var stages = new List<string>();
-            while (!load.IsCompleted)
-            {
-                Assert.True(watch.Elapsed < TimeSpan.FromSeconds(120), $"The load is stuck in {load.Stage} ({load.StageText}).");
-                async.Run(1);
-                if (stages.Count == 0 || stages[^1] != load.StageText)
-                    stages.Add(load.StageText);
-                Thread.Sleep(1);
-            }
-
-            Assert.True(load.IsDone, $"{load.Stage}: {load.Error}");
-            async.Run(4);
-            var asyncValley = async.Tree.CurrentScene!.GetNode<ForestValley>("Valley");
-            // The valley reported its own stages to the loading screen, then the pre-warm.
-            Assert.Contains("Growing trees", stages);
-            Assert.Contains("Shaping the terrain", stages);
-            Assert.Contains("Compiling shaders", stages);
-
-            Assert.Equal(asyncValley.Forest!.PlacementCount, syncValley.Forest!.PlacementCount);
-            Assert.Equal(asyncValley.Bushes!.PlacementCount, syncValley.Bushes!.PlacementCount);
-            Assert.Equal(asyncValley.Terrain!.Foliage!.TotalInstances, syncValley.Terrain!.Foliage!.TotalInstances);
-            Assert.Equal(Hash(asyncValley.Terrain.Data!.BedHeights), Hash(syncValley.Terrain.Data!.BedHeights));
-            var expected = Signature(syncValley);
-            var actual = Signature(asyncValley);
-            Assert.Equal(expected.Count, actual.Count);
-            for (var i = 0; i < expected.Count; i++)
-                Assert.True(expected[i] == actual[i], $"Node {i} differs:\n sync:  {expected[i]}\n async: {actual[i]}");
-            Assert.InRange(expected.Count, 1000, int.MaxValue);
-        }
-        finally
-        {
-            File.Delete(path);
-        }
+        var first = Signature();
+        Assert.InRange(first.Count, 15, int.MaxValue);
+        Assert.Equal(first, Signature());
     }
 
-    [Fact]
-    public void TheEditorsValleyBuiltOnTheLoadingThreadMatchesItsReadyBuild()
+    // Every entity of a build: its place, what it draws and the shape it has for physics.
+    private static List<string> Signature()
     {
-        // ADR 0238: the editor opens the scene through an instance load in edit mode; the worker must build the editor's
-        // valley (no gameplay parts: walls, the cabin's gameplay), the same as the edit-mode ready does.
-        var scene = ForestScene.Build();
-        scene.GetNode<ForestValley>("Valley").Art = false; // no LFS content in CI
-        var path = Path.Combine(Path.GetTempPath(), $"forest-edit-{Guid.NewGuid():N}.mfscene");
-        File.WriteAllBytes(path, SceneSaver.ToJson(scene));
-        scene.Free();
-        try
-        {
-            using var sync = new ControllerHarness(floor: false);
-            sync.Tree.EditMode = true;
-            var syncRoot = ResourceLoader.Load<PackedScene>(path).Instantiate();
-            sync.Tree.Root.AddChild(syncRoot);
-            sync.Run(4);
-            var syncValley = syncRoot.GetNode<ForestValley>("Valley");
-            Assert.True(syncValley.IsBuilt);
-
-            using var async = new ControllerHarness(floor: false);
-            async.Tree.EditMode = true;
-            Node? asyncRoot = null;
-            var load = async.Tree.InstantiateSceneAsync(path, (root, _) => async.Tree.Root.AddChild(asyncRoot = root));
-            var watch = System.Diagnostics.Stopwatch.StartNew();
-            while (!load.IsCompleted)
-            {
-                Assert.True(watch.Elapsed < TimeSpan.FromSeconds(120), $"The load is stuck in {load.Stage} ({load.StageText}).");
-                async.Run(1);
-                Thread.Sleep(1);
-            }
-
-            Assert.True(load.IsDone, $"{load.Stage}: {load.Error}");
-            var asyncValley = asyncRoot!.GetNode<ForestValley>("Valley");
-            var expected = Signature(syncValley);
-            var actual = Signature(asyncValley);
-            Assert.Equal(expected.Count, actual.Count);
-            for (var i = 0; i < expected.Count; i++)
-                Assert.True(expected[i] == actual[i], $"Node {i} differs:\n sync:  {expected[i]}\n async: {actual[i]}");
-        }
-        finally
-        {
-            File.Delete(path);
-        }
-    }
-
-    // Every node under the valley (depth-first): type, name, local transform, and what it draws or collides with.
-    private static List<string> Signature(Node root)
-    {
+        using var world = new World();
         var lines = new List<string>();
-        Walk(root, 0);
-        return lines;
-
-        void Walk(Node node, int depth)
+        foreach (var entity in ValleyBuilder.Build(new ForestValley { Art = false }).Scene.Spawn(world).All)
         {
-            var line = $"{depth} {node.GetType().Name} {node.Name}";
-            if (node is Node3D n)
-                line += $" {n.Transform}";
-            switch (node)
-            {
-                case MultiMeshInstance3D { Multimesh: { } multimesh } multi:
-                    var hash = 14695981039346656037ul;
-                    foreach (var t in multimesh.Transforms.AsSpan(0, multimesh.InstanceCount))
-                        foreach (var value in (ReadOnlySpan<float>)[t.Origin.X, t.Origin.Y, t.Origin.Z, t.Basis.X.X, t.Basis.Y.Y, t.Basis.Z.Z])
-                            hash = (hash ^ BitConverter.SingleToUInt32Bits(value)) * 1099511628211ul;
-                    line += $" mesh {multimesh.Mesh?.GetSurface(0).Positions.Length} x{multimesh.InstanceCount} #{hash:x} {multi.MaterialOverride?.GetType().Name}";
-                    break;
-                case MeshInstance3D { Mesh: { } mesh }:
-                    line += $" mesh {mesh.SurfaceCount}:{mesh.GetSurface(0).Positions.Length} #{Hash(mesh.GetSurface(0).Positions.SelectMany(p => new[] { p.X, p.Y, p.Z }).ToArray()):x}";
-                    break;
-                case CollisionShape3D { Shape: { } shape }:
-                    line += $" {shape.GetType().Name}";
-                    break;
-            }
-
+            var line = world.TryGet<LocalTransform>(entity, out var place) ? $"{place.Translation} {place.Rotation} {place.Scale}" : "nowhere";
+            if (world.TryGet<MeshInstance>(entity, out var instance) && instance.Mesh.Value is { } mesh)
+                line += $" mesh {mesh.SurfaceCount} #{Hash([.. mesh.GetSurface(0).Positions.SelectMany(static p => new[] { p.X, p.Y, p.Z })]):x}";
+            if (world.TryGet<MainframeEngine.Ecs.Forest>(entity, out var forest) && forest.Trees.Value is { } trees)
+                line += $" trees {trees.Count}";
+            if (world.TryGet<Collider3D>(entity, out var collider))
+                line += $" {collider.Shape.Value?.GetType().Name} {collider.Offset}";
             lines.Add(line);
-            foreach (var child in node.Children)
-                Walk(child, depth + 1);
         }
+
+        return lines;
     }
 
     [Fact]
     public void FootstepsUseTheTerrainLayersTags()
     {
-        Assert.Equal("leaves", ForestValley.FootstepSurface("needles"));
-        Assert.Equal("moss", ForestValley.FootstepSurface("moss"));
-        Assert.Null(ForestValley.FootstepSurface(null));
+        Assert.Equal("leaves", FootstepSurface.OfLayer("needles"));
+        Assert.Equal("moss", FootstepSurface.OfLayer("moss"));
+        Assert.Null(FootstepSurface.OfLayer(null));
         // The splat order matches the generator's channels.
         Assert.Equal(ValleyGenerator.Grass, ForestAssets.LayerIndex("grass"));
         Assert.Equal(ValleyGenerator.Rock, ForestAssets.LayerIndex("rock"));
         Assert.Equal(ValleyGenerator.Needles, ForestAssets.LayerIndex("needles"));
         Assert.Equal(ValleyGenerator.Mud, ForestAssets.LayerIndex("mud"));
+    }
+
+    [Theory]
+    [InlineData(false)] // the benchmark's flight
+    [InlineData(true)] // the menu's fly-over
+    public void TheFlightStaysClearOfTheGround(bool closed)
+    {
+        var ground = new ValleyGround(Valley, Valley.CreateTerrainData());
+        var rail = new FlightRail(ground.HeightAt, null, closed);
+        for (var d = 0f; d <= rail.Length; d += 0.5f)
+        {
+            var p = rail.PointAt(d);
+            var clearance = p.Y - ground.HeightAt(p.X, p.Z);
+            Assert.True(clearance >= FlightRail.MinClearance - 0.05f, $"{clearance:0.00} m above the ground after {d} m, at {p}");
+        }
     }
 
     [Fact]
@@ -354,4 +279,3 @@ public sealed class ValleyTests
         return hash;
     }
 }
-#endif

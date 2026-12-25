@@ -15,8 +15,8 @@ public enum ForestCameraMode
 
 /// <summary>
 /// The Forest's cameras (ADR 0180), switched from the pause menu's Cameras page: the player's own, a cinematic
-/// fly-over along <see cref="ForestBenchmark.Spline"/> at a steady speed (a closed <see cref="Curve3D"/>
-/// through its points, sampled by arc length: G13.8; looping, or back to the player at the end), the reference shots R1–R9 (<see cref="ValleyLayout.Shots"/>, with their photo lenses) and a
+/// fly-over along <see cref="ForestBenchmark.Spline"/> at a steady speed (a closed <see cref="FlightRail"/>,
+/// clear of the ground; looping, or back to the player at the end), the reference shots R1–R9 (<see cref="ValleyLayout.Shots"/>, with their photo lenses) and a
 /// <see cref="FreeFlyCamera"/>. Outside <see cref="ForestCameraMode.Player"/> the player stands still (<see cref="PlayerControl"/>),
 /// and so does everything while <see cref="MenuOpen"/>. In a shot, left and right (move left/right) cycle the shots.
 /// A world resource; per frame it only moves the fly-over camera: nothing allocates.
@@ -36,24 +36,11 @@ public sealed class ForestCameras(SceneTree tree)
     /// <summary>How far ahead on the spline the fly-over looks.</summary>
     public const float LookAhead = 14f;
 
-    /// <summary>
-    /// The least height the fly-over keeps above the ground or the water (the meadow's grass and the pond's reeds reach
-    /// about a metre). The spline's points stand higher, but between them the curve can sag into rising ground (the
-    /// first leg, north from the trailhead) or skim the pond: there the path is lifted, eased over ±half a segment.
-    /// </summary>
-    public const float MinClearance = 1.5f;
-
-    /// <summary>Distance between the rail's baked points (and lift samples), metres.</summary>
-    private const float RailInterval = 0.25f;
-
-    private readonly Vector3[] _points = new Vector3[ForestBenchmark.Spline.Length];
-    private readonly Curve3D _rail = new() { BakeInterval = RailInterval };
-    private float[] _lift = [];
+    private FlightRail? _rail;
     private Entity _cinematic, _free;
     private float _distance;
     private Vector3 _lookTarget;
     private bool _menuOpen;
-    private bool _resolved;
 
     private World World => tree.World;
 
@@ -69,7 +56,7 @@ public sealed class ForestCameras(SceneTree tree)
     public float FlyOverDistance => _distance;
 
     /// <summary>The fly-over's length (one loop), metres.</summary>
-    public float FlyOverLength => _resolved ? _rail.GetBakedLength() : 0f;
+    public float FlyOverLength => _rail?.Length ?? 0f;
 
     /// <summary>The camera of the cinematic modes (fly-over and shots), or none.</summary>
     public Entity CinematicCamera => _cinematic;
@@ -94,7 +81,7 @@ public sealed class ForestCameras(SceneTree tree)
     /// <summary>Flies the benchmark spline as a cinematic camera, from its start.</summary>
     public void StartFlyOver()
     {
-        Resolve();
+        _ = Rail;
         _distance = 0f;
         SetView(ref _cinematic, 55f);
         Place(0f, snap: true);
@@ -218,79 +205,16 @@ public sealed class ForestCameras(SceneTree tree)
 
     private float Height(float x, float z) => World.Resource<Valley>().Ground?.HeightAt(x, z) ?? 0f;
 
-    // The spline over the ground and the water as a closed rail (a uniform Catmull-Rom loop, as before), and the lift.
-    private void Resolve()
-    {
-        if (_resolved)
-            return;
-        _resolved = true;
-        var water = World.Resource<WaterQueries>();
-        ForestBenchmark.ResolveSpline(Height, water, _points);
-        _rail.SetSmoothPoints(_points, closed: true);
-        _lift = Lift(water);
-    }
-
-    /// <summary>
-    /// How far each of the rail's baked points is lifted to keep <see cref="MinClearance"/> over the ground and the water:
-    /// what each needs, widened by a running maximum over ±half a segment and then averaged over as much, so the lift is
-    /// never less than a point needs and eases in and out instead of following every bump.
-    /// </summary>
-    private float[] Lift(WaterQueries? water)
-    {
-        var baked = _rail.GetBakedPoints();
-        var samples = baked.Length - 1; // closed: the last baked point is the first
-        var need = new float[samples];
-        for (var i = 0; i < samples; i++)
-        {
-            var p = baked[i];
-            var ground = Height(p.X, p.Z);
-            var surface = water?.SurfaceHeightAt(new Vector3(p.X, ground, p.Z)) ?? float.NaN;
-            if (float.IsFinite(surface))
-                ground = MathF.Max(ground, surface);
-            need[i] = MathF.Max(0f, ground + MinClearance - p.Y);
-        }
-
-        var window = Math.Max(1, (int)(_rail.GetBakedLength() / _points.Length / 2f / RailInterval));
-        var widened = new float[samples];
-        for (var i = 0; i < samples; i++)
-            for (var k = -window; k <= window; k++)
-                widened[i] = MathF.Max(widened[i], need[((i + k) % samples + samples) % samples]);
-        var lift = new float[samples];
-        for (var i = 0; i < samples; i++)
-        {
-            var sum = 0f;
-            for (var k = -window; k <= window; k++)
-                sum += widened[((i + k) % samples + samples) % samples];
-            lift[i] = sum / (2 * window + 1);
-        }
-
-        return lift;
-    }
-
-    /// <summary>The rail at <paramref name="distance"/> metres (wraps), lifted clear of the ground.</summary>
-    private Vector3 PointAt(float distance)
-    {
-        var d = _rail.WrapOffset(distance);
-        var p = _rail.SampleBaked(d, cubic: true);
-        if (_lift.Length == 0)
-            return p;
-        var u = d / _rail.GetBakedLength() * _lift.Length;
-        var i = Math.Clamp((int)u, 0, _lift.Length - 1);
-        p.Y += float.Lerp(_lift[i], _lift[(i + 1) % _lift.Length], u - i);
-        return p;
-    }
+    // Made when the fly-over is first shown: the ground and the water are there then.
+    private FlightRail Rail => _rail ??= new FlightRail(Height, World.Resource<WaterQueries>(), closed: true);
 
     /// <summary>The fly-over's camera position at <paramref name="distance"/> metres along it.</summary>
-    public Vector3 FlyOverPosition(float distance)
-    {
-        Resolve();
-        return PointAt(distance);
-    }
+    public Vector3 FlyOverPosition(float distance) => Rail.PointAt(distance);
 
     private void Place(float delta, bool snap)
     {
-        var position = PointAt(_distance);
-        var target = PointAt(_distance + LookAhead) + new Vector3(0f, -0.15f * LookAhead, 0f);
+        var position = Rail.PointAt(_distance);
+        var target = Rail.PointAt(_distance + LookAhead) + new Vector3(0f, -0.15f * LookAhead, 0f);
         // Ease the look so the turns at the spline's points stay smooth.
         _lookTarget = snap ? target : Vector3.Lerp(_lookTarget, target, 1f - MathF.Exp(-2.5f * delta));
         ref var place = ref World.Get<LocalTransform>(_cinematic);

@@ -265,6 +265,9 @@ public sealed class ForestWorld(World? world, IForestDisplay? display, ForestSet
             Of(_probes, ref _noProbes).WhenStale = false;
     }
 
+    /// <summary>Whether the light probes are baked again when they are stale.</summary>
+    internal bool BakesWhenStale => Of(_probes, ref _noProbes).WhenStale;
+
     private ref LocalTransform SunPlace => ref Of(_sun, ref _noPlace);
 
     private ref T Of<T>(Entity entity, ref T none) where T : unmanaged
