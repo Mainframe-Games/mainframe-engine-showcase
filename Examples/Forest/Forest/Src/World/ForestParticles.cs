@@ -3,7 +3,6 @@ using MainframeEngine;
 
 namespace Forest;
 
-#if MAINFRAME_1X
 /// <summary>
 /// Shared pieces for the Forest's particles (the cabin's fire and chimney smoke): a procedural soft round sprite and the
 /// additive, unshaded billboard material the flames and embers use.
@@ -46,13 +45,12 @@ public static class ForestParticles
     /// Lit, alpha-blended wood smoke rising from a chimney (sorted back to front), drifting with the breeze along
     /// <paramref name="wind"/>.
     /// </summary>
-    public static GpuParticles3D ChimneySmoke(Vector3 wind) => new()
+    public static ParticleEffect3D ChimneySmoke(Vector3 wind) => new()
     {
-        Name = "Smoke",
         Amount = 28,
         Lifetime = 6f,
         Preprocess = 8f,
-        DrawOrder = GpuParticles3D.DrawOrderEnum.ViewDepth,
+        DrawOrder = ParticleDrawOrder.ViewDepth,
         VisibilityAabb = new Aabb(new Vector3(-8f, -1f, -8f), new Vector3(8f, 10f, 8f)),
         DrawPass1 = new QuadMesh { Size = new Vector2(1f, 1f) },
         MaterialOverride = new StandardMaterial3D
@@ -90,4 +88,3 @@ public static class ForestParticles
         },
     };
 }
-#endif

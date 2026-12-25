@@ -5,26 +5,19 @@ using MainframeEngine.Ecs;
 namespace Forest;
 
 /// <summary>
-/// The Forest's first-person walker (docs/design/forest.md): a capsule <see cref="CharacterBody3D"/> with
-/// its origin at the feet, a <c>Head</c> <see cref="Node3D"/> at eye height (top − 0.12 m) holding the
-/// <see cref="Camera3D"/> (<c>Head/Camera</c>). Missing children are created (unowned) when it is ready.
+/// The Forest's first-person walker (docs/design/forest.md): a capsule <see cref="Character3D"/> with its origin at the feet, a head attached to it at eye height
+/// (top − 0.12 m) and the <see cref="CameraView"/> attached to the head. These are its knobs; <see cref="Walker"/> is its state.
 /// </summary>
 /// <remarks>
-/// <para><b>Look:</b> mouse motion while <see cref="InputState.MouseMode"/> is captured (per event, in
-/// <see cref="Node.OnInput"/>), and the right stick (<c>look_*</c> actions, 0.15 radial deadzone, squared response) in
-/// <see cref="Node.OnProcess"/>. Yaw and pitch both live on the head, not the body: the body's transform is physics
-/// interpolated (ADR 0024), so a yaw written there between steps would be overwritten by the render pose. The mouse is
-/// captured at start (<see cref="CaptureMouse"/>); <c>pause</c> (Escape / Start) releases it and a click recaptures it
-/// (with a <see cref="PauseMenu"/>, the menu opens instead and disables the controller while it is open).</para>
-/// <para><b>Move:</b> <c>move_*</c> in the head's yaw frame, accelerating to walk, sprint (<c>sprint</c> held or
-/// <c>sprint_toggle</c>) or crouch (<c>crouch</c> held or <c>crouch_toggle</c>) speed, scaled by
-/// <see cref="WaterQueries.WadeSpeedScale"/> and pushed by the water's flow; gravity, a jump with coyote time and a jump
-/// buffer, then <see cref="CharacterBody3D.MoveAndSlide"/>. Deeper than <see cref="MaxWadeImmersion"/> is a soft wall.</para>
-/// <para><b>Head bob and footsteps:</b> the walked distance drives a vertical bob at the stride frequency and a sideways
-/// one at half of it, and raises <see cref="Footstep"/> once per <see cref="StrideLength"/> with the surface under the
-/// feet: <c>"water"</c> when wading, else the floor collider's <see cref="IFootstepSurface"/>, else
-/// <see cref="SurfaceResolver"/>, else <see cref="DefaultSurface"/>.</para>
-/// <para>Nothing here allocates per frame.</para>
+/// <para><b>Look:</b> the mouse while it is captured (<see cref="MouseLook"/>) and the right stick (<c>look_*</c> actions, 0.15 radial deadzone, squared response). Yaw and
+/// pitch both turn the head, not the body: the body's transform is physics interpolated (ADR 0024). The mouse is captured at start (<see cref="CaptureMouse"/>);
+/// <c>pause</c> (Escape / Start) releases it and a click recaptures it (with a <see cref="PauseMenu"/>, the menu opens instead, <see cref="PlayerControl"/>).</para>
+/// <para><b>Move:</b> <c>move_*</c> in the head's yaw frame, accelerating to walk, sprint (<c>sprint</c> held or <c>sprint_toggle</c>) or crouch (<c>crouch</c> held or
+/// <c>crouch_toggle</c>) speed, scaled by <see cref="WaterQueries.WadeSpeedScale"/> and pushed by the water's flow; gravity, a jump with coyote time and a jump
+/// buffer. The engine moves the character after the step's systems. Deeper than <see cref="MaxWadeImmersion"/> is a soft wall.</para>
+/// <para><b>Head bob and footsteps:</b> the walked distance drives a vertical bob at the stride frequency and a sideways one at half of it, and sends a
+/// <see cref="Footstep"/> once per <see cref="StrideLength"/> with the surface under the feet: <c>"water"</c> when wading, else the floor's
+/// <see cref="FootstepSurface"/>, else the tag of the terrain's layer there, else <see cref="DefaultSurface"/>.</para>
 /// </remarks>
 [Component]
 public struct FirstPersonController()
@@ -35,7 +28,7 @@ public struct FirstPersonController()
     /// <summary>Eye height below the top of the capsule, in metres.</summary>
     public const float EyeBelowTop = 0.12f;
 
-    private const float CrouchTransitionSeconds = 0.15f;
+    internal const float CrouchTransitionSeconds = 0.15f;
 
     /// <summary>Seconds off the floor before touching down again counts as a landing footstep.</summary>
     public const float LandingAirTime = 0.2f;
@@ -101,501 +94,375 @@ public struct FirstPersonController()
 
     /// <summary>How much of the water's flow pushes the player.</summary>
     public float FlowPush = 0.3f;
+
+    /// <summary>The camera's vertical FOV in degrees for a horizontal FOV at an aspect ratio (width / height).</summary>
+    public static float VerticalFov(float horizontalDegrees, float aspect) =>
+        float.RadiansToDegrees(2f * MathF.Atan(MathF.Tan(float.DegreesToRadians(horizontalDegrees) * 0.5f) / MathF.Max(aspect, 1e-3f)));
+
+    /// <summary>The look stick's response: a 0.15 radial deadzone, then a squared curve (0..1 magnitude).</summary>
+    public static Vector2 LookCurve(Vector2 stick)
+    {
+        var length = stick.Length();
+        if (length <= LookDeadzone)
+            return Vector2.Zero;
+        var scaled = MathF.Min((length - LookDeadzone) / (1f - LookDeadzone), 1f);
+        return stick / length * (scaled * scaled);
+    }
+
+    /// <summary>Applies persisted player settings (FOV, sensitivity, invert Y, pad look speed, head bob).</summary>
+    public void ApplySettings(ForestSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        HorizontalFov = Math.Clamp(settings.HorizontalFov, 60f, 110f);
+        MouseSensitivity = settings.MouseSensitivity;
+        InvertY = settings.InvertY;
+        GamepadLookSpeed = settings.GamepadLookSpeed;
+        HeadBob = settings.HeadBob;
+    }
 }
 
-/// <summary>What was the signal Footstep: send it with an <see cref="EventWriter{T}"/>, read it with an <see cref="EventReader{T}"/>.</summary>
-public readonly record struct FirstPersonControllerFootstep(Entity Source, string Value);
+/// <summary>One step of a <see cref="FirstPersonController"/>: an event, once per stride on the floor and on landing.</summary>
+/// <param name="Walker">Who.</param>
+/// <param name="Surface">What is under the feet (<see cref="ForestSoundBank"/>).</param>
+public readonly record struct Footstep(Entity Walker, StringName Surface);
 
-/// <summary>On each <see cref="FirstPersonController"/> that <see cref="FirstPersonControllerSystems"/> has seen.</summary>
-public struct FirstPersonControllerReady : ITag;
+/// <summary>What a <see cref="FirstPersonController"/> is doing. <see cref="FirstPersonControllerSystems"/> adds it.</summary>
+public struct Walker : IEntityReferences
+{
+    /// <summary>The head and the camera attached to it.</summary>
+    public Entity Head, Camera;
 
-/// <summary>What FirstPersonController did.</summary>
+    /// <summary>The view in radians: yaw 0 looks along −Z and positive turns left, positive pitch looks up, within ±89°.</summary>
+    public float Yaw, Pitch;
+
+    /// <summary>Whether it crouches, and sprints.</summary>
+    public bool Crouching, Sprinting;
+
+    /// <summary>Immersion of the feet in water at the last step (≤ 0 when dry), and the wading speed multiplier it gives (1 when dry).</summary>
+    public float Immersion, WadeScale;
+
+    /// <summary>Metres walked on the floor (drives the head bob and footsteps).</summary>
+    public float Distance;
+
+    /// <summary>The steps so far, and what the last one was on.</summary>
+    public int Footsteps;
+
+    public StringName LastSurface;
+
+    internal bool CrouchToggled, SprintToggled, WasOnFloor;
+    internal float HeadHeight, Coyote, JumpBuffer, AirTime, BobAmplitude;
+    internal Vector3 Horizontal, LastPlace;
+    internal bool Started;
+
+    /// <summary>The view in degrees.</summary>
+    public readonly float YawDegrees => float.RadiansToDegrees(Yaw);
+
+    /// <summary>The view in degrees.</summary>
+    public readonly float PitchDegrees => float.RadiansToDegrees(Pitch);
+
+    /// <summary>Turns the view by <paramref name="yawDegrees"/> (positive: left) and <paramref name="pitchDegrees"/> (positive: up).</summary>
+    public void AddLook(float yawDegrees, float pitchDegrees)
+    {
+        Yaw = MathF.IEEERemainder(Yaw + float.DegreesToRadians(yawDegrees), MathF.Tau);
+        Pitch = Math.Clamp(Pitch + float.DegreesToRadians(pitchDegrees), float.DegreesToRadians(-89f), float.DegreesToRadians(89f));
+    }
+
+    /// <summary>The head's rotation.</summary>
+    public readonly Quaternion Look => Quaternion.CreateFromYawPitchRoll(Yaw, Pitch, 0f);
+
+    public void VisitEntities(EntityVisitor visitor)
+    {
+        visitor.Visit(ref Head);
+        visitor.Visit(ref Camera);
+    }
+}
+
+/// <summary>Walks and looks around with <see cref="FirstPersonController"/>s.</summary>
 public static partial class FirstPersonControllerSystems
 {
-    /// <summary>Runs once for each, in the first step after it is there.</summary>
-    [System(Schedule.FixedUpdate)]
-    [With(typeof(FirstPersonController))]
-    [Without(typeof(FirstPersonControllerReady))]
-    [Before(typeof(FirstPersonControllerSystems), nameof(OnPhysicsProcess))]
-    private static void OnReady(Entity entity, Commands commands)
-    {
-        commands.Add(entity, default(FirstPersonControllerReady));
+    private static readonly StringName s_water = "water";
+    private static readonly List<Entity> s_overlaps = new(8);
+    private static readonly CapsuleShape3D s_standProbe = new();
 
-        // 1.x, to be ported here (docs/upgrade/2.0/patterns.md#MF2002):
-        // protected override void OnReady()
-        // {
-        //     base.OnReady();
-        //     EnsureChildren();
-        //     // The head's authored rotation is the starting view.
-        //     var euler = _head!.RotationDegrees;
-        //     _yaw = float.DegreesToRadians(euler.Y);
-        //     _pitch = Math.Clamp(float.DegreesToRadians(euler.X), float.DegreesToRadians(-89f), float.DegreesToRadians(89f));
-        //     _headHeight = StandingHeight - EyeBelowTop;
-        //     ApplyShape(StandingHeight);
-        //     ApplyLook();
-        //     PlaceHead();
-        //     UpdateFov();
-        //     if (GameHost.Project is not null)
-        //     {
-        //         ApplySettings(ForestSettings.LoadOrDefault(ForestSettings.DefaultPath));
-        //         _captureOnReady = !GameHost.UserArgs.Contains("--no-capture");
-        //     }
-        //
-        //     if (CaptureMouse && _captureOnReady && Tree is { } tree)
-        //         tree.Input.MouseMode = MouseMode.Captured;
-        // }
-    }
-
+    /// <summary>Finds a new controller's head and camera; the head's authored rotation is the starting view.</summary>
     [System]
-    private static void OnInput(EventReader<ActionInput> input)
+    private static void Prepare(World world, ResMut<InputState> input, Res<PlayerControl> control)
     {
-        // 1.x, to be ported here (docs/upgrade/2.0/patterns.md):
-        // protected override void OnInput(InputEvent inputEvent)
-        // {
-        //     if (Tree is not { } tree)
-        //         return;
-        //     switch (inputEvent)
-        //     {
-        //         case InputEventMouseMotion motion when tree.Input.MouseMode == MouseMode.Captured:
-        //             AddLook(-motion.Relative.X * MouseSensitivity, -motion.Relative.Y * MouseSensitivity * (InvertY ? -1f : 1f));
-        //             break;
-        //         case InputEventMouseButton { Pressed: true } when CaptureMouse && tree.Input.MouseMode != MouseMode.Captured:
-        //             tree.Input.MouseMode = MouseMode.Captured;
-        //             break;
-        //     }
-        // }
+        Entity player = default;
+        foreach (var chunk in world.Query<FirstPersonController>())
+            if (!chunk.Has<Walker>())
+                player = chunk.Entities[0];
+        if (player.IsNull)
+            return;
+        ref var controller = ref world.Get<FirstPersonController>(player);
+        var walker = new Walker { WadeScale = 1f, AirTime = 1f, HeadHeight = controller.StandingHeight - FirstPersonController.EyeBelowTop };
+        foreach (var chunk in world.Query<CameraView, Parent>()) // the camera is attached to the head, and the head to the player
+        {
+            var parents = chunk.ReadColumn<Parent>();
+            for (var i = 0; i < chunk.Count; i++)
+            {
+                if (!world.TryGet<Parent>(parents[i].Value, out var body) || body.Value != player)
+                    continue;
+                walker.Head = parents[i].Value;
+                walker.Camera = chunk.Entities[i];
+            }
+        }
+
+        if (walker.Head.IsNull)
+            throw new InvalidOperationException("The player has no head with a camera attached to it.");
+        var forward = Vector3.Transform(-Vector3.UnitZ, world.Get<LocalTransform>(walker.Head).Rotation);
+        walker.Yaw = MathF.Atan2(-forward.X, -forward.Z);
+        walker.Pitch = MathF.Asin(Math.Clamp(forward.Y, -1f, 1f));
+        if (GameHost.Project is not null)
+            controller.ApplySettings(ForestSettings.LoadOrDefault(ForestSettings.DefaultPath));
+        if (controller.CaptureMouse && control.Value.MayCapture)
+            input.Value.MouseMode = MouseMode.Captured;
+        world.Get<Collider3D>(player).Shape = ResourceHandle.Of<Shape3D>(Capsule(controller.Radius, controller.StandingHeight));
+        world.Add(player, walker);
     }
 
+    /// <summary>Turns the head, bobs it, and fits the field of view to the window.</summary>
     [System]
-    private static void OnProcess(ref FirstPersonController self, Res<ScheduleTime> time)
+    [After(typeof(FirstPersonControllerSystems), nameof(Prepare))]
+    private static void Look(in FirstPersonController controller, ref Walker walker, in Character3D character, in BodyVelocity3D body, LookupMut<LocalTransform> places, LookupMut<CameraView> cameras,
+        ResMut<InputState> input, Res<MouseLook> mouse, Res<PlayerControl> control, Res<ScheduleTime> time, Res<ForestGame> game)
     {
-        // 1.x, to be ported here (docs/upgrade/2.0/patterns.md#MF2003):
-        // protected override void OnProcess(in GameTime gameTime)
-        // {
-        //     if (Tree is not { } tree)
-        //         return;
-        //     var input = tree.Input;
-        //     var delta = gameTime.DeltaTime;
-        //     if (ReleaseMouseOnPause && input.IsActionJustPressed("pause") && input.MouseMode == MouseMode.Captured)
-        //         input.MouseMode = MouseMode.Visible;
-        //
-        //     var stick = LookCurve(input.GetVector("look_left", "look_right", "look_up", "look_down"));
-        //     if (stick != Vector2.Zero)
-        //         AddLook(-stick.X * GamepadLookSpeed * delta, -stick.Y * GamepadLookSpeed * delta * (InvertY ? -1f : 1f));
-        //
-        //     // Crouch: the head eases to the new eye height.
-        //     var targetHead = (_crouching ? CrouchHeight : StandingHeight) - EyeBelowTop;
-        //     var rate = MathF.Abs(StandingHeight - CrouchHeight) / CrouchTransitionSeconds;
-        //     _headHeight = MoveToward(_headHeight, targetHead, rate * delta);
-        //
-        //     // Head bob: amplitude follows the horizontal speed and eases out when stopping.
-        //     var velocity = GetRealVelocity();
-        //     var speed = MathF.Sqrt(velocity.X * velocity.X + velocity.Z * velocity.Z);
-        //     var targetAmplitude = HeadBob && IsOnFloor() ? HeadBobAmount * MathF.Min(speed / MathF.Max(WalkSpeed, 0.1f), 1.5f) : 0f;
-        //     _bobAmplitude += (targetAmplitude - _bobAmplitude) * (1f - MathF.Exp(-10f * delta));
-        //     if (!HeadBob)
-        //         _bobAmplitude = 0f;
-        //     PlaceHead();
-        //     UpdateFov();
-        // }
+        var delta = time.Value.Delta;
+        if (control.Value.Enabled)
+        {
+            var flip = controller.InvertY ? -1f : 1f;
+            if (input.Value.MouseMode == MouseMode.Captured)
+            {
+                walker.AddLook(-mouse.Value.Moved.X * controller.MouseSensitivity, -mouse.Value.Moved.Y * controller.MouseSensitivity * flip);
+                if (control.Value.ReleaseMouseOnPause && input.Value.IsActionJustPressed("pause"))
+                    input.Value.MouseMode = MouseMode.Visible;
+            }
+            else if (controller.CaptureMouse && control.Value.MayCapture && mouse.Value.Clicked)
+            {
+                input.Value.MouseMode = MouseMode.Captured;
+            }
+
+            var stick = FirstPersonController.LookCurve(input.Value.GetVector("look_left", "look_right", "look_up", "look_down"));
+            if (stick != Vector2.Zero)
+                walker.AddLook(-stick.X * controller.GamepadLookSpeed * delta, -stick.Y * controller.GamepadLookSpeed * delta * flip);
+        }
+
+        // Crouch: the head eases to the new eye height.
+        var targetHead = (walker.Crouching ? controller.CrouchHeight : controller.StandingHeight) - FirstPersonController.EyeBelowTop;
+        var rate = MathF.Abs(controller.StandingHeight - controller.CrouchHeight) / FirstPersonController.CrouchTransitionSeconds;
+        walker.HeadHeight = MoveToward(walker.HeadHeight, targetHead, rate * delta);
+
+        // Head bob: amplitude follows the horizontal speed and eases out when stopping.
+        var speed = new Vector2(body.Linear.X, body.Linear.Z).Length();
+        var targetAmplitude = character.OnFloor ? controller.HeadBobAmount * MathF.Min(speed / MathF.Max(controller.WalkSpeed, 0.1f), 1.5f) : 0f;
+        walker.BobAmplitude = controller.HeadBob ? walker.BobAmplitude + (targetAmplitude - walker.BobAmplitude) * (1f - MathF.Exp(-10f * delta)) : 0f;
+        if (places.Has(walker.Head))
+        {
+            ref var head = ref places[walker.Head];
+            head.Rotation = walker.Look;
+            head.Translation = new Vector3(0f, walker.HeadHeight, 0f);
+        }
+
+        if (!cameras.Has(walker.Camera))
+            return;
+        // Lowest at each footstep (whole strides), sideways at half the stride frequency.
+        var phase = walker.Distance / controller.StrideLength * MathF.PI;
+        places[walker.Camera].Translation = new Vector3(walker.BobAmplitude * 0.5f * MathF.Sin(phase), -walker.BobAmplitude * (0.5f + 0.5f * MathF.Cos(2f * phase)), 0f);
+        var fov = FirstPersonController.VerticalFov(controller.HorizontalFov, game.Value.Tree.Root.Size is { X: > 0f, Y: > 0f } size ? size.X / size.Y : 16f / 9f);
+        ref var camera = ref cameras[walker.Camera];
+        if (camera.Fov != fov)
+            camera.Fov = fov;
     }
 
+    /// <summary>One step of the walk: what the engine's move of the last step came to, then where to now.</summary>
     [System(Schedule.FixedUpdate)]
-    private static void OnPhysicsProcess(ref FirstPersonController self, Res<ScheduleTime> time)
+    private static void Walk(Entity entity, in FirstPersonController controller, ref Walker walker, ref BodyVelocity3D body, ref Collider3D collider, in Character3D character, in LocalTransform place,
+        in Body3D solid, Lookup<FootstepSurface> surfaces, Res<InputState> input, Res<WaterQueries> waters, ResMut<PhysicsDirectSpaceState3D> space, Res<Valley> valley, Res<PlayerControl> control,
+        Res<ScheduleTime> time, EventWriter<Footstep> footsteps)
     {
-        // 1.x, to be ported here (docs/upgrade/2.0/patterns.md#MF2003):
-        // protected override void OnPhysicsProcess(float delta)
-        // {
-        //     if (Tree is not { } tree)
-        //         return;
-        //     var input = tree.Input;
-        //     var move = input.GetVector("move_left", "move_right", "move_forward", "move_back");
-        //
-        //     // Crouch (held or toggled); standing up needs headroom.
-        //     if (input.IsActionJustPressed("crouch_toggle"))
-        //         _crouchToggled = !_crouchToggled;
-        //     var wantCrouch = input.IsActionPressed("crouch") ^ _crouchToggled;
-        //     if (wantCrouch && !_crouching)
-        //         SetCrouching(true);
-        //     else if (!wantCrouch && _crouching && CanStand())
-        //         SetCrouching(false);
-        //
-        //     // Sprint (held, or toggled until the stick is released).
-        //     if (input.IsActionJustPressed("sprint_toggle"))
-        //         _sprintToggled = !_sprintToggled;
-        //     if (move.LengthSquared() < 0.01f)
-        //         _sprintToggled = false;
-        //     IsSprinting = (input.IsActionPressed("sprint") || _sprintToggled) && !_crouching && move.LengthSquared() > 0.01f;
-        //     var speed = _crouching ? CrouchSpeed : IsSprinting ? SprintSpeed : WalkSpeed;
-        //
-        //     // Wish direction in the head's yaw frame (yaw 0 looks along −Z).
-        //     var sin = MathF.Sin(_yaw);
-        //     var cos = MathF.Cos(_yaw);
-        //     var forward = new Vector3(-sin, 0, -cos);
-        //     var right = new Vector3(cos, 0, -sin);
-        //     var wish = right * move.X - forward * move.Y;
-        //
-        //     // Water: wading slows, flow pushes, too deep is a soft wall.
-        //     var feet = GlobalPosition;
-        //     var water = GetWorld3D()?.Water;
-        //     var target = wish * speed;
-        //     Immersion = water?.ImmersionAt(feet) ?? 0f;
-        //     WadeScale = WaterQueries.WadeSpeedScale(Immersion);
-        //     if (water is not null)
-        //     {
-        //         target *= WadeScale;
-        //         if (target.LengthSquared() > 1e-6f)
-        //         {
-        //             var probe = feet + Vector3.Normalize(target) * (Radius + 0.15f);
-        //             var ahead = MathF.Max(water.ImmersionAt(probe), water.WaterDepthAt(probe));
-        //             if (ahead > MaxWadeImmersion && ahead > Immersion)
-        //                 target = Vector3.Zero;
-        //         }
-        //
-        //         target += water.FlowAt(feet) * FlowPush;
-        //     }
-        //
-        //     // Accelerate the intended horizontal velocity towards the target. It is kept here rather than read back from
-        //     // Velocity: MoveAndSlide removes the part going into a slope, which would bleed speed on every uphill step.
-        //     var onFloor = IsOnFloor();
-        //     _horizontal = MoveToward(_horizontal, target, Acceleration * (onFloor ? 1f : AirControl) * delta);
-        //
-        //     // Gravity, coyote time and the jump buffer.
-        //     _coyote = onFloor ? CoyoteTime : _coyote - delta;
-        //     _jumpBuffer = input.IsActionJustPressed("jump") ? CoyoteTime : _jumpBuffer - delta;
-        //     var motion = _horizontal;
-        //     var vertical = Velocity.Y;
-        //     var jumped = false;
-        //     if (_jumpBuffer > 0 && _coyote > 0 && !_crouching)
-        //     {
-        //         jumped = true;
-        //         vertical = JumpVelocity;
-        //         _jumpBuffer = 0;
-        //         _coyote = 0;
-        //     }
-        //     else if (onFloor)
-        //     {
-        //         // Walk along the floor plane at the intended speed (Godot's floor_constant_speed).
-        //         vertical = 0f;
-        //         var normal = GetFloorNormal();
-        //         var intended = _horizontal.Length();
-        //         if (normal.Y > 0.1f && intended > 1e-4f)
-        //         {
-        //             var tangent = _horizontal - normal * Vector3.Dot(_horizontal, normal);
-        //             var length = tangent.Length();
-        //             if (length > 1e-6f)
-        //                 motion = tangent * (intended / length);
-        //             vertical = motion.Y;
-        //         }
-        //     }
-        //     else
-        //     {
-        //         vertical -= Gravity * delta;
-        //     }
-        //
-        //     Velocity = new Vector3(motion.X, vertical, motion.Z);
-        //     MoveAndSlide();
-        //     var moved = GetPositionDelta();
-        //
-        //     // Uneven ground: walking up one triangle's plane leaves the body just above the next, flatter one, and
-        //     // MoveAndSlide does not snap a body moving up. Stay on the floor when it is within the snap length below.
-        //     if (onFloor && !jumped && !IsOnFloor() && FloorSnapLength > 0f)
-        //         SnapToFloor(delta);
-        //
-        //     // Walls stop the intent going into them.
-        //     if (IsOnWall())
-        //     {
-        //         var wall = GetWallNormal();
-        //         var flat = new Vector3(wall.X, 0, wall.Z);
-        //         var flatLength = flat.Length();
-        //         if (flatLength > 1e-4f)
-        //         {
-        //             flat /= flatLength;
-        //             var into = Vector3.Dot(_horizontal, flat);
-        //             if (into < 0)
-        //                 _horizontal -= flat * into;
-        //         }
-        //     }
-        //
-        //     // Footsteps: one per stride walked on the floor, and one on landing.
-        //     var nowOnFloor = IsOnFloor();
-        //     if (nowOnFloor)
-        //     {
-        //         var step = MathF.Sqrt(moved.X * moved.X + moved.Z * moved.Z);
-        //         var before = (int)(_distance / StrideLength);
-        //         _distance += step;
-        //         // A landing is a step only after a real fall or jump: bumpy ground loses the floor for a frame or two.
-        //         if ((int)(_distance / StrideLength) != before || (!_wasOnFloor && _airTime > LandingAirTime))
-        //             RaiseFootstep();
-        //         _airTime = 0f;
-        //     }
-        //     else
-        //     {
-        //         _airTime += delta;
-        //     }
-        //
-        //     _wasOnFloor = nowOnFloor;
-        // }
+        if (!valley.Value.IsThere && !valley.Value.Source.IsNull)
+        {
+            body.Linear = default; // no ground yet
+            return;
+        }
+
+        var delta = time.Value.Delta;
+        var feet = place.Translation;
+        var water = waters.Value;
+        if (walker.Started)
+            Settle(entity, controller, ref walker, character, feet, surfaces, water, space.Value, valley.Value, delta, footsteps);
+        walker.Started = true;
+        walker.LastPlace = feet;
+        if (!control.Value.Enabled)
+        {
+            body.Linear = default; // it stands still where it is
+            walker.Horizontal = default;
+            return;
+        }
+
+        var keys = input.Value;
+        var move = keys.GetVector("move_left", "move_right", "move_forward", "move_back");
+
+        // Crouch (held or toggled); standing up needs headroom.
+        if (keys.IsActionJustPressed("crouch_toggle"))
+            walker.CrouchToggled = !walker.CrouchToggled;
+        var wantCrouch = keys.IsActionPressed("crouch") ^ walker.CrouchToggled;
+        if (wantCrouch != walker.Crouching && (wantCrouch || CanStand(controller, feet, entity, space.Value, solid.Mask)))
+        {
+            walker.Crouching = wantCrouch;
+            var height = wantCrouch ? controller.CrouchHeight : controller.StandingHeight;
+            collider.Shape = ResourceHandle.Of<Shape3D>(Capsule(controller.Radius, height));
+            collider.Offset = new Vector3(0f, MathF.Max(height, controller.Radius * 2f) * 0.5f, 0f);
+        }
+
+        // Sprint (held, or toggled until the stick is released).
+        if (keys.IsActionJustPressed("sprint_toggle"))
+            walker.SprintToggled = !walker.SprintToggled;
+        if (move.LengthSquared() < 0.01f)
+            walker.SprintToggled = false;
+        walker.Sprinting = (keys.IsActionPressed("sprint") || walker.SprintToggled) && !walker.Crouching && move.LengthSquared() > 0.01f;
+        var speed = walker.Crouching ? controller.CrouchSpeed : walker.Sprinting ? controller.SprintSpeed : controller.WalkSpeed;
+
+        // Wish direction in the head's yaw frame (yaw 0 looks along −Z).
+        var (sin, cos) = MathF.SinCos(walker.Yaw);
+        var wish = new Vector3(cos, 0f, -sin) * move.X - new Vector3(-sin, 0f, -cos) * move.Y;
+
+        // Water: wading slows, flow pushes, too deep is a soft wall.
+        walker.Immersion = water.ImmersionAt(feet);
+        walker.WadeScale = WaterQueries.WadeSpeedScale(walker.Immersion);
+        var target = wish * speed * walker.WadeScale;
+        if (target.LengthSquared() > 1e-6f)
+        {
+            var probe = feet + Vector3.Normalize(target) * (controller.Radius + 0.15f);
+            var ahead = MathF.Max(water.ImmersionAt(probe), water.WaterDepthAt(probe));
+            if (ahead > controller.MaxWadeImmersion && ahead > walker.Immersion)
+                target = Vector3.Zero;
+        }
+
+        target += water.FlowAt(feet) * controller.FlowPush;
+
+        // Accelerate the intended horizontal velocity towards the target. It is kept here rather than read back from
+        // the body: the move removes the part going into a slope, which would bleed speed on every uphill step.
+        var onFloor = character.OnFloor;
+        walker.Horizontal = MoveToward(walker.Horizontal, target, controller.Acceleration * (onFloor ? 1f : controller.AirControl) * delta);
+
+        // Gravity, coyote time and the jump buffer.
+        walker.Coyote = onFloor ? controller.CoyoteTime : walker.Coyote - delta;
+        walker.JumpBuffer = keys.IsActionJustPressed("jump") ? controller.CoyoteTime : walker.JumpBuffer - delta;
+        var motion = walker.Horizontal;
+        var vertical = body.Linear.Y;
+        if (walker.JumpBuffer > 0f && walker.Coyote > 0f && !walker.Crouching)
+        {
+            vertical = controller.JumpVelocity;
+            walker.JumpBuffer = 0f;
+            walker.Coyote = 0f;
+        }
+        else if (onFloor)
+        {
+            // Walk along the floor plane at the intended speed (Godot's floor_constant_speed).
+            vertical = 0f;
+            var normal = character.FloorNormal;
+            var intended = walker.Horizontal.Length();
+            if (normal.Y > 0.1f && intended > 1e-4f)
+            {
+                var tangent = walker.Horizontal - normal * Vector3.Dot(walker.Horizontal, normal);
+                var length = tangent.Length();
+                if (length > 1e-6f)
+                    motion = tangent * (intended / length);
+                vertical = motion.Y;
+            }
+        }
+        else
+        {
+            vertical -= controller.Gravity * delta;
+        }
+
+        body.Linear = new Vector3(motion.X, vertical, motion.Z);
+    }
+
+    /// <summary>After the engine moved the character: walls stop the intent going into them, and the way walked makes footsteps.</summary>
+    private static void Settle(Entity entity, in FirstPersonController controller, ref Walker walker, in Character3D character, Vector3 feet, Lookup<FootstepSurface> surfaces, WaterQueries water,
+        PhysicsDirectSpaceState3D space, Valley valley, float delta, EventWriter<Footstep> footsteps)
+    {
+        if (character.OnWall)
+        {
+            var flat = new Vector3(character.WallNormal.X, 0f, character.WallNormal.Z);
+            var length = flat.Length();
+            if (length > 1e-4f)
+            {
+                flat /= length;
+                var into = Vector3.Dot(walker.Horizontal, flat);
+                if (into < 0f)
+                    walker.Horizontal -= flat * into;
+            }
+        }
+
+        var onFloor = character.OnFloor;
+        if (onFloor)
+        {
+            var before = (int)(walker.Distance / controller.StrideLength);
+            walker.Distance += new Vector2(feet.X - walker.LastPlace.X, feet.Z - walker.LastPlace.Z).Length();
+            // A landing is a step only after a real fall or jump: bumpy ground loses the floor for a frame or two.
+            if ((int)(walker.Distance / controller.StrideLength) != before || (!walker.WasOnFloor && walker.AirTime > FirstPersonController.LandingAirTime))
+            {
+                walker.LastSurface = SurfaceUnder(entity, controller, feet, surfaces, water, space, valley);
+                walker.Footsteps++;
+                footsteps.Send(new Footstep(entity, walker.LastSurface));
+            }
+
+            walker.AirTime = 0f;
+        }
+        else
+        {
+            walker.AirTime += delta;
+        }
+
+        walker.WasOnFloor = onFloor;
+    }
+
+    /// <summary>The surface name under the feet (see <see cref="FirstPersonController"/> for the order).</summary>
+    private static StringName SurfaceUnder(Entity entity, in FirstPersonController controller, Vector3 feet, Lookup<FootstepSurface> surfaces, WaterQueries water,
+        PhysicsDirectSpaceState3D space, Valley valley)
+    {
+        if (water.WaterDepthAt(feet) >= controller.WadeFootstepDepth)
+            return s_water;
+        if (space.RayCast(feet + new Vector3(0f, 0.2f, 0f), feet - new Vector3(0f, 0.4f, 0f), out var hit, exclude: entity) && surfaces.TryGet(hit.Entity, out var surface))
+            return surface.Name;
+        return valley.LayerAt(feet) is { } layer && FootstepSurface.OfLayer(layer) is { } name ? name : controller.DefaultSurface;
+    }
+
+    // A standing capsule a little above the floor and a little thinner than the body: anything there blocks.
+    private static bool CanStand(in FirstPersonController controller, Vector3 feet, Entity self, PhysicsDirectSpaceState3D space, uint mask)
+    {
+        s_standProbe.Radius = controller.Radius * 0.95f;
+        s_standProbe.Height = MathF.Max(controller.StandingHeight - 0.1f, s_standProbe.Radius * 2f);
+        var at = Transform3D.FromTrs(feet + new Vector3(0f, 0.05f + s_standProbe.Height * 0.5f, 0f), Quaternion.Identity, Vector3.One);
+        s_overlaps.Clear();
+        space.IntersectShape(s_standProbe, at, s_overlaps, mask);
+        foreach (var other in s_overlaps)
+            if (other != self)
+                return false;
+        return true;
+    }
+
+    private static readonly Dictionary<(float, float), CapsuleShape3D> s_capsules = [];
+
+    /// <summary>One capsule for each size: crouching and standing up again makes nothing new.</summary>
+    private static CapsuleShape3D Capsule(float radius, float height)
+    {
+        height = MathF.Max(height, radius * 2f);
+        if (!s_capsules.TryGetValue((radius, height), out var capsule))
+            s_capsules[(radius, height)] = capsule = new CapsuleShape3D { Radius = radius, Height = height };
+        return capsule;
+    }
+
+    private static float MoveToward(float from, float to, float maxDelta) =>
+        MathF.Abs(to - from) <= maxDelta ? to : from + MathF.Sign(to - from) * maxDelta;
+
+    private static Vector3 MoveToward(Vector3 from, Vector3 to, float maxDelta)
+    {
+        var d = to - from;
+        var length = d.Length();
+        return length <= maxDelta || length < 1e-6f ? to : from + d / length * maxDelta;
     }
 }
-
-// 1.x: what else FirstPersonController had. Port it, then delete this comment.
-//
-// private readonly List<CollisionObject3D> _overlaps = new(8);
-//
-// private CapsuleShape3D? _standProbe;
-//
-// private Node3D? _head;
-//
-// private Camera3D? _camera;
-//
-// private CollisionShape3D? _shape;
-//
-// private CapsuleShape3D? _capsule;
-//
-// private float _yaw;
-//
-// private float _pitch;
-//
-// private float _headHeight;
-//
-// private float _coyote;
-//
-// private float _jumpBuffer;
-//
-// private bool _crouching;
-//
-// private bool _crouchToggled;
-//
-// private bool _sprintToggled;
-//
-// private bool _wasOnFloor;
-//
-// private float _airTime = 1f;
-//
-// private float _distance;
-//
-// private Vector3 _horizontal;
-//
-// private float _bobAmplitude;
-//
-// private float _appliedAspect;
-//
-// private float _appliedFov;
-//
-// private bool _captureOnReady = true;
-//
-// /// <summary>
-// /// <c>pause</c> (Escape / Start) releases the captured mouse (default). Off when a pause menu owns the action
-// /// (<see cref="PauseMenu"/> opens on it and releases the mouse itself).
-// /// </summary>
-// public bool ReleaseMouseOnPause { get; set; } = true;
-//
-// /// <summary>
-// /// Names the surface at a feet position when the floor collider is not an <see cref="IFootstepSurface"/> (the
-// /// content wave sets it to <c>Terrain3D.SurfaceAt</c>'s layer name); null result: <see cref="DefaultSurface"/>.
-// /// </summary>
-// public Func<Vector3, string?>? SurfaceResolver { get; set; }
-//
-// /// <summary>Look yaw in degrees (0 looks along −Z, positive turns left).</summary>
-// public float YawDegrees => float.RadiansToDegrees(_yaw);
-//
-// /// <summary>Look pitch in degrees (positive looks up), within ±89°.</summary>
-// public float PitchDegrees => float.RadiansToDegrees(_pitch);
-//
-// public bool IsCrouching => _crouching;
-//
-// public bool IsSprinting { get; private set; }
-//
-// /// <summary>Immersion of the feet in water at the last physics step (≤ 0 when dry).</summary>
-// public float Immersion { get; private set; }
-//
-// /// <summary>The wading speed multiplier at the last physics step (1 when dry).</summary>
-// public float WadeScale { get; private set; } = 1f;
-//
-// /// <summary>Metres walked on the floor (drives the head bob and footsteps).</summary>
-// public float DistanceWalked => _distance;
-//
-// public int FootstepCount { get; private set; }
-//
-// public string? LastFootstepSurface { get; private set; }
-//
-// /// <summary>The camera's head-bob offset from the head (metres).</summary>
-// public Vector3 HeadBobOffset => _camera?.Position ?? Vector3.Zero;
-//
-// public Node3D? Head => _head;
-//
-// public Camera3D? Camera => _camera;
-//
-// /// <summary>The camera's vertical FOV in degrees for a horizontal FOV at an aspect ratio (width / height).</summary>
-// public static float VerticalFov(float horizontalDegrees, float aspect) =>
-//     float.RadiansToDegrees(2f * MathF.Atan(MathF.Tan(float.DegreesToRadians(horizontalDegrees) * 0.5f) / MathF.Max(aspect, 1e-3f)));
-//
-// /// <summary>The look stick's response: a 0.15 radial deadzone, then a squared curve (0..1 magnitude).</summary>
-// public static Vector2 LookCurve(Vector2 stick)
-// {
-//     var length = stick.Length();
-//     if (length <= LookDeadzone)
-//         return Vector2.Zero;
-//     var scaled = MathF.Min((length - LookDeadzone) / (1f - LookDeadzone), 1f);
-//     return stick / length * (scaled * scaled);
-// }
-//
-// /// <summary>Turns the view by <paramref name="yawDegrees"/> (positive: left) and <paramref name="pitchDegrees"/> (positive: up).</summary>
-// public void AddLook(float yawDegrees, float pitchDegrees)
-// {
-//     _yaw += float.DegreesToRadians(yawDegrees);
-//     _yaw = MathF.IEEERemainder(_yaw, MathF.Tau);
-//     _pitch = Math.Clamp(_pitch + float.DegreesToRadians(pitchDegrees), float.DegreesToRadians(-89f), float.DegreesToRadians(89f));
-//     ApplyLook();
-// }
-//
-// /// <summary>Applies persisted player settings (FOV, sensitivity, invert Y, pad look speed, head bob).</summary>
-// public void ApplySettings(ForestSettings settings)
-// {
-//     ArgumentNullException.ThrowIfNull(settings);
-//     HorizontalFov = Math.Clamp(settings.HorizontalFov, 60f, 110f);
-//     MouseSensitivity = settings.MouseSensitivity;
-//     InvertY = settings.InvertY;
-//     GamepadLookSpeed = settings.GamepadLookSpeed;
-//     HeadBob = settings.HeadBob;
-// }
-//
-// private void SnapToFloor(float delta)
-// {
-//     if (GetWorld3D() is not { } world)
-//         return;
-//     var feet = GlobalPosition;
-//     var up = new Vector3(0f, 0.05f, 0f);
-//     if (!world.DirectSpaceState.RayCast(feet + up, feet - new Vector3(0f, FloorSnapLength, 0f), out var hit, CollisionMask, this) ||
-//         hit.Normal.Y < MathF.Cos(FloorMaxAngle))
-//         return;
-//     var keep = Velocity;
-//     Velocity = new Vector3(0f, -(feet.Y - hit.Position.Y + 0.02f) / delta, 0f);
-//     MoveAndSlide();
-//     Velocity = new Vector3(keep.X, 0f, keep.Z);
-// }
-//
-// /// <summary>The surface name under the feet (see the type remarks for the order).</summary>
-// public string ResolveSurface()
-// {
-//     var feet = GlobalPosition;
-//     if (GetWorld3D() is not { } world)
-//         return DefaultSurface;
-//     if (world.Water.WaterDepthAt(feet) >= WadeFootstepDepth)
-//         return "water";
-//     if (world.DirectSpaceState.RayCast(feet + new Vector3(0, 0.2f, 0), feet - new Vector3(0, 0.4f, 0), out var hit, exclude: this)
-//         && hit.Collider is IFootstepSurface surface)
-//         return surface.GetFootstepSurface(hit.Position);
-//     return SurfaceResolver?.Invoke(feet) ?? DefaultSurface;
-// }
-//
-// private void RaiseFootstep()
-// {
-//     var surface = ResolveSurface();
-//     FootstepCount++;
-//     LastFootstepSurface = surface;
-//     Footstep?.Invoke(surface);
-// }
-//
-// private bool CanStand()
-// {
-//     if (GetWorld3D() is not { } world)
-//         return true;
-//     // A standing capsule a little above the floor and a little thinner than the body: anything there blocks.
-//     _standProbe ??= new CapsuleShape3D();
-//     _standProbe.Radius = Radius * 0.95f;
-//     _standProbe.Height = MathF.Max(StandingHeight - 0.1f, _standProbe.Radius * 2f);
-//     var at = Transform3D.FromTrs(GlobalPosition + new Vector3(0, 0.05f + _standProbe.Height * 0.5f, 0), Quaternion.Identity, Vector3.One);
-//     _overlaps.Clear();
-//     return world.DirectSpaceState.IntersectShape(_standProbe, at, _overlaps, CollisionMask, this) == 0;
-// }
-//
-// private void SetCrouching(bool crouching)
-// {
-//     _crouching = crouching;
-//     ApplyShape(crouching ? CrouchHeight : StandingHeight);
-// }
-//
-// private void ApplyShape(float height)
-// {
-//     if (_capsule is null || _shape is null)
-//         return;
-//     _capsule.Radius = Radius;
-//     _capsule.Height = MathF.Max(height, Radius * 2f);
-//     _shape.Position = new Vector3(0, _capsule.Height * 0.5f, 0);
-// }
-//
-// private void ApplyLook()
-// {
-//     if (_head is not null)
-//         _head.Rotation = Quaternion.CreateFromYawPitchRoll(_yaw, _pitch, 0f);
-// }
-//
-// private void PlaceHead()
-// {
-//     if (_head is null)
-//         return;
-//     _head.Position = new Vector3(0, _headHeight, 0);
-//     if (_camera is null)
-//         return;
-//     var phase = _distance / StrideLength * MathF.PI;
-//     // Lowest at each footstep (whole strides), sideways at half the stride frequency.
-//     var y = -_bobAmplitude * (0.5f + 0.5f * MathF.Cos(2f * phase));
-//     var x = _bobAmplitude * 0.5f * MathF.Sin(phase);
-//     _camera.Position = new Vector3(x, y, 0);
-// }
-//
-// private void UpdateFov()
-// {
-//     if (_camera is null)
-//         return;
-//     var size = GetViewport()?.Size ?? Vector2.Zero;
-//     var aspect = size.X > 0 && size.Y > 0 ? size.X / size.Y : 16f / 9f;
-//     if (aspect == _appliedAspect && HorizontalFov == _appliedFov)
-//         return;
-//     _appliedAspect = aspect;
-//     _appliedFov = HorizontalFov;
-//     _camera.Fov = VerticalFov(HorizontalFov, aspect);
-// }
-//
-// private void EnsureChildren()
-// {
-//     _shape = GetNodeOrNull<CollisionShape3D>("Shape");
-//     if (_shape is null)
-//     {
-//         _shape = new CollisionShape3D { Name = "Shape" };
-//         AddChild(_shape);
-//     }
-//
-//     if (_shape.Shape is not CapsuleShape3D capsule)
-//     {
-//         capsule = new CapsuleShape3D();
-//         _shape.Shape = capsule;
-//     }
-//
-//     _capsule = capsule;
-//     _head = GetNodeOrNull<Node3D>("Head");
-//     if (_head is null)
-//     {
-//         _head = new Node3D { Name = "Head" };
-//         AddChild(_head);
-//     }
-//
-//     _camera = _head.GetNodeOrNull<Camera3D>("Camera");
-//     if (_camera is null)
-//     {
-//         _camera = new Camera3D { Name = "Camera", Current = true, Near = 0.05f };
-//         _head.AddChild(_camera);
-//     }
-// }
-//
-// private static float MoveToward(float from, float to, float maxDelta) =>
-//     MathF.Abs(to - from) <= maxDelta ? to : from + MathF.Sign(to - from) * maxDelta;
-//
-// private static Vector3 MoveToward(Vector3 from, Vector3 to, float maxDelta)
-// {
-//     var d = to - from;
-//     var length = d.Length();
-//     return length <= maxDelta || length < 1e-6f ? to : from + d / length * maxDelta;
-// }

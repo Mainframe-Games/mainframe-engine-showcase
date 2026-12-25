@@ -5,16 +5,16 @@ using MainframeEngine.Ecs;
 namespace Forest;
 
 /// <summary>
-/// The cabin's room as a lighting zone (the game only). The valley's probe volume bakes at 2 m and keeps 85 % of the sky
+/// The cabin's room as a lighting zone. The valley's probe volume bakes at 2 m and keeps 85 % of the sky
 /// light under any roof (ADR 0170's <c>SkyOcclusion</c> 0.15), so a sealed room would still read as daylit; while the
-/// active camera is inside (the player's, a shot's or the free camera), this eases the <see cref="WorldEnvironment"/>'s
+/// active camera is inside (the player's, a shot's or the free camera), this eases the <see cref="SceneEnvironment"/>'s
 /// sky ambient and volumetric haze down over <see cref="BlendSeconds"/>, so the fire is the room's light and the windows
-/// glow, and eases them back on the way out. The zone is a box over the room (this node's space, ± <see cref="HalfExtents"/>);
+/// glow, and eases them back on the way out. The zone is a box over the room (the entity's space, ± <see cref="HalfExtents"/>);
 /// the environment's values are captured when the camera steps in, so the pause menu's settings stay theirs.
-/// <see cref="ForestAudio"/> muffles the outdoors by <see cref="Enclosure"/>, the same blend. Nothing allocates per frame.
+/// <see cref="ForestAudio"/> muffles the outdoors by <see cref="Enclosure"/>, the same blend.
 /// </summary>
 [Component]
-public struct CabinInterior()
+public struct CabinInterior() : IEntityReferences
 {
     /// <summary>The sky ambient's share inside.</summary>
     public float AmbientInside = 0.22f;
@@ -27,84 +27,62 @@ public struct CabinInterior()
 
     /// <summary>How much of the room's seal a wide-open door gives up (0: none, 1: as if outside).</summary>
     public float OpenDoorLeak = 0.3f;
+
+    /// <summary>The room's half extents (the zone's box, centred on the entity), metres.</summary>
+    public Vector3 HalfExtents = new(3f, 1.4f, 2.5f);
+
+    /// <summary>The room's door; while it stands open, <see cref="Enclosure"/> eases off by <see cref="OpenDoorLeak"/>.</summary>
+    public Entity Door;
+
+    /// <summary>How far inside the camera is, 0 (out) to 1 (in), eased.</summary>
+    public float Blend;
+
+    /// <summary>How shut in the camera is, 0 (outside) to 1 (in the room, the door shut): <see cref="Blend"/> smoothed, less what an open door lets in.</summary>
+    public float Enclosure;
+
+    /// <summary>True while the active camera is in the room.</summary>
+    public bool CameraInside;
+
+    /// <summary>The environment's ambient energy and fog density outside, noted when the camera stepped in.</summary>
+    public float AmbientOutside, FogOutside;
+
+    /// <summary>Whether world point <paramref name="point"/> lies in the room's box.</summary>
+    public readonly bool Contains(in GlobalTransform place, Vector3 point)
+    {
+        var local = place.ToTransform3D().AffineInverse().TransformPoint(point);
+        return MathF.Abs(local.X) <= HalfExtents.X && MathF.Abs(local.Y) <= HalfExtents.Y && MathF.Abs(local.Z) <= HalfExtents.Z;
+    }
+
+    public void VisitEntities(EntityVisitor visitor) => visitor.Visit(ref Door);
 }
 
-/// <summary>On each <see cref="CabinInterior"/> that <see cref="CabinInteriorSystems"/> has seen.</summary>
-public struct CabinInteriorReady : ITag;
-
-/// <summary>What CabinInterior did.</summary>
+/// <summary>Dims the sky's light while the camera is in a <see cref="CabinInterior"/>.</summary>
 public static partial class CabinInteriorSystems
 {
-    /// <summary>Runs once for each, in the first step after it is there.</summary>
     [System]
-    [With(typeof(CabinInterior))]
-    [Without(typeof(CabinInteriorReady))]
-    [Before(typeof(CabinInteriorSystems), nameof(OnProcess))]
-    private static void OnReady(Entity entity, Commands commands)
+    private static void Dim(ref CabinInterior room, in GlobalTransform place, Lookup<CabinDoor> doors, Res<SceneView> view, ResMut<SceneEnvironment> environment, Res<ScheduleTime> time)
     {
-        commands.Add(entity, default(CabinInteriorReady));
+        var inside = view.Value.HasCamera && room.Contains(place, view.Value.Position);
+        if (inside && !room.CameraInside && room.Blend <= 0f)
+        {
+            room.AmbientOutside = environment.Value.AmbientEnergy;
+            room.FogOutside = environment.Value.VolumetricFogDensity;
+        }
 
-        // 1.x, to be ported here (docs/upgrade/2.0/patterns.md#MF2002):
-        // protected override void OnReady()
-        // {
-        //     if (Tree?.Root.FindChildren<WorldEnvironment>(owned: false) is [var environment, ..])
-        //         _environment = environment;
-        // }
-    }
+        room.CameraInside = inside;
+        var target = inside ? 1f : 0f;
+        var changes = room.Blend != target;
+        if (changes)
+        {
+            var step = time.Value.Delta / MathF.Max(room.BlendSeconds, 1e-3f);
+            room.Blend = target > room.Blend ? MathF.Min(room.Blend + step, 1f) : MathF.Max(room.Blend - step, 0f);
+        }
 
-    [System]
-    private static void OnProcess(ref CabinInterior self, Res<ScheduleTime> time)
-    {
-        // 1.x, to be ported here (docs/upgrade/2.0/patterns.md#MF2003):
-        // protected override void OnProcess(in GameTime gameTime)
-        // {
-        //     var environment = _environment;
-        //     var inside = GetViewport()?.ActiveCamera3D is { } camera && Contains(camera.GlobalPosition);
-        //     if (environment is not null && inside && !CameraInside && Blend <= 0f)
-        //     {
-        //         _ambient = environment.AmbientEnergy;
-        //         _fog = environment.VolumetricFogDensity;
-        //     }
-        //
-        //     CameraInside = inside;
-        //     var target = inside ? 1f : 0f;
-        //     if (Blend == target)
-        //         return;
-        //     var step = gameTime.DeltaTime / MathF.Max(BlendSeconds, 1e-3f);
-        //     Blend = target > Blend ? MathF.Min(Blend + step, 1f) : MathF.Max(Blend - step, 0f);
-        //     if (environment is null)
-        //         return;
-        //     var t = ValleyNoise.SmoothStep(0f, 1f, Blend);
-        //     environment.AmbientEnergy = _ambient * float.Lerp(1f, AmbientInside, t);
-        //     environment.VolumetricFogDensity = _fog * float.Lerp(1f, FogInside, t);
-        // }
+        var t = ValleyNoise.SmoothStep(0f, 1f, room.Blend);
+        room.Enclosure = t * (1f - room.OpenDoorLeak * (doors.TryGet(room.Door, out var door) ? door.Openness : 0f));
+        if (!changes)
+            return;
+        environment.Value.AmbientEnergy = room.AmbientOutside * float.Lerp(1f, room.AmbientInside, t);
+        environment.Value.VolumetricFogDensity = room.FogOutside * float.Lerp(1f, room.FogInside, t);
     }
 }
-
-// 1.x: what else CabinInterior had. Port it, then delete this comment.
-//
-// /// <summary>The room's half extents (the zone's box, centred on this node), metres.</summary>
-// public Vector3 HalfExtents { get; set; } = new(3f, 1.4f, 2.5f);
-//
-// /// <summary>The room's door; while it stands open, <see cref="Enclosure"/> eases off by <see cref="OpenDoorLeak"/>.</summary>
-// public CabinDoor? Door { get; set; }
-//
-// /// <summary>How far inside the camera is, 0 (out) to 1 (in), eased.</summary>
-// public float Blend { get; private set; }
-//
-// /// <summary>How shut in the camera is, 0 (outside) to 1 (in the room, the door shut): <see cref="Blend"/> smoothed, less what an open door lets in.</summary>
-// public float Enclosure => ValleyNoise.SmoothStep(0f, 1f, Blend) * (1f - OpenDoorLeak * (Door?.Openness ?? 0f));
-//
-// /// <summary>True while the active camera is in the room.</summary>
-// public bool CameraInside { get; private set; }
-//
-// private WorldEnvironment? _environment;
-//
-// private float _ambient, _fog;
-//
-// /// <summary>Whether world point <paramref name="point"/> lies in the room's box.</summary>
-// public bool Contains(Vector3 point)
-// {
-//     var local = GlobalTransform.AffineInverse().TransformPoint(point);
-//     return MathF.Abs(local.X) <= HalfExtents.X && MathF.Abs(local.Y) <= HalfExtents.Y && MathF.Abs(local.Z) <= HalfExtents.Z;
-// }

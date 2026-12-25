@@ -5,12 +5,9 @@ using static Forest.ValleyNoise;
 
 namespace Forest;
 
-#if MAINFRAME_1X
 /// <summary>Where a prop goes: the model, world XZ, yaw in degrees, scale, how far it sinks into the ground, and its footstep surface.</summary>
 public readonly record struct PropPlacement(ForestPropAsset Prop, Vector2 Position, float YawDegrees, Vector3 Scale, float Sink, string Surface, bool Collision = true);
-#endif
 
-#if MAINFRAME_1X
 /// <summary>
 /// The Forest's trees, bushes and props, placed deterministically from the <see cref="ValleyGenerator"/>'s zones: pines
 /// with spruces and firs on the east slope, the outcrop and the high ground, oaks, ashes and beeches in and around the
@@ -520,4 +517,3 @@ public static class ForestVegetation
         }
     }
 }
-#endif

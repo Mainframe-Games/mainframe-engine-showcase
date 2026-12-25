@@ -1,90 +1,52 @@
 using MainframeEngine;
 using MainframeEngine.Ecs;
-using MainframeEngine.UI.Rml;
 
 namespace Forest;
 
 /// <summary>
-/// The interaction hint under the crosshair's place (<c>Assets/UI/prompt.rml</c>): the key and what it does ("E  Open"),
-/// shown while something usable is in reach. Its values change only when they differ (no work or allocation per frame).
+/// The interaction hint under the crosshair's place (<c>Assets/UI/prompt.rml</c>): the key and what it does ("E  Open"), shown while something usable is in reach.
+/// A world resource; <see cref="InteractPromptSystems"/> writes it to the entity that has <see cref="InteractPage"/>.
 /// </summary>
-[Component]
-public struct InteractPrompt : ITag
+public struct InteractPrompt()
 {
-    public const string Open = "Open";
+    public static readonly StringName Open = "Open";
+    public static readonly StringName Close = "Close";
 
-    public const string Close = "Close";
+    /// <summary>Whether the prompt is up.</summary>
+    public bool Shown;
+
+    /// <summary>The verb shown next to the key.</summary>
+    public StringName Verb = Open;
 }
 
-/// <summary>On each <see cref="InteractPrompt"/> that <see cref="InteractPromptSystems"/> has seen.</summary>
-public struct InteractPromptReady : ITag;
+/// <summary>Marks the entity with the prompt's <see cref="UiPage"/>.</summary>
+public struct InteractPage : ITag;
 
-/// <summary>What InteractPrompt did.</summary>
+/// <summary>Shows the <see cref="InteractPrompt"/>.</summary>
 public static partial class InteractPromptSystems
 {
-    /// <summary>Runs once for each, in the first step after it is there.</summary>
-    [System]
-    [With(typeof(InteractPrompt))]
-    [Without(typeof(InteractPromptReady))]
-    private static void OnReady(Entity entity, Commands commands)
-    {
-        commands.Add(entity, default(InteractPromptReady));
+    /// <summary>Spawns the prompt's page.</summary>
+    public static Entity Spawn(World world) =>
+        world.Spawn(new UiPage("Assets/UI/prompt.rml") { Layer = 20, AutoFocus = false }, default(InteractPage));
 
-        // 1.x, to be ported here (docs/upgrade/2.0/patterns.md#MF2002):
-        // protected override void OnReady()
-        // {
-        //     if (Tree?.Input.Map.GetAction("interact") is { } action)
-        //         foreach (var binding in action.Bindings)
-        //             if (binding.Kind == InputBindingKind.Key)
-        //             {
-        //                 Key = binding.DisplayName();
-        //                 break;
-        //             }
-        //
-        //     _model = CreateDataModel("prompt")
-        //         .Bind("shown", this, static p => p.Shown)
-        //         .Bind("verb", this, static p => p.Verb)
-        //         .Bind("key", this, static p => p.Key);
-        // }
+    [System]
+    [With(typeof(InteractPage))]
+    [After(typeof(CabinDoorSystems), "Use")]
+    private static void Show(Entity page, Res<InteractPrompt> prompt, Res<InputState> input, ResMut<UiPages> pages)
+    {
+        var values = pages.Value[page];
+        values.Set("shown", prompt.Value.Shown);
+        values.Set("verb", prompt.Value.Verb.Value);
+        values.Set("key", prompt.Value.Shown ? KeyOf(input.Value) : values.Get("key", "E"));
+    }
+
+    /// <summary>The interact action's first keyboard key, as the player bound it.</summary>
+    private static string KeyOf(InputState input)
+    {
+        if (input.Map.GetAction("interact") is { } action)
+            foreach (var binding in action.Bindings)
+                if (binding.Kind == InputBindingKind.Key)
+                    return binding.DisplayName();
+        return "E";
     }
 }
-
-// 1.x: what else InteractPrompt had. Port it, then delete this comment.
-//
-// private RmlDataModel? _model;
-//
-// public InteractPrompt()
-// {
-//     Source = "Assets/UI/prompt.rml";
-//     AutoFocus = false;
-// }
-//
-// /// <summary>The verb shown next to the key.</summary>
-// public string Verb { get; private set; } = Open;
-//
-// /// <summary>Whether the prompt is up.</summary>
-// public bool Shown { get; private set; }
-//
-// /// <summary>The interact action's first keyboard key, as the player bound it.</summary>
-// public string Key { get; private set; } = "E";
-//
-// /// <summary>Adds a prompt on its own UI layer under <paramref name="parent"/>.</summary>
-// public static InteractPrompt Attach(Node parent)
-// {
-//     var layer = new UiLayer { Name = "PromptLayer", Layer = 20 };
-//     var prompt = new InteractPrompt { Name = "Prompt" };
-//     layer.AddChild(prompt);
-//     parent.AddChild(layer);
-//     return prompt;
-// }
-//
-// /// <summary>Shows (or hides) the prompt with <paramref name="verb"/>.</summary>
-// public void Show(bool shown, string verb)
-// {
-//     if (shown == Shown && ReferenceEquals(verb, Verb))
-//         return;
-//     Shown = shown;
-//     Verb = verb;
-//     _model?.Dirty("shown");
-//     _model?.Dirty("verb");
-// }

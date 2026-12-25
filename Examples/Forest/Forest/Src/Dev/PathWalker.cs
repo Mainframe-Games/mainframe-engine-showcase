@@ -1,9 +1,9 @@
 using System.Numerics;
 using MainframeEngine;
+using MainframeEngine.Ecs;
 
 namespace Forest;
 
-#if MAINFRAME_1X
 /// <summary>
 /// Synthetic input that walks a <see cref="FirstPersonController"/> along the walking loop (<see cref="ValleyLayout"/>):
 /// it presses <c>move_forward</c> and turns the view towards a point a few metres ahead on the path, sprints on part of
@@ -55,9 +55,8 @@ public sealed class PathWalker
     public float Distance => _distance;
 
     /// <summary>Presses the actions for this frame and turns the view.</summary>
-    public void Drive(InputState input, FirstPersonController controller, float delta)
+    public void Drive(InputState input, ref Walker walker, in Character3D character, in BodyVelocity3D body, Vector3 position, float delta)
     {
-        var position = controller.GlobalPosition;
         var p = new Vector2(position.X, position.Z);
         var n = _path.Length - 1; // the last point repeats the first
         while (Vector2.Distance(p, _path[_index]) < 2.5f && !LapComplete)
@@ -69,9 +68,9 @@ public sealed class PathWalker
         var target = _path[(_index + Lookahead) % n];
         var to = target - p;
         var desired = float.RadiansToDegrees(MathF.Atan2(-to.X, -to.Y));
-        var turn = MathF.IEEERemainder(desired - controller.YawDegrees, 360f);
+        var turn = MathF.IEEERemainder(desired - walker.YawDegrees, 360f);
         var limit = TurnRate * delta;
-        controller.AddLook(Math.Clamp(turn, -limit, limit), -controller.PitchDegrees * MathF.Min(1f, 4f * delta));
+        walker.AddLook(Math.Clamp(turn, -limit, limit), -walker.PitchDegrees * MathF.Min(1f, 4f * delta));
 
         _time += delta;
         var cycle = _time % 40f;
@@ -84,10 +83,10 @@ public sealed class PathWalker
             input.ActionPress("jump", 1f);
         else
             input.ActionRelease("jump");
-        var velocity = controller.Velocity;
+        var velocity = body.Linear;
         _distance += MathF.Sqrt(velocity.X * velocity.X + velocity.Z * velocity.Z) * delta;
         Frames++;
-        if (controller.IsOnFloor())
+        if (character.OnFloor)
             FloorFrames++;
     }
 
@@ -98,4 +97,3 @@ public sealed class PathWalker
         input.ActionRelease("jump");
     }
 }
-#endif

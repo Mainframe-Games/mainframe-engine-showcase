@@ -21,7 +21,7 @@
         #fps .ms { color: #b8c4b0; font-size: 12dp; }
     </style>
 </head>
-<body class="hud" data-model="fps">
+<body class="hud" data-model="page">
     <div id="fps">
         <div>{{fps | format(0)}} FPS</div>
         <div class="ms">{{ms | format(1)}} ms · max {{max | format(1)}} ms</div>

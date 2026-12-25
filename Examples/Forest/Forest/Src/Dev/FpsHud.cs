@@ -6,151 +6,73 @@ namespace Forest;
 
 /// <summary>
 /// The frame-rate readout in the top-right corner: frames per second, the average frame time and the slowest frame of
-/// the last half second. F3 toggles it. <see cref="ForestDev"/> adds it at run time unless the run is a screenshot,
+/// the last half second. F3 toggles it. <see cref="ForestGame"/> adds it unless the run is a screenshot,
 /// benchmark or autowalk (clean captures) or <c>++ --no-fps</c> was given. The values are published twice a second as
-/// numbers (formatted by RmlUi), so it allocates nothing per frame. It hides itself while the game is being recorded
-/// (<see cref="SceneTree.Recorder"/>) and comes back, as the player had it, when the recording stops.
+/// numbers (formatted by RmlUi), so it allocates nothing per frame. It is hidden while the game is being recorded
+/// (<see cref="SceneTree.Recorder"/>).
 /// </summary>
-[Component]
-public struct FpsHud : ITag
+public struct FpsHud()
 {
     /// <summary>How often the readout updates.</summary>
     public const float RefreshSeconds = 0.5f;
+
+    /// <summary>Whether the player wants to see it.</summary>
+    public bool Shown = true;
+
+    /// <summary>Frames per second over the last refresh window.</summary>
+    public float Fps;
+
+    /// <summary>The average frame time in milliseconds over the last refresh window.</summary>
+    public float FrameMs;
+
+    /// <summary>The slowest frame in milliseconds over the last refresh window.</summary>
+    public float MaxFrameMs;
+
+    private float _elapsed, _slowest;
+    private int _frames;
+
+    internal bool KeyDown;
+
+    /// <summary>Adds one frame's time; true when a refresh window closed and the values changed.</summary>
+    public bool Sample(float deltaSeconds)
+    {
+        if (deltaSeconds <= 0f)
+            return false;
+        _elapsed += deltaSeconds;
+        _frames++;
+        _slowest = MathF.Max(_slowest, deltaSeconds);
+        if (_elapsed < RefreshSeconds)
+            return false;
+
+        Fps = _frames / _elapsed;
+        FrameMs = 1000f * _elapsed / _frames;
+        MaxFrameMs = 1000f * _slowest;
+        _elapsed = 0f;
+        _frames = 0;
+        _slowest = 0f;
+        return true;
+    }
 }
 
-/// <summary>On each <see cref="FpsHud"/> that <see cref="FpsHudSystems"/> has seen.</summary>
-public struct FpsHudReady : ITag;
-
-/// <summary>What FpsHud did.</summary>
+/// <summary>Counts the frames for <see cref="FpsHud"/>.</summary>
 public static partial class FpsHudSystems
 {
-    /// <summary>Runs once for each, in the first step after it is there.</summary>
-    [System]
-    [With(typeof(FpsHud))]
-    [Without(typeof(FpsHudReady))]
-    [Before(typeof(FpsHudSystems), nameof(OnProcess))]
-    private static void OnReady(Entity entity, Commands commands)
-    {
-        commands.Add(entity, default(FpsHudReady));
+    /// <summary>Spawns the readout on its own UI layer above the game's.</summary>
+    public static Entity Spawn(World world) => world.Spawn(new UiPage("Assets/UI/fps.rml") { Layer = 100, AutoFocus = false }, new FpsHud());
 
-        // 1.x, to be ported here (docs/upgrade/2.0/patterns.md#MF2002):
-        // protected override void OnReady()
-        // {
-        //     CreateDataModel("fps")
-        //         .Bind("fps", this, static h => h.Fps)
-        //         .Bind("ms", this, static h => h.FrameMs)
-        //         .Bind("max", this, static h => h.MaxFrameMs);
-        //
-        //     // The recorder exists from the end of GameHost.OnLoad, before any scene, and a --record run has already started
-        //     // by now (the first update starts it, then the session): so subscribe for later recordings and also catch up.
-        //     if (Tree?.Recorder is { } recorder)
-        //     {
-        //         _recorder = recorder;
-        //         recorder.Started += OnRecordingStarted;
-        //         recorder.Stopped += OnRecordingStopped;
-        //         if (recorder.IsRecording)
-        //             OnRecordingStarted();
-        //     }
-        // }
-    }
-
-    [System]
-    [With(typeof(FpsHud))]
-    private static void OnProcess(Entity entity, Res<ScheduleTime> time)
+    [System(Schedule.PostUpdate)]
+    private static void Count(Entity entity, ref FpsHud hud, ref UiPage page, Res<ForestGame> game, Res<InputState> input, Res<ScheduleTime> time, ResMut<UiPages> pages)
     {
-        // 1.x, to be ported here (docs/upgrade/2.0/patterns.md#MF2003):
-        // protected override void OnProcess(in GameTime gameTime)
-        // {
-        //     if (Sample(gameTime.DeltaTime) && DataModels.Count > 0)
-        //         DataModels[0].DirtyAll();
-        // }
-    }
-
-    [System]
-    private static void OnUnhandledInput(EventReader<ActionInput> input)
-    {
-        // 1.x, to be ported here (docs/upgrade/2.0/patterns.md):
-        // protected override void OnUnhandledInput(InputEvent inputEvent)
-        // {
-        //     if (inputEvent is InputEventKey { Pressed: true, Key: Key.F3 })
-        //         Visible = !Visible;
-        // }
+        var down = input.Value.IsKeyPressed(Key.F3);
+        if (down && !hud.KeyDown)
+            hud.Shown = !hud.Shown;
+        hud.KeyDown = down;
+        page.Visible = hud.Shown && game.Value.Tree.Recorder is not { IsRecording: true };
+        if (!hud.Sample(time.Value.Delta))
+            return;
+        var values = pages.Value[entity];
+        values.Set("fps", hud.Fps);
+        values.Set("ms", hud.FrameMs);
+        values.Set("max", hud.MaxFrameMs);
     }
 }
-
-// 1.x: what else FpsHud had. Port it, then delete this comment.
-//
-// private float _elapsed;
-//
-// private float _maxFrame;
-//
-// private int _frames;
-//
-// private GameRecorder? _recorder;
-//
-// private bool _visibleBeforeRecording = true;
-//
-// public FpsHud()
-// {
-//     Source = "Assets/UI/fps.rml";
-//     AutoFocus = false;
-// }
-//
-// /// <summary>Frames per second over the last refresh window.</summary>
-// public float Fps { get; private set; }
-//
-// /// <summary>The average frame time in milliseconds over the last refresh window.</summary>
-// public float FrameMs { get; private set; }
-//
-// /// <summary>The slowest frame in milliseconds over the last refresh window.</summary>
-// public float MaxFrameMs { get; private set; }
-//
-// /// <summary>Adds the readout to <paramref name="parent"/> on its own UI layer above the game's.</summary>
-// public static FpsHud Attach(Node parent)
-// {
-//     var layer = new UiLayer { Name = "FpsLayer", Layer = 100 };
-//     var hud = new FpsHud { Name = "Fps" };
-//     layer.AddChild(hud);
-//     parent.AddChild(layer);
-//     return hud;
-// }
-//
-// protected override void OnExitTree()
-// {
-//     if (_recorder is { } recorder)
-//     {
-//         recorder.Started -= OnRecordingStarted;
-//         recorder.Stopped -= OnRecordingStopped;
-//         _recorder = null;
-//     }
-//
-//     base.OnExitTree();
-// }
-//
-// private void OnRecordingStarted()
-// {
-//     _visibleBeforeRecording = Visible;
-//     Visible = false;
-// }
-//
-// private void OnRecordingStopped(RecordingResult result) => Visible = _visibleBeforeRecording;
-//
-// /// <summary>Adds one frame's time; true when a refresh window closed and the values changed.</summary>
-// public bool Sample(float deltaSeconds)
-// {
-//     if (deltaSeconds <= 0f)
-//         return false;
-//     _elapsed += deltaSeconds;
-//     _frames++;
-//     _maxFrame = MathF.Max(_maxFrame, deltaSeconds);
-//     if (_elapsed < RefreshSeconds)
-//         return false;
-//
-//     Fps = _frames / _elapsed;
-//     FrameMs = 1000f * _elapsed / _frames;
-//     MaxFrameMs = 1000f * _maxFrame;
-//     _elapsed = 0f;
-//     _frames = 0;
-//     _maxFrame = 0f;
-//     return true;
-// }

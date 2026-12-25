@@ -1,14 +1,14 @@
 using System.Numerics;
 using MainframeEngine;
+using MainframeEngine.Ecs;
 using MainframeEngine.Trees;
 using static Forest.ValleyNoise;
 using DrawingColor = System.Drawing.Color;
 
 namespace Forest;
 
-#if MAINFRAME_1X
 /// <summary>
-/// The distant mountains round the valley: a second, coarse <see cref="Terrain3D"/> (2048 m at 8 m, centred on the map,
+/// The distant mountains round the valley: a second, coarse <see cref="Terrain"/> (2048 m at 8 m, centred on the map,
 /// no collision, no shadows) and the far lake. Outside the map its ground starts at the valley terrain's edge (the cliff
 /// tops, the lake bed) and climbs into forested foothills and bare, ridged peaks; inside it sinks out of sight under the
 /// valley. The peaks stay low enough that, seen from the valley, none rises much above 15° (the morning sun is at 25°
@@ -27,10 +27,10 @@ public static class ForestMountains
     private const float Sunk = -70f;
 
     /// <summary>
-    /// Builds the far terrain and the far lake as children of <paramref name="parent"/>. <paramref name="valleyData"/> is
-    /// the valley terrain after carving and flooding (its edge heights start the mountains).
+    /// Spawns the far terrain and the far lake. <paramref name="valleyData"/> is the valley terrain after carving and
+    /// flooding (its edge heights start the mountains).
     /// </summary>
-    public static Terrain3D Build(Node3D parent, ValleyGenerator valley, TerrainData valleyData, TerrainSplatMaterial3D? material, WaterMaterial3D lakeMaterial)
+    public static Entity Spawn(World world, ValleyGenerator valley, TerrainData valleyData, TerrainSplatMaterial3D? material, WaterMaterial3D lakeMaterial)
     {
         var data = new TerrainData
         {
@@ -56,17 +56,10 @@ public static class ForestMountains
         if (material is not null)
             data.SetWeightsFrom((x, z, w) => Weights(data, x, z, w));
 
-        var terrain = new Terrain3D
-        {
-            Name = "Mountains",
-            Data = data,
-            Position = origin,
-            Material = (Material?)material ?? new StandardMaterial3D { ShadingMode = ShadingMode.Pbr, AlbedoColor = DrawingColor.FromArgb(255, 84, 90, 70), Roughness = 0.95f },
-            LodBias = 0.6f,
-        };
-        parent.AddChild(terrain);
+        var ground = (Material?)material ?? new StandardMaterial3D { ShadingMode = ShadingMode.Pbr, AlbedoColor = DrawingColor.FromArgb(255, 84, 90, 70), Roughness = 0.95f };
+        var terrain = world.Spawn(new LocalTransform(origin), new Terrain(ResourceHandle.Of(data), ResourceHandle.Of(ground)) { LodBias = 0.6f });
         // Water is not an occluder for the light probes (the terrain's own water is not traced either).
-        parent.AddChild(new MeshInstance3D { Name = "FarLake", Mesh = FarLake(), MaterialOverride = lakeMaterial, CastShadows = false, GIMode = GIMode.Disabled });
+        world.Spawn(new LocalTransform(), new MeshInstance(ResourceHandle.Of<Mesh>(FarLake()), ResourceHandle.Of<Material>(lakeMaterial)) { CastsShadows = false, GIMode = GIMode.Disabled });
         return terrain;
     }
 
@@ -76,9 +69,8 @@ public static class ForestMountains
     /// They are only ever seen from inside the cliffs, so every one is an impostor (no meshes, collision or shadows): a
     /// quad each, which gives the slopes a forest's broken, dark texture.
     /// </summary>
-    public static TreeScatter CreateTrees(Terrain3D mountains, TreeSpecies[] species, int seed)
+    public static MainframeEngine.Ecs.Forest CreateTrees(TerrainData data, TreeSpecies[] species, int seed)
     {
-        var data = mountains.Data!;
         var origin = Origin;
         var size = ValleyLayout.SizeMeters;
         const float cell = 9f, near = 15f, far = 420f;
@@ -108,20 +100,16 @@ public static class ForestMountains
                 placements.Add(new TreePlacement(new Vector3(x, h - 0.3f, z), Hash01(ci, cj, seed + 506) * MathF.Tau, 0.85f + 0.4f * Hash01(ci, cj, seed + 507), kind));
             }
 
-        var trees = new TreeScatter
+        return new MainframeEngine.Ecs.Forest(ResourceHandle.Of(new TreePlacements(species, placements.ToArray())))
         {
-            Name = "FarTrees",
-            Species = species,
             ChunkSize = 128f,
             Lod1Distance = 0.25f,
             Lod2Distance = 0.5f,
             ImpostorDistance = 1f,
             MaxDistance = 1400f,
-            CastShadows = false,
+            CastsShadows = false,
             Collision = false,
         };
-        trees.SetPlacements([.. placements]);
-        return trees;
     }
 
     /// <summary>
@@ -250,4 +238,3 @@ public static class ForestMountains
         return mesh;
     }
 }
-#endif

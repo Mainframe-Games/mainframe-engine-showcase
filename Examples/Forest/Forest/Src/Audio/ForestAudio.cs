@@ -5,19 +5,13 @@ using MainframeEngine.Ecs;
 namespace Forest;
 
 /// <summary>
-/// The Forest's soundscape, all procedural (no recorded audio): <see cref="AmbienceAudio"/> (wind and leaves),
-/// <see cref="StreamAudio"/> (the brook along a <see cref="River3D"/>, falls), <see cref="BirdSongs"/> and
-/// <see cref="FootstepAudio"/> on the player. Add it to a scene with <see cref="Attach"/>, or put a
-/// <c>ForestAudio</c> node in the scene: when ready it finds the first <see cref="River3D"/> and
-/// <see cref="FirstPersonController"/> under <see cref="Node.Owner"/> (or its parent) unless <see cref="RiverPath"/> and
-/// <see cref="PlayerPath"/> name them. Its children are generated (unowned, never saved). Buses: see
-/// <see cref="AmbienceBus"/> (<c>Assets/Settings/AudioBusLayout.mfres</c>); <see cref="ApplySettings"/> sets the
-/// player's volumes on top of the layout's levels. With a cabin (<see cref="ConnectCabin"/>), the outdoor buses are
-/// low-passed and quieter by <see cref="CabinInterior.Enclosure"/>, so the valley sounds shut out inside the room; the
-/// <see cref="FoleyBus"/> and the <see cref="InteriorBus"/> stay clear.
+/// The Forest's soundscape, all procedural (no recorded audio): wind and leaves (<see cref="WindSound"/>), the brook and its fall (<see cref="BrookSound"/>), birds
+/// (<see cref="BirdSongs"/>), the player's steps (<see cref="FootstepSounds"/>) and the cabin's hearth. The scene file holds this and its knobs only:
+/// <see cref="ForestAudioSystems"/> spawns the sounds once the <see cref="Valley"/> is there. Their buses are those of <c>Assets/Settings/AudioBusLayout.mfres</c>, and
+/// <see cref="ForestMix"/> sets the player's volumes on top of its levels.
 /// </summary>
 [Component]
-public struct ForestAudio() : IEntityReferences
+public struct ForestAudio()
 {
     /// <summary>Wind, leaves and birds.</summary>
     public const string AmbienceBus = "Ambience";
@@ -31,248 +25,126 @@ public struct ForestAudio() : IEntityReferences
     /// <summary>The cabin's room (the hearth): not muffled indoors; follows the ambience volume.</summary>
     public const string InteriorBus = "Interior";
 
-    /// <summary>The buses <see cref="ForestAudioSettings"/> controls, with Master.</summary>
-    public static readonly string[] Buses = [AudioBusLayout.MasterBus, AmbienceBus, WaterBus, FoleyBus, InteriorBus];
-
-    /// <summary>The river the stream sound follows; empty: the first <see cref="River3D"/> in the scene.</summary>
-    public Entity RiverPath;
-
-    /// <summary>The player whose footsteps play; empty: the first <see cref="FirstPersonController"/> in the scene.</summary>
-    public Entity PlayerPath;
-
     /// <summary>The outdoor buses' low-pass cutoff with the room shut (Hz).</summary>
     public float IndoorCutoffHz = 450f;
 
     /// <summary>The outdoor buses' drop with the room shut (dB).</summary>
     public float IndoorVolumeDb = -9f;
+}
 
-    /// <inheritdoc/>
-    public void VisitEntities(EntityVisitor visitor)
+/// <summary>
+/// The levels of the Forest's buses: the bus layout's, the player's volumes (<see cref="ForestAudioSettings"/>) and the cabin's walls. While the camera is in the room
+/// (<see cref="CabinInterior.Enclosure"/>) the outdoor buses are low-passed and quieter; the foley and the room's own bus stay clear. A world resource.
+/// </summary>
+/// <param name="servers">Where the audio server is.</param>
+public sealed class ForestMix(ServerRegistry servers)
+{
+    /// <summary>The buses <see cref="ForestAudioSettings"/> controls, with Master.</summary>
+    public static readonly string[] Buses =
+        [AudioBusLayout.MasterBus, ForestAudio.AmbienceBus, ForestAudio.WaterBus, ForestAudio.FoleyBus, ForestAudio.InteriorBus];
+
+    private float[]? _layoutDb;
+    private float _enclosure;
+
+    /// <summary>How the room muffles the outdoors.</summary>
+    public ForestAudio Indoors { get; set; } = new();
+
+    /// <summary>The volumes last applied.</summary>
+    public ForestAudioSettings Settings { get; private set; } = new();
+
+    /// <summary>
+    /// Sets the bus volumes: each bus's level from the bus layout plus the setting's gain (a linear 0–1 slider, as dB; 0 mutes), and on the outdoor buses the room's
+    /// muffling, so a change of settings indoors keeps it. Does nothing without an audio server.
+    /// </summary>
+    public void Apply(ForestAudioSettings settings)
     {
-        visitor.Visit(ref RiverPath);
-        visitor.Visit(ref PlayerPath);
+        Settings = settings;
+        if (servers.Get<AudioServer>() is not { } server)
+            return;
+        if (_layoutDb is null)
+        {
+            _layoutDb = new float[Buses.Length];
+            for (var i = 0; i < Buses.Length; i++)
+                _layoutDb[i] = server.GetBus(Buses[i])?.VolumeDb ?? 0f;
+        }
+
+        for (var i = 0; i < Buses.Length; i++)
+        {
+            if (server.GetBus(Buses[i]) is not { } bus)
+                continue;
+            var gain = settings.Volume(Buses[i]);
+            bus.Mute = gain <= 0f;
+            var outdoor = Buses[i] is ForestAudio.AmbienceBus or ForestAudio.WaterBus;
+            bus.VolumeDb = _layoutDb[i] + (gain > 0f ? 20f * MathF.Log10(gain) : 0f) + (outdoor ? Indoors.IndoorVolumeDb * _enclosure : 0f);
+            if (outdoor)
+                bus.LowPassHz = AudioEffectLowPass.OpenHz * MathF.Pow(Indoors.IndoorCutoffHz / AudioEffectLowPass.OpenHz, _enclosure);
+        }
+    }
+
+    /// <summary>Muffles the outdoors by <paramref name="enclosure"/>, 0 (outside) to 1 (in the room, the door shut).</summary>
+    public void Enclose(float enclosure)
+    {
+        if (enclosure == _enclosure)
+            return;
+        _enclosure = enclosure;
+        Apply(Settings);
     }
 }
 
-/// <summary>On each <see cref="ForestAudio"/> that <see cref="ForestAudioSystems"/> has seen.</summary>
-public struct ForestAudioReady : ITag;
-
-/// <summary>What ForestAudio did.</summary>
+/// <summary>Spawns the sounds of <see cref="ForestAudio"/> and muffles them in the cabin.</summary>
 public static partial class ForestAudioSystems
 {
-    /// <summary>Runs once for each, in the first step after it is there.</summary>
-    [System]
-    [With(typeof(ForestAudio))]
-    [Without(typeof(ForestAudioReady))]
-    [Before(typeof(ForestAudioSystems), nameof(OnProcess))]
-    private static void OnReady(Entity entity, Commands commands)
-    {
-        commands.Add(entity, default(ForestAudioReady));
+    /// <summary>Marks a <see cref="ForestAudio"/> whose sounds are there.</summary>
+    private struct Started : ITag;
 
-        // 1.x, to be ported here (docs/upgrade/2.0/patterns.md#MF2002):
-        // protected override void OnReady()
-        // {
-        //     base.OnReady();
-        //     var scene = Owner ?? Parent ?? this;
-        //     River ??= Resolve<River3D>(scene, RiverPath);
-        //     Player ??= Resolve<FirstPersonController>(scene, PlayerPath);
-        //
-        //     Ambience = new AmbienceAudio { Name = "Ambience" };
-        //     AddChild(Ambience);
-        //     Stream = new StreamAudio { Name = "Stream", River = River, FallPositions = FallPositions };
-        //     AddChild(Stream);
-        //     Birds = new BirdSongs { Name = "Birds", PineDensity = PineDensity };
-        //     AddChild(Birds);
-        //     if (Player is not null)
-        //     {
-        //         Footsteps = new FootstepAudio { Name = "FootstepAudio", Player = Player };
-        //         Player.AddChild(Footsteps); // at the feet, unowned
-        //     }
-        //
-        //     ApplySettings(Settings ?? (GameHost.Project is not null ? ForestSettings.LoadOrDefault(ForestSettings.DefaultPath).Audio : new ForestAudioSettings()));
-        //     Log.Info($"[Forest] Audio: stream {River?.Name ?? "none"}, {FallPositions.Length} falls, footsteps {Player?.Name ?? "none"}.");
-        // }
+    [System]
+    [After(typeof(ForestValleySystems), "Connect")]
+    private static void Start(World world)
+    {
+        var valley = world.Resource<Valley>();
+        if (!valley.IsThere)
+            return;
+        Entity audio = default;
+        foreach (var chunk in world.Query<ForestAudio>())
+            if (!chunk.Has<Started>())
+                audio = chunk.Entities[0];
+        if (audio.IsNull)
+            return;
+        world.Resource<ForestMix>().Indoors = world.Read<ForestAudio>(audio);
+        world.Add(audio, default(Started));
+        Spawn(world, valley.Find("Stream"), valley.Find(ForestCabin.Fire), [ValleyGround.FallPosition]);
+    }
+
+    /// <summary>Spawns everything that sounds.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="river">The entity with the <see cref="River"/> to follow, or none.</param>
+    /// <param name="hearth">The fire that crackles, or none.</param>
+    /// <param name="falls">Where water falls.</param>
+    public static void Spawn(World world, Entity river, Entity hearth, ReadOnlySpan<Vector3> falls)
+    {
+        WindSoundSystems.Spawn(world);
+        BrookSoundSystems.Spawn(world, river, falls);
+        world.Resource<BirdSongs>().Spawn(world);
+        Entity player = default;
+        foreach (var chunk in world.Query<FirstPersonController>())
+            player = chunk.Entities[0];
+        if (!player.IsNull)
+            world.Resource<FootstepSounds>().Spawn(world, player);
+
+        if (!world.IsAlive(hearth))
+            return;
+        // Close and quiet, muffled with distance: the walls do not occlude it from outside.
+        world.Spawn(new LocalTransform(new Vector3(0f, 0.3f, 0f)), default(GlobalTransform), new Parent(hearth), new AudioEmitter3D(ResourceHandle.Of(ForestSoundBank.Shared.Fire))
+        {
+            Bus = AudioBusName.Of(ForestAudio.InteriorBus),
+            Loop = true,
+            UnitSize = 1.5f,
+            MaxDistance = 25f,
+            LowPassAtMaxDistance = 1500f,
+        });
     }
 
     [System]
-    private static void OnProcess(ref ForestAudio self, Res<ScheduleTime> time)
-    {
-        // 1.x, to be ported here (docs/upgrade/2.0/patterns.md#MF2003):
-        // protected override void OnProcess(in GameTime gameTime)
-        // {
-        //     var enclosure = Interior?.Enclosure ?? 0f;
-        //     if (enclosure == _enclosure)
-        //         return;
-        //     _enclosure = enclosure;
-        //     if (Settings is { } settings)
-        //         ApplySettings(settings);
-        // }
-    }
+    [After(typeof(CabinInteriorSystems), "Dim")]
+    private static void Muffle(in CabinInterior room, ResMut<ForestMix> mix) => mix.Value.Enclose(room.Enclosure);
 }
-
-// 1.x: what else ForestAudio had. Port it, then delete this comment.
-//
-// private float[]? _layoutDb;
-//
-// private float _enclosure;
-//
-// /// <summary>Where falls are (world space), passed to <see cref="StreamAudio.FallPositions"/>.</summary>
-// [Export] public Vector3[] FallPositions { get; set; } = [];
-//
-// /// <summary>The river, set by <see cref="Attach"/> or resolved when ready.</summary>
-// public River3D? River { get; set; }
-//
-// /// <summary>The player, set by <see cref="Attach"/> or resolved when ready.</summary>
-// public FirstPersonController? Player { get; set; }
-//
-// /// <summary>Pine density (0–1) at a world position for <see cref="BirdSongs.PineDensity"/>; null: none.</summary>
-// public Func<Vector3, float>? PineDensity { get; set; }
-//
-// /// <summary>The volumes applied when ready (null: <see cref="ForestSettings.Audio"/> of the running game, else the defaults).</summary>
-// public ForestAudioSettings? Settings { get; set; }
-//
-// /// <summary>The room that muffles the outdoors, set by <see cref="ConnectCabin"/>; null: always outdoors.</summary>
-// public CabinInterior? Interior { get; set; }
-//
-// /// <summary>The hearth's loop, once <see cref="ConnectCabin"/> has placed it.</summary>
-// public AudioPlayer3D? Crackle { get; private set; }
-//
-// public AmbienceAudio? Ambience { get; private set; }
-//
-// public StreamAudio? Stream { get; private set; }
-//
-// public BirdSongs? Birds { get; private set; }
-//
-// public FootstepAudio? Footsteps { get; private set; }
-//
-// /// <summary>
-// /// Adds the Forest's audio to <paramref name="root"/> (a scene root): the bed, the stream along
-// /// <paramref name="river"/> (none when null), birds and <paramref name="player"/>'s footsteps.
-// /// </summary>
-// public static ForestAudio Attach(Node root, River3D? river, FirstPersonController? player, ReadOnlySpan<Vector3> fallPositions = default,
-//     ForestAudioSettings? settings = null)
-// {
-//     var audio = new ForestAudio
-//     {
-//         Name = "ForestAudio",
-//         River = river,
-//         Player = player,
-//         FallPositions = fallPositions.ToArray(),
-//         Settings = settings,
-//     };
-//     root.AddChild(audio);
-//     return audio;
-// }
-//
-// /// <summary>
-// /// The room of <paramref name="cabin"/> muffles the outdoors from now on, and the hearth's crackle plays: close and
-// /// quiet, muffled with distance (the walls do not occlude it from outside).
-// /// </summary>
-// public void ConnectCabin(ForestCabin cabin)
-// {
-//     Interior = cabin.Interior;
-//     if (cabin.Fire is not { } fire)
-//         return;
-//     Crackle = new AudioPlayer3D
-//     {
-//         Name = "Crackle",
-//         Stream = ForestSoundBank.Shared.Fire,
-//         Bus = InteriorBus,
-//         Loop = true,
-//         AttenuationModel = AttenuationModel.Inverse,
-//         UnitSize = 1.5f,
-//         MaxDistance = 25f,
-//         LowPassAtMaxDistance = 1500f,
-//         Position = new Vector3(0f, 0.3f, 0f),
-//     };
-//     fire.AddChild(Crackle);
-//     Crackle.Play();
-// }
-//
-// /// <summary>
-// /// Sets the bus volumes: each bus's level from the bus layout plus the setting's gain (a linear 0–1 slider, as dB;
-// /// 0 mutes), and on the outdoor buses the room's muffling, so a change of settings indoors keeps it. No-op without
-// /// an audio server.
-// /// </summary>
-// public void ApplySettings(ForestAudioSettings settings)
-// {
-//     Settings = settings;
-//     if (Tree?.Servers.Get<AudioServer>() is not { } server)
-//         return;
-//     if (_layoutDb is null)
-//     {
-//         _layoutDb = new float[Buses.Length];
-//         for (var i = 0; i < Buses.Length; i++)
-//             _layoutDb[i] = server.GetBus(Buses[i])?.VolumeDb ?? 0f;
-//     }
-//
-//     for (var i = 0; i < Buses.Length; i++)
-//     {
-//         if (server.GetBus(Buses[i]) is not { } bus)
-//             continue;
-//         var gain = settings.Volume(Buses[i]);
-//         bus.Mute = gain <= 0f;
-//         var outdoor = Buses[i] is AmbienceBus or WaterBus;
-//         bus.VolumeDb = _layoutDb[i] + (gain > 0f ? 20f * MathF.Log10(gain) : 0f) + (outdoor ? IndoorVolumeDb * _enclosure : 0f);
-//         if (outdoor)
-//             bus.LowPassHz = AudioEffectLowPass.OpenHz * MathF.Pow(IndoorCutoffHz / AudioEffectLowPass.OpenHz, _enclosure);
-//     }
-// }
-//
-// /// <summary>
-// /// Where the audio server will hear from this frame: the current <see cref="AudioListener3D"/>, else the active
-// /// camera, else the origin (its own <c>Listener3D</c> is only updated after the tree's process step).
-// /// </summary>
-// public static Vector3 ListenerPosition(Node node)
-// {
-//     if (node.Tree?.Servers.Get<AudioServer>()?.CurrentListener is { } listener)
-//         return listener.GlobalPosition;
-//     return node.GetViewport()?.ActiveCamera3D is { } camera ? camera.GlobalPosition : Vector3.Zero;
-// }
-//
-// private static T? Resolve<T>(Node scene, NodePath path) where T : Node
-// {
-//     if (!path.IsEmpty)
-//         return scene.GetNodeOrNull<T>(path);
-//     return Find<T>(scene);
-// }
-//
-// private static T? Find<T>(Node node) where T : Node
-// {
-//     if (node is T match)
-//         return match;
-//     foreach (var child in node.Children)
-//     {
-//         if (Find<T>(child) is { } found)
-//             return found;
-//     }
-//
-//     return null;
-// }
-
-#if MAINFRAME_1X
-/// <summary>The player's audio volumes (linear 0–1 sliders over the bus layout's levels), saved in <see cref="ForestSettings"/>.</summary>
-public sealed class ForestAudioSettings
-{
-    public float MasterVolume { get; set; } = 1f;
-
-    public float AmbienceVolume { get; set; } = 1f;
-
-    public float WaterVolume { get; set; } = 1f;
-
-    public float FoleyVolume { get; set; } = 1f;
-
-    /// <summary>Mutes everything (the master bus) without losing the volumes.</summary>
-    public bool Muted { get; set; }
-
-    /// <summary>The volume of <paramref name="bus"/> (1 for buses it does not control).</summary>
-    public float Volume(string bus) => Math.Clamp(bus switch
-    {
-        AudioBusLayout.MasterBus => Muted ? 0f : MasterVolume,
-        ForestAudio.AmbienceBus or ForestAudio.InteriorBus => AmbienceVolume,
-        ForestAudio.WaterBus => WaterVolume,
-        ForestAudio.FoleyBus => FoleyVolume,
-        _ => 1f,
-    }, 0f, 1f);
-}
-#endif

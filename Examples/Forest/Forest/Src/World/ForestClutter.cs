@@ -4,7 +4,6 @@ using DrawingColor = System.Drawing.Color;
 
 namespace Forest;
 
-#if MAINFRAME_1X
 /// <summary>
 /// The near forest-floor clutter (G8e.7, ADR 0175): what a walker sees between the grass and the ferns within 15–22 m:
 /// ambientCG leaf-litter cards lying on the ground, twigs (Poly Haven's dry branches, small), pine cones (procedural)
@@ -52,7 +51,7 @@ public static class ForestClutter
             new()
             {
                 ResourceName = "Twigs",
-                Mesh = ForestValley.Recentre(ForestAssets.DryBranches, withWind: false),
+                Mesh = ValleyBuilder.Recentre(ForestAssets.DryBranches, withWind: false),
                 Material = PropMaterial(ForestAssets.DryBranches, terrainBlend: 0.5f),
                 Density = 0.05f * density,
                 LayerMask = leaves | needles | moss | dirt,
@@ -228,8 +227,8 @@ public static class ForestClutter
         };
     }
 
-    /// <summary>One mesh node of a prop that is a row of variants, standing on the origin (see <see cref="ForestValley.Recentre"/>).</summary>
-    public static ArrayMesh Part(ForestPropAsset prop, string node, bool withWind) => ForestValley.Recentre(prop, withWind, node);
+    /// <summary>One mesh node of a prop that is a row of variants, standing on the origin (see <see cref="ValleyBuilder.Recentre"/>).</summary>
+    public static ArrayMesh Part(ForestPropAsset prop, string node, bool withWind) => ValleyBuilder.Recentre(prop, withWind, node);
 
     /// <summary>A flat square card of <paramref name="size"/> metres lying 1 cm above the ground, UV 0–1 (the decal-like litter).</summary>
     public static ArrayMesh LitterCard(float size)
@@ -316,4 +315,3 @@ public static class ForestClutter
         return mesh;
     }
 }
-#endif

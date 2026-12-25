@@ -2,7 +2,6 @@ using MainframeEngine;
 
 namespace Forest;
 
-#if MAINFRAME_1X
 /// <summary>
 /// Every setting of the pause menu (ADR 0180), in display order: the Graphics page (display, shadows and light,
 /// atmosphere, camera and post, vegetation), Audio and Controls. Each is applied live through the engine's runtime
@@ -69,14 +68,14 @@ public static class ForestOptions
             Key = "aa", Label = "Anti-aliasing", Page = Graphics, Group = Display, Kind = ForestOptionKind.Choice,
             Choices = ["TAA", "FXAA", "Off"],
             Hint = "TAA smooths leaves and grass in motion; FXAA only geometric edges.",
-            Get = static w => w.Display is { } d ? Math.Max(Array.IndexOf(AntiAliasingModes, d.AntiAliasing), 0) : 0,
-            Set = static (w, v) => { if (w.Display is { } d) d.AntiAliasing = AntiAliasingModes[(int)v]; },
+            Get = static w => Math.Max(Array.IndexOf(AntiAliasingModes, w.Display.AntiAliasing), 0),
+            Set = static (w, v) => { w.Display.AntiAliasing = AntiAliasingModes[(int)v]; },
         },
         new()
         {
             Key = "vsync", Label = "VSync", Page = Graphics, Group = Display, Kind = ForestOptionKind.Toggle,
-            Get = static w => w.Display is { VSync: true } ? 1f : 0f,
-            Set = static (w, v) => { if (w.Display is { } d) d.VSync = v > 0f; },
+            Get = static w => w.Display.VSync ? 1f : 0f,
+            Set = static (w, v) => { w.Display.VSync = v > 0f; },
         },
         new()
         {
@@ -84,14 +83,14 @@ public static class ForestOptions
             Store = ForestOptionStore.Settings, Min = 60f, Max = 110f, Step = 1f, Format = ForestOption.Degrees,
             Hint = "Horizontal field of view while walking.",
             Get = static w => w.Settings.HorizontalFov,
-            Set = static (w, v) => { w.Settings.HorizontalFov = v; w.Player?.ApplySettings(w.Settings); },
+            Set = static (w, v) => { w.Settings.HorizontalFov = v; w.ApplyToPlayer(); },
         },
         new()
         {
             Key = "fps", Label = "Frame rate readout", Page = Graphics, Group = Display, Kind = ForestOptionKind.Toggle,
             Hint = "FPS, the average and the slowest frame, top right (F3).",
-            Get = static w => w.Fps is { Visible: true } ? 1f : 0f,
-            Set = static (w, v) => { if (w.Fps is { } fps) fps.Visible = v > 0f; },
+            Get = static w => w.Fps.Shown ? 1f : 0f,
+            Set = static (w, v) => { w.Fps.Shown = v > 0f; },
         },
 
         // ── Graphics: shadows and light ──────────────────────────────────────────────────────────────────────
@@ -100,59 +99,59 @@ public static class ForestOptions
             Key = "shadow_res", Label = "Shadow resolution", Page = Graphics, Group = Shadows, Kind = ForestOptionKind.Choice,
             Choices = ["512", "1024", "2048", "4096"],
             Hint = "The sun's cascade size in texels. 2048 and 4096 cost several milliseconds under the leaves.",
-            Get = static w => w.Sun is { } sun ? Math.Max(Array.IndexOf(ShadowResolutions, sun.ShadowResolution), 0) : 1,
-            Set = static (w, v) => { if (w.Sun is { } sun) sun.ShadowResolution = ShadowResolutions[(int)v]; },
+            Get = static w => Math.Max(Array.IndexOf(ShadowResolutions, w.Sun.Shadow.Resolution), 0),
+            Set = static (w, v) => { w.Sun.Shadow.Resolution = ShadowResolutions[(int)v]; },
         },
         new()
         {
             Key = "shadow_distance", Label = "Shadow distance", Page = Graphics, Group = Shadows, Kind = ForestOptionKind.Slider,
             Min = 40f, Max = 300f, Step = 10f, Format = ForestOption.Metres,
             Hint = "How far the sun's cascades reach (the far shadow covers the rest).",
-            Get = static w => w.Sun?.ShadowMaxDistance ?? 140f,
-            Set = static (w, v) => { if (w.Sun is { } sun) sun.ShadowMaxDistance = v; },
+            Get = static w => w.Sun.ShadowMaxDistance,
+            Set = static (w, v) => { w.Sun.ShadowMaxDistance = v; },
         },
         new()
         {
             Key = "shadow_cascades", Label = "Shadow cascades", Page = Graphics, Group = Shadows, Kind = ForestOptionKind.Slider,
             Min = 1f, Max = 4f, Step = 1f, Format = ForestOption.Whole,
-            Get = static w => w.Sun?.ShadowCascades ?? 4,
-            Set = static (w, v) => { if (w.Sun is { } sun) sun.ShadowCascades = (int)v; },
+            Get = static w => w.Sun.ShadowCascades,
+            Set = static (w, v) => { w.Sun.ShadowCascades = (int)v; },
         },
         new()
         {
             Key = "tree_far_shadows", Label = "Distant tree shadows", Page = Graphics, Group = Shadows, Kind = ForestOptionKind.Slider,
             Min = 0.2f, Max = 1f, Step = 0.05f, Format = ForestOption.Percent,
             Hint = "How dense the shadows of trees past 55 m are. Lower lets more sun through distant canopies; higher shades them like near trees.",
-            Get = static w => w.Trees?.ImpostorShadowDensity ?? 0.8f,
-            Set = static (w, v) => { if (w.Trees is { } t) t.ImpostorShadowDensity = v; },
+            Get = static w => w.Trees.ImpostorShadowDensity,
+            Set = static (w, v) => { w.Trees.ImpostorShadowDensity = v; },
         },
         new()
         {
             Key = "pcss", Label = "Soft shadows (PCSS)", Page = Graphics, Group = Shadows, Kind = ForestOptionKind.Toggle,
             Hint = "Penumbrae that widen with the distance to the caster, from the sun's 0.5° disc.",
-            Get = static w => w.Sun is { LightAngularDistance: > 0f } ? 1f : 0f,
-            Set = static (w, v) => { if (w.Sun is { } sun) sun.LightAngularDistance = v > 0f ? w.BaseAngularDistance : 0f; },
+            Get = static w => w.Sun.LightAngularDistance > 0f ? 1f : 0f,
+            Set = static (w, v) => { w.Sun.LightAngularDistance = v > 0f ? w.BaseAngularDistance : 0f; },
         },
         new()
         {
             Key = "contact_shadows", Label = "Contact shadows", Page = Graphics, Group = Shadows, Kind = ForestOptionKind.Toggle,
             Hint = "Screen-space shadows for the small things the cascades miss (grass, pebbles).",
-            Get = static w => w.Sun is { ContactShadows: true } ? 1f : 0f,
-            Set = static (w, v) => { if (w.Sun is { } sun) sun.ContactShadows = v > 0f; },
+            Get = static w => w.Sun.ContactShadows ? 1f : 0f,
+            Set = static (w, v) => { w.Sun.ContactShadows = v > 0f; },
         },
         new()
         {
             Key = "ssao", Label = "Ambient occlusion", Page = Graphics, Group = Shadows, Kind = ForestOptionKind.Toggle,
             Hint = "GTAO: contact darkening in creases, under rocks and between roots.",
-            Get = static w => w.Profile is { SsaoEnabled: true } ? 1f : 0f,
-            Set = static (w, v) => { if (w.Profile is { } p) p.SsaoEnabled = v > 0f; },
+            Get = static w => w.Profile.SsaoEnabled ? 1f : 0f,
+            Set = static (w, v) => { w.Profile.SsaoEnabled = v > 0f; },
         },
         new()
         {
             Key = "ssao_intensity", Label = "Occlusion strength", Page = Graphics, Group = Shadows, Kind = ForestOptionKind.Slider,
             Min = 0f, Max = 3f, Step = 0.1f, DimWhen = "!ssao",
-            Get = static w => w.Profile?.SsaoIntensity ?? 1f,
-            Set = static (w, v) => { if (w.Profile is { } p) p.SsaoIntensity = v; },
+            Get = static w => w.Profile.SsaoIntensity,
+            Set = static (w, v) => { w.Profile.SsaoIntensity = v; },
         },
 
         // ── Graphics: atmosphere ─────────────────────────────────────────────────────────────────────────────
@@ -161,37 +160,37 @@ public static class ForestOptions
             Key = "haze", Label = "Haze", Page = Graphics, Group = Atmosphere, Kind = ForestOptionKind.Slider,
             Min = 0f, Max = 4f, Step = 0.05f, Format = ForestOption.Percent,
             Hint = "The distance fog's density (aerial perspective), relative to the Forest's look.",
-            Get = static w => w.Environment is { } e && w.BaseFogDensity > 0f ? e.FogDensity / w.BaseFogDensity : 1f,
-            Set = static (w, v) => { if (w.Environment is { } e) e.FogDensity = w.BaseFogDensity * v; },
+            Get = static w => w.BaseFogDensity > 0f ? w.Environment.FogDensity / w.BaseFogDensity : 1f,
+            Set = static (w, v) => { w.Environment.FogDensity = w.BaseFogDensity * v; },
         },
         new()
         {
             Key = "volumetric_fog", Label = "Volumetric fog", Page = Graphics, Group = Atmosphere, Kind = ForestOptionKind.Toggle,
             Hint = "Lit, shadowed air: the rays between the trees.",
-            Get = static w => w.Environment is { VolumetricFogEnabled: true } ? 1f : 0f,
-            Set = static (w, v) => { if (w.Environment is { } e) e.VolumetricFogEnabled = v > 0f; },
+            Get = static w => w.Environment.VolumetricFogEnabled ? 1f : 0f,
+            Set = static (w, v) => { w.Environment.VolumetricFogEnabled = v > 0f; },
         },
         new()
         {
             Key = "volumetric_density", Label = "Fog density", Page = Graphics, Group = Atmosphere, Kind = ForestOptionKind.Slider,
             Min = 0f, Max = 4f, Step = 0.05f, Format = ForestOption.Percent, DimWhen = "!volumetric_fog",
-            Get = static w => w.Environment is { } e && w.BaseVolumetricFogDensity > 0f ? e.VolumetricFogDensity / w.BaseVolumetricFogDensity : 1f,
-            Set = static (w, v) => { if (w.Environment is { } e) e.VolumetricFogDensity = w.BaseVolumetricFogDensity * v; },
+            Get = static w => w.BaseVolumetricFogDensity > 0f ? w.Environment.VolumetricFogDensity / w.BaseVolumetricFogDensity : 1f,
+            Set = static (w, v) => { w.Environment.VolumetricFogDensity = w.BaseVolumetricFogDensity * v; },
         },
         new()
         {
             Key = "light_shafts", Label = "Screen-space light shafts", Page = Graphics, Group = Atmosphere, Kind = ForestOptionKind.Toggle,
             Hint = "Radial shafts from the sun on screen, on top of the volumetric fog (off in the Forest's look).",
-            Get = static w => w.Profile is { LightShaftsEnabled: true } ? 1f : 0f,
-            Set = static (w, v) => { if (w.Profile is { } p) p.LightShaftsEnabled = v > 0f; },
+            Get = static w => w.Profile.LightShaftsEnabled ? 1f : 0f,
+            Set = static (w, v) => { w.Profile.LightShaftsEnabled = v > 0f; },
         },
         new()
         {
             Key = "wind", Label = "Wind", Page = Graphics, Group = Atmosphere, Kind = ForestOptionKind.Slider,
             Min = 0f, Max = 4f, Step = 0.05f, Format = ForestOption.Percent,
             Hint = "The trees', grass's and wind sound's strength.",
-            Get = static w => w.Environment is { } e && w.BaseWindStrength > 0f ? e.WindStrength / w.BaseWindStrength : 1f,
-            Set = static (w, v) => { if (w.Environment is { } e) e.WindStrength = (w.BaseWindStrength > 0f ? w.BaseWindStrength : 0.35f) * v; },
+            Get = static w => w.BaseWindStrength > 0f ? w.Environment.WindStrength / w.BaseWindStrength : 1f,
+            Set = static (w, v) => { w.Environment.WindStrength = (w.BaseWindStrength > 0f ? w.BaseWindStrength : 0.35f) * v; },
         },
         new()
         {
@@ -215,8 +214,8 @@ public static class ForestOptions
         {
             Key = "tonemapper", Label = "Tonemapper", Page = Graphics, Group = Lens, Kind = ForestOptionKind.Choice,
             Choices = ["AgX", "ACES", "Filmic", "Reinhard"],
-            Get = static w => w.Profile is { } p ? Math.Max(Array.IndexOf(Tonemappers, p.Tonemapper), 0) : 0,
-            Set = static (w, v) => { if (w.Profile is { } p) p.Tonemapper = Tonemappers[(int)v]; },
+            Get = static w => Math.Max(Array.IndexOf(Tonemappers, w.Profile.Tonemapper), 0),
+            Set = static (w, v) => { w.Profile.Tonemapper = Tonemappers[(int)v]; },
         },
         new()
         {
@@ -224,14 +223,14 @@ public static class ForestOptions
             Min = -2f, Max = 2f, Step = 0.1f, Format = ForestOption.Ev,
             Hint = "Exposure compensation in stops, with or without auto exposure.",
             Get = static w => w.Profile is { TonemapExposure: > 0f } p ? MathF.Log2(p.TonemapExposure / w.BaseTonemapExposure) : 0f,
-            Set = static (w, v) => { if (w.Profile is { } p) p.TonemapExposure = w.BaseTonemapExposure * MathF.Pow(2f, v); },
+            Set = static (w, v) => { w.Profile.TonemapExposure = w.BaseTonemapExposure * MathF.Pow(2f, v); },
         },
         new()
         {
             Key = "auto_exposure", Label = "Auto exposure", Page = Graphics, Group = Lens, Kind = ForestOptionKind.Toggle,
             Hint = "Eye adaptation between the sunlit glade and the shade under the pines.",
-            Get = static w => w.Profile is { AutoExposureEnabled: true } ? 1f : 0f,
-            Set = static (w, v) => { if (w.Profile is { } p) p.AutoExposureEnabled = v > 0f; },
+            Get = static w => w.Profile.AutoExposureEnabled ? 1f : 0f,
+            Set = static (w, v) => { w.Profile.AutoExposureEnabled = v > 0f; },
         },
         new()
         {
@@ -241,66 +240,60 @@ public static class ForestOptions
             Get = static w => w.Profile is { GlowEnabled: true } p ? p.GlowIntensity / w.BaseGlowIntensity : 0f,
             Set = static (w, v) =>
             {
-                if (w.Profile is not { } p)
-                    return;
-                p.GlowEnabled = v > 0f;
+                w.Profile.GlowEnabled = v > 0f;
                 if (v > 0f)
-                    p.GlowIntensity = w.BaseGlowIntensity * v;
+                    w.Profile.GlowIntensity = w.BaseGlowIntensity * v;
             },
         },
         new()
         {
             Key = "grade", Label = "Colour grade", Page = Graphics, Group = Lens, Kind = ForestOptionKind.Toggle,
             Hint = "The Forest's morning LUT, fitted to Unreal forest references.",
-            Get = static w => w.Profile is { AdjustmentEnabled: true } ? 1f : 0f,
-            Set = static (w, v) => { if (w.Profile is { } p) p.AdjustmentEnabled = v > 0f; },
+            Get = static w => w.Profile.AdjustmentEnabled ? 1f : 0f,
+            Set = static (w, v) => { w.Profile.AdjustmentEnabled = v > 0f; },
         },
         new()
         {
             Key = "dof", Label = "Depth of field", Page = Graphics, Group = Lens, Kind = ForestOptionKind.Toggle,
             Hint = "Blurs the distance beyond the focus distance.",
-            Get = static w => w.Lens is { DofBlurFarEnabled: true } ? 1f : 0f,
+            Get = static w => w.Lens.DofBlurFarEnabled ? 1f : 0f,
             Set = static (w, v) =>
             {
-                if (w.Lens is not { } lens)
-                    return;
-                lens.DofBlurFarEnabled = v > 0f;
-                lens.DofQuality = DepthOfFieldQuality.High;
+                w.Lens.DofBlurFarEnabled = v > 0f;
+                w.Lens.DofQuality = DepthOfFieldQuality.High;
             },
         },
         new()
         {
             Key = "dof_distance", Label = "Focus distance", Page = Graphics, Group = Lens, Kind = ForestOptionKind.Slider,
             Min = 2f, Max = 80f, Step = 1f, Format = ForestOption.Metres, DimWhen = "!dof",
-            Get = static w => w.Lens?.DofBlurFarDistance ?? 10f,
+            Get = static w => w.Lens.DofBlurFarDistance,
             Set = static (w, v) =>
             {
-                if (w.Lens is not { } lens)
-                    return;
-                lens.DofBlurFarDistance = v;
-                lens.DofBlurFarTransition = v * 1.5f;
+                w.Lens.DofBlurFarDistance = v;
+                w.Lens.DofBlurFarTransition = v * 1.5f;
             },
         },
         new()
         {
             Key = "grain", Label = "Film grain", Page = Graphics, Group = Lens, Kind = ForestOptionKind.Slider,
             Min = 0f, Max = 1f, Step = 0.05f, Format = ForestOption.Percent,
-            Get = static w => (w.Lens?.FilmGrainIntensity ?? 0f) / MaxGrain,
-            Set = static (w, v) => { if (w.Lens is { } lens) lens.FilmGrainIntensity = v * MaxGrain; },
+            Get = static w => w.Lens.FilmGrainIntensity / MaxGrain,
+            Set = static (w, v) => { w.Lens.FilmGrainIntensity = v * MaxGrain; },
         },
         new()
         {
             Key = "vignette", Label = "Vignette", Page = Graphics, Group = Lens, Kind = ForestOptionKind.Slider,
             Min = 0f, Max = 1f, Step = 0.05f, Format = ForestOption.Percent,
-            Get = static w => w.Lens?.VignetteIntensity ?? 0f,
-            Set = static (w, v) => { if (w.Lens is { } lens) lens.VignetteIntensity = v; },
+            Get = static w => w.Lens.VignetteIntensity,
+            Set = static (w, v) => { w.Lens.VignetteIntensity = v; },
         },
         new()
         {
             Key = "aberration", Label = "Chromatic aberration", Page = Graphics, Group = Lens, Kind = ForestOptionKind.Slider,
             Min = 0f, Max = 1f, Step = 0.05f, Format = ForestOption.Percent,
-            Get = static w => (w.Lens?.ChromaticAberrationIntensity ?? 0f) / MaxAberration,
-            Set = static (w, v) => { if (w.Lens is { } lens) lens.ChromaticAberrationIntensity = v * MaxAberration; },
+            Get = static w => w.Lens.ChromaticAberrationIntensity / MaxAberration,
+            Set = static (w, v) => { w.Lens.ChromaticAberrationIntensity = v * MaxAberration; },
         },
 
         // ── Graphics: vegetation ─────────────────────────────────────────────────────────────────────────────
@@ -309,37 +302,35 @@ public static class ForestOptions
             Key = "grass_density", Label = "Ground cover density", Page = Graphics, Group = Vegetation, Kind = ForestOptionKind.Slider,
             Min = 0.1f, Max = 1f, Step = 0.05f, Format = ForestOption.Percent,
             Hint = "Grass, ferns, flowers and clutter: the share drawn (fewer is faster).",
-            Get = static w => w.Terrain?.FoliageDensityScale ?? 1f,
-            Set = static (w, v) => { if (w.Terrain is { } t) t.FoliageDensityScale = v; },
+            Get = static w => w.Terrain.FoliageDensity,
+            Set = static (w, v) => { w.Terrain.FoliageDensity = v; },
         },
         new()
         {
             Key = "grass_distance", Label = "Ground cover distance", Page = Graphics, Group = Vegetation, Kind = ForestOptionKind.Slider,
             Min = 0.25f, Max = 2f, Step = 0.05f, Format = ForestOption.Percent,
             Hint = "How far the ground cover is drawn (grass reaches 36 m at 100 %).",
-            Get = static w => w.Terrain?.FoliageDistanceScale ?? 1f,
-            Set = static (w, v) => { if (w.Terrain is { } t) t.FoliageDistanceScale = v; },
+            Get = static w => w.Terrain.FoliageDistance,
+            Set = static (w, v) => { w.Terrain.FoliageDistance = v; },
         },
         new()
         {
             Key = "tree_detail", Label = "Tree detail distance", Page = Graphics, Group = Vegetation, Kind = ForestOptionKind.Slider,
             Min = 60f, Max = 250f, Step = 5f, Format = ForestOption.Metres,
             Hint = "Where trees become flat impostors. Further keeps distant crowns full, at a cost in frame time.",
-            Get = static w => w.Trees?.ImpostorDistance ?? 85f,
-            Set = static (w, v) => { if (w.Trees is { } t) t.ImpostorDistance = v; },
+            Get = static w => w.Trees.ImpostorDistance,
+            Set = static (w, v) => { w.Trees.ImpostorDistance = v; },
         },
         new()
         {
             Key = "tree_lod", Label = "Tree mesh LOD distance", Page = Graphics, Group = Vegetation, Kind = ForestOptionKind.Slider,
             Min = 1f, Max = 2f, Step = 0.05f, Format = ForestOption.Percent,
             Hint = "How far trees keep their finer meshes (the first switch is at 22 m at 100 %). Their sun shadows follow.",
-            Get = static w => w.Trees is { } t && w.BaseTreeLod1 > 0f ? t.Lod1Distance / w.BaseTreeLod1 : 1f,
+            Get = static w => w.BaseTreeLod1 > 0f ? w.Trees.Lod1Distance / w.BaseTreeLod1 : 1f,
             Set = static (w, v) =>
             {
-                if (w.Trees is not { } t)
-                    return;
-                t.Lod1Distance = w.BaseTreeLod1 * v;
-                t.Lod2Distance = w.BaseTreeLod2 * v;
+                w.Trees.Lod1Distance = w.BaseTreeLod1 * v;
+                w.Trees.Lod2Distance = w.BaseTreeLod2 * v;
             },
         },
         new()
@@ -347,19 +338,18 @@ public static class ForestOptions
             Key = "tree_distance", Label = "Tree draw distance", Page = Graphics, Group = Vegetation, Kind = ForestOptionKind.Slider,
             Min = 250f, Max = 1500f, Step = 50f, Format = ForestOption.Metres,
             Hint = "Where trees stop being drawn. 1500 m reaches across the whole valley.",
-            Get = static w => w.Trees?.MaxDistance ?? 400f,
-            Set = static (w, v) => { if (w.Trees is { } t) t.MaxDistance = v; },
+            Get = static w => w.Trees.MaxDistance,
+            Set = static (w, v) => { w.Trees.MaxDistance = v; },
         },
         new()
         {
             Key = "bush_distance", Label = "Bush draw distance", Page = Graphics, Group = Vegetation, Kind = ForestOptionKind.Slider,
             Min = 40f, Max = 225f, Step = 5f, Format = ForestOption.Metres,
             Hint = "Where bushes stop being drawn; their LODs move with it.",
-            Get = static w => w.Bushes?.MaxDistance ?? 75f,
+            Get = static w => w.Bushes.MaxDistance,
             Set = static (w, v) =>
             {
-                if (w.Bushes is not { } b)
-                    return;
+                ref var b = ref w.Bushes;
                 var scale = v / w.BaseBushDistance;
                 b.Lod1Distance = w.BaseBushLod1 * scale;
                 b.Lod2Distance = w.BaseBushLod2 * scale;
@@ -371,8 +361,8 @@ public static class ForestOptions
             Key = "terrain_detail", Label = "Terrain detail", Page = Graphics, Group = Vegetation, Kind = ForestOptionKind.Slider,
             Min = 0.5f, Max = 2f, Step = 0.05f, Format = ForestOption.Percent,
             Hint = "How far the ground keeps its finer LOD levels.",
-            Get = static w => w.Terrain?.LodBias ?? 1f,
-            Set = static (w, v) => { if (w.Terrain is { } t) t.LodBias = v; },
+            Get = static w => w.Terrain.LodBias,
+            Set = static (w, v) => { w.Terrain.LodBias = v; },
         },
 
         // ── Audio ────────────────────────────────────────────────────────────────────────────────────────────
@@ -384,7 +374,7 @@ public static class ForestOptions
         {
             Key = "mute", Label = "Mute", Page = Audio, Group = "Volume", Kind = ForestOptionKind.Toggle, Store = ForestOptionStore.Settings,
             Get = static w => w.Settings.Audio.Muted ? 1f : 0f,
-            Set = static (w, v) => { w.Settings.Audio.Muted = v > 0f; w.Audio?.ApplySettings(w.Settings.Audio); },
+            Set = static (w, v) => { w.Settings.Audio.Muted = v > 0f; w.ApplyAudio(); },
         },
 
         // ── Controls ─────────────────────────────────────────────────────────────────────────────────────────
@@ -394,28 +384,28 @@ public static class ForestOptions
             Store = ForestOptionStore.Settings, Min = 0.02f, Max = 0.5f, Step = 0.01f,
             Hint = "Degrees per mouse count.",
             Get = static w => w.Settings.MouseSensitivity,
-            Set = static (w, v) => { w.Settings.MouseSensitivity = v; w.Player?.ApplySettings(w.Settings); },
+            Set = static (w, v) => { w.Settings.MouseSensitivity = v; w.ApplyToPlayer(); },
         },
         new()
         {
             Key = "invert_y", Label = "Invert look", Page = Controls, Group = "Look", Kind = ForestOptionKind.Toggle,
             Store = ForestOptionStore.Settings,
             Get = static w => w.Settings.InvertY ? 1f : 0f,
-            Set = static (w, v) => { w.Settings.InvertY = v > 0f; w.Player?.ApplySettings(w.Settings); },
+            Set = static (w, v) => { w.Settings.InvertY = v > 0f; w.ApplyToPlayer(); },
         },
         new()
         {
             Key = "pad_look", Label = "Gamepad look speed", Page = Controls, Group = "Look", Kind = ForestOptionKind.Slider,
             Store = ForestOptionStore.Settings, Min = 40f, Max = 400f, Step = 10f, Format = static v => ForestOption.Whole(v) + "°/s",
             Get = static w => w.Settings.GamepadLookSpeed,
-            Set = static (w, v) => { w.Settings.GamepadLookSpeed = v; w.Player?.ApplySettings(w.Settings); },
+            Set = static (w, v) => { w.Settings.GamepadLookSpeed = v; w.ApplyToPlayer(); },
         },
         new()
         {
             Key = "head_bob", Label = "Head bob", Page = Controls, Group = "Look", Kind = ForestOptionKind.Toggle,
             Store = ForestOptionStore.Settings,
             Get = static w => w.Settings.HeadBob ? 1f : 0f,
-            Set = static (w, v) => { w.Settings.HeadBob = v > 0f; w.Player?.ApplySettings(w.Settings); },
+            Set = static (w, v) => { w.Settings.HeadBob = v > 0f; w.ApplyToPlayer(); },
         },
     ];
 
@@ -442,7 +432,6 @@ public static class ForestOptions
         Hint = hint,
         DimWhen = "mute",
         Get = w => get(w.Settings.Audio),
-        Set = (w, v) => { set(w.Settings.Audio, v); w.Audio?.ApplySettings(w.Settings.Audio); },
+        Set = (w, v) => { set(w.Settings.Audio, v); w.ApplyAudio(); },
     };
 }
-#endif

@@ -1,5 +1,7 @@
 using System.Numerics;
 using MainframeEngine;
+using MainframeEngine.Ecs;
+using Trees3D = MainframeEngine.Ecs.Forest;
 
 namespace Forest;
 
@@ -31,42 +33,54 @@ public sealed class RendererDisplay(IRenderer renderer, IVulkanContext vulkan) :
         tree?.Servers.Render is { Vulkan: { } vulkan } render ? new RendererDisplay(render.Renderer, vulkan) : null;
 }
 
-#if MAINFRAME_1X
 /// <summary>
-/// What the pause menu's options act on (ADR 0180): the Forest scene's sun, environment, post profile, lens, probes,
-/// terrain, player, audio and frame-rate readout, the renderer, and the player's <see cref="ForestSettings"/>. Built by
-/// <see cref="Capture"/>, which also records the scene's own values: the defaults of the <see cref="ForestOptionStore.Scene"/>
-/// options and the baselines the relative ones (haze, glow, wind: "100 %") scale.
+/// What the pause menu's options act on (ADR 0180): the Forest's sun, environment, post profile, lens, probes, terrain, player, audio and frame-rate readout, the
+/// renderer, and the player's <see cref="ForestSettings"/>. <see cref="Capture"/> finds them and records the scene's own values: the defaults of the
+/// <see cref="ForestOptionStore.Scene"/> options and the baselines the relative ones (haze, glow, wind: "100 %") scale. What the scene does not have is a value of its own
+/// here, so an option of it changes nothing.
 /// </summary>
-public sealed class ForestWorld
+/// <param name="world">The world, or null for the defaults only.</param>
+/// <param name="display">The renderer's switches, or null without a renderer.</param>
+/// <param name="settings">The persisted settings the options read and write.</param>
+public sealed class ForestWorld(World? world, IForestDisplay? display, ForestSettings settings)
 {
+    private readonly SceneEnvironment _noEnvironment = new();
+    private readonly PostProcessProfile _noProfile = new();
+    private readonly CameraAttributesPractical _noLens = new();
+    private Entity _sun, _probes, _terrain, _trees, _bushes, _player, _fps;
+    private DirectionalLightSource _noSun = new();
+    private LocalTransform _noPlace = new();
+    private LightProbeBake _noProbes;
+    private Terrain _noTerrain = new();
+    private Trees3D _noTrees = new(), _noBushes = new();
+    private FirstPersonController _noPlayer = new();
+    private FpsHud _noFps = new() { Shown = false };
+
     /// <summary>The persisted settings the options read and write.</summary>
-    public ForestSettings Settings { get; set; } = new();
+    public ForestSettings Settings { get; } = settings;
 
-    public WorldEnvironment? Environment { get; set; }
+    /// <summary>The renderer's switches.</summary>
+    public IForestDisplay Display { get; } = display ?? new NoDisplay();
 
-    public PostProcessProfile? Profile => Environment?.PostProcess;
+    public SceneEnvironment Environment => world?.Resource<SceneEnvironment>() ?? _noEnvironment;
 
-    public CameraAttributesPractical? Lens => Environment?.CameraAttributes;
+    public PostProcessProfile Profile => Environment.PostProcess ?? _noProfile;
 
-    public DirectionalLight3D? Sun { get; set; }
+    public CameraAttributesPractical Lens => Environment.CameraAttributes ?? _noLens;
 
-    public LightProbeVolume? Probes { get; set; }
+    public ref DirectionalLightSource Sun => ref Of(_sun, ref _noSun);
 
-    public Terrain3D? Terrain { get; set; }
+    public ref Terrain Terrain => ref Of(_terrain, ref _noTerrain);
 
     /// <summary>The valley's trees (not the bushes or the mountains' far conifers).</summary>
-    public TreeScatter? Trees { get; set; }
+    public ref Trees3D Trees => ref Of(_trees, ref _noTrees);
 
-    public TreeScatter? Bushes { get; set; }
+    public ref Trees3D Bushes => ref Of(_bushes, ref _noBushes);
 
-    public FirstPersonController? Player { get; set; }
+    public ref FpsHud Fps => ref Of(_fps, ref _noFps);
 
-    public ForestAudio? Audio { get; set; }
-
-    public FpsHud? Fps { get; set; }
-
-    public IForestDisplay? Display { get; set; }
+    /// <summary>Whether there is a player to come back to.</summary>
+    public bool HasPlayer => !_player.IsNull;
 
     /// <summary>The upscaler choice: 0 TAAU, 1 FSR 1, 2 native resolution (<see cref="ApplyScaling"/>).</summary>
     public int Upscaler { get; set; }
@@ -101,59 +115,49 @@ public sealed class ForestWorld
     public Dictionary<string, float> Defaults { get; } = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// Finds what the options act on in <paramref name="scene"/> (by type, anywhere below it) and records the defaults
-    /// and baselines. Call it before applying saved settings or <c>--set</c> overrides.
+    /// Finds what the options act on and records the defaults and baselines. Call it once the valley is there, before applying saved settings or <c>--option</c>s.
     /// </summary>
-    public static ForestWorld Capture(Node scene, IForestDisplay? display, ForestSettings settings)
+    public void Capture()
     {
-        var world = new ForestWorld
+        if (world is not null)
         {
-            Settings = settings,
-            Environment = Find<WorldEnvironment>(scene),
-            Sun = Find<DirectionalLight3D>(scene),
-            Probes = Find<LightProbeVolume>(scene),
-            Terrain = Find<Terrain3D>(scene),
-            Trees = Find<ForestValley>(scene)?.Forest,
-            Bushes = Find<ForestValley>(scene)?.Bushes,
-            Player = Find<FirstPersonController>(scene),
-            Audio = Find<ForestAudio>(scene),
-            Fps = Find<FpsHud>(scene),
-            Display = display,
-        };
-        world.CaptureBaselines();
-        return world;
+            _sun = First<DirectionalLightSource>(world);
+            _probes = First<LightProbeBake>(world);
+            _player = First<FirstPersonController>(world);
+            _fps = First<FpsHud>(world);
+            var valley = world.Resource<Valley>();
+            (_terrain, _trees, _bushes) = (valley.Find("Terrain"), valley.Find("Trees"), valley.Find("Bushes"));
+        }
+
+        CaptureBaselines();
+    }
+
+    /// <summary>Gives the player the look settings.</summary>
+    public void ApplyToPlayer() => Of(_player, ref _noPlayer).ApplySettings(Settings);
+
+    /// <summary>Sets the buses' volumes.</summary>
+    public void ApplyAudio()
+    {
+        if (world is not null)
+            world.Resource<ForestMix>().Apply(Settings.Audio);
     }
 
     /// <summary>Records the baselines, the upscaler state and every scene option's current value as its default.</summary>
     public void CaptureBaselines()
     {
-        if (Environment is { } env)
-        {
-            BaseFogDensity = env.FogDensity;
-            BaseVolumetricFogDensity = env.VolumetricFogDensity;
-            BaseWindStrength = env.WindStrength;
-        }
-
-        if (Profile is { } profile)
-        {
-            BaseGlowIntensity = profile.GlowIntensity > 0f ? profile.GlowIntensity : 0.3f;
-            BaseTonemapExposure = profile.TonemapExposure > 0f ? profile.TonemapExposure : 1f;
-        }
-
-        if (Sun is { LightAngularDistance: > 0f } sun)
-            BaseAngularDistance = sun.LightAngularDistance;
-        if (Sun is not null)
-            BaseSunAngles = SunAngles();
-        if (Trees is { } trees)
-            (BaseTreeLod1, BaseTreeLod2) = (trees.Lod1Distance, trees.Lod2Distance);
-        if (Bushes is { } bushes)
-            (BaseBushLod1, BaseBushLod2, BaseBushDistance) = (bushes.Lod1Distance, bushes.Lod2Distance, bushes.MaxDistance);
-        if (Display is { } display)
-        {
-            var scale = display.Scaling3DScale;
-            Upscaler = scale >= 0.999f ? 2 : display.Scaling3DMode == Scaling3DMode.Fsr ? 1 : 0;
-            RenderScale = scale >= 0.999f ? 0.75f : scale;
-        }
+        BaseFogDensity = Environment.FogDensity;
+        BaseVolumetricFogDensity = Environment.VolumetricFogDensity;
+        BaseWindStrength = Environment.WindStrength;
+        BaseGlowIntensity = Profile.GlowIntensity > 0f ? Profile.GlowIntensity : 0.3f;
+        BaseTonemapExposure = Profile.TonemapExposure > 0f ? Profile.TonemapExposure : 1f;
+        if (Sun.LightAngularDistance > 0f)
+            BaseAngularDistance = Sun.LightAngularDistance;
+        BaseSunAngles = SunAngles();
+        (BaseTreeLod1, BaseTreeLod2) = (Trees.Lod1Distance, Trees.Lod2Distance);
+        (BaseBushLod1, BaseBushLod2, BaseBushDistance) = (Bushes.Lod1Distance, Bushes.Lod2Distance, Bushes.MaxDistance);
+        var scale = Display.Scaling3DScale;
+        Upscaler = scale >= 0.999f ? 2 : Display.Scaling3DMode == Scaling3DMode.Fsr ? 1 : 0;
+        RenderScale = scale >= 0.999f ? 0.75f : scale;
 
         Defaults.Clear();
         foreach (var option in ForestOptions.All)
@@ -168,7 +172,7 @@ public sealed class ForestWorld
             return Defaults.TryGetValue(option.Key, out var value) ? value : option.Clamp(option.Get(this));
         if (option.Store == ForestOptionStore.Derived)
             return option.Default;
-        var fresh = new ForestWorld { Settings = new ForestSettings() };
+        var fresh = new ForestWorld(null, null, new ForestSettings());
         return option.Clamp(option.Get(fresh));
     }
 
@@ -217,25 +221,23 @@ public sealed class ForestWorld
     /// <summary>Applies <see cref="Upscaler"/> and <see cref="RenderScale"/> to the renderer.</summary>
     public void ApplyScaling()
     {
-        if (Display is not { } display)
-            return;
         if (Upscaler == 2)
         {
-            display.Scaling3DScale = 1f;
+            Display.Scaling3DScale = 1f;
             return;
         }
 
-        display.Scaling3DMode = Upscaler == 1 ? Scaling3DMode.Fsr : Scaling3DMode.Taau;
-        display.Scaling3DScale = RenderScale;
+        Display.Scaling3DMode = Upscaler == 1 ? Scaling3DMode.Fsr : Scaling3DMode.Taau;
+        Display.Scaling3DScale = RenderScale;
     }
 
     /// <summary>The sun's elevation above the horizon and azimuth from north (clockwise, degrees), from its rotation.</summary>
     public (float Elevation, float Azimuth) SunAngles()
     {
-        if (Sun is null)
+        if (_sun.IsNull)
             return (ValleyLayout.SunElevationDegrees, ValleyLayout.SunAzimuthDegrees);
         // The light shines along its −Z: +Z is towards the sun (ValleyLayout.TowardsSun's convention, north −Z).
-        var towards = Vector3.Transform(Vector3.UnitZ, Sun.Rotation);
+        var towards = Vector3.Transform(Vector3.UnitZ, SunPlace.Rotation);
         var elevation = float.RadiansToDegrees(MathF.Asin(Math.Clamp(towards.Y, -1f, 1f)));
         var azimuth = float.RadiansToDegrees(MathF.Atan2(towards.X, -towards.Z));
         if (azimuth < 0f)
@@ -249,32 +251,44 @@ public sealed class ForestWorld
     public (float Elevation, float Azimuth) BaseSunAngles { get; set; } = (ValleyLayout.SunElevationDegrees, ValleyLayout.SunAzimuthDegrees);
 
     /// <summary>
-    /// Points the sun (ForestScene's convention: pitch down by the elevation, then turn from north to the azimuth). Away
-    /// from the baked direction the probes stop baking when stale (<see cref="LightProbeVolume.BakeWhenStale"/>): their
+    /// Points the sun (pitch down by the elevation, then turn from north to the azimuth). Away
+    /// from the baked direction the probes stop baking when stale (<see cref="LightProbeBake.WhenStale"/>): their
     /// bake no longer matches the sun on purpose, and a minute-long background bake per launch (or per slider move before
     /// the first check) would take the probes away meanwhile. The lighting is approximate, as the menu says.
     /// </summary>
     public void SetSunAngles(float elevation, float azimuth)
     {
-        if (Sun is null)
+        if (_sun.IsNull)
             return;
-        Sun.RotationDegrees = new Vector3(-elevation, 180f - azimuth, 0f);
-        if (Probes is { } probes && (MathF.Abs(elevation - BaseSunAngles.Elevation) > 0.5f || MathF.Abs(azimuth - BaseSunAngles.Azimuth) > 0.5f))
-            probes.BakeWhenStale = false;
+        SunPlace.Rotation = Quaternion.CreateFromYawPitchRoll(float.DegreesToRadians(180f - azimuth), float.DegreesToRadians(-elevation), 0f);
+        if (MathF.Abs(elevation - BaseSunAngles.Elevation) > 0.5f || MathF.Abs(azimuth - BaseSunAngles.Azimuth) > 0.5f)
+            Of(_probes, ref _noProbes).WhenStale = false;
     }
 
-    private static T? Find<T>(Node node) where T : Node
-    {
-        if (node is T match)
-            return match;
-        var children = node.Children;
-        for (var i = 0; i < children.Count; i++)
-        {
-            if (Find<T>(children[i]) is { } found)
-                return found;
-        }
+    private ref LocalTransform SunPlace => ref Of(_sun, ref _noPlace);
 
-        return null;
+    private ref T Of<T>(Entity entity, ref T none) where T : unmanaged
+    {
+        if (world is not null && world.IsAlive(entity) && world.Has<T>(entity))
+            return ref world.Get<T>(entity);
+        return ref none;
+    }
+
+    private static Entity First<T>(World world) where T : unmanaged
+    {
+        foreach (var chunk in world.Query<T>())
+            return chunk.Entities[0];
+        return default;
+    }
+
+    private sealed class NoDisplay : IForestDisplay
+    {
+        public AntiAliasing AntiAliasing { get; set; }
+
+        public Scaling3DMode Scaling3DMode { get; set; }
+
+        public float Scaling3DScale { get; set; } = 0.75f;
+
+        public bool VSync { get; set; }
     }
 }
-#endif

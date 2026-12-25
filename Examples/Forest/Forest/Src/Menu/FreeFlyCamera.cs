@@ -7,99 +7,70 @@ namespace Forest;
 /// <summary>
 /// The Cameras page's free camera (ADR 0180): mouse or right-stick look, <c>move_*</c> to fly in the view's frame,
 /// <c>jump</c> up, <c>crouch</c> down, <c>sprint</c> four times faster. No collision. A click recaptures the mouse.
-/// Allocation-free per frame.
 /// </summary>
-[Component]
-public struct FreeFlyCamera : ITag;
-
-/// <summary>What FreeFlyCamera did.</summary>
-public static partial class FreeFlyCameraSystems
+public struct FreeFlyCamera()
 {
-    [System]
-    private static void OnInput(EventReader<ActionInput> input)
+    /// <summary>It listens to the player.</summary>
+    public bool Enabled = true;
+
+    /// <summary>Metres per second (× 4 with <c>sprint</c>).</summary>
+    public float Speed = 6f;
+
+    /// <summary>Degrees per mouse count.</summary>
+    public float MouseSensitivity = 0.1f;
+
+    /// <summary>Degrees per second at full right-stick deflection.</summary>
+    public float GamepadLookSpeed = 140f;
+
+    public bool InvertY;
+
+    /// <summary>The view in radians, as a <see cref="Walker"/>'s.</summary>
+    public float Yaw, Pitch;
+
+    /// <summary>Looks along <paramref name="forward"/> (no roll).</summary>
+    public void LookAlong(Vector3 forward)
     {
-        // 1.x, to be ported here (docs/upgrade/2.0/patterns.md):
-        // protected override void OnInput(InputEvent inputEvent)
-        // {
-        //     if (Tree is not { } tree)
-        //         return;
-        //     switch (inputEvent)
-        //     {
-        //         case InputEventMouseMotion motion when tree.Input.MouseMode == MouseMode.Captured:
-        //             Turn(-motion.Relative.X * MouseSensitivity, -motion.Relative.Y * MouseSensitivity * (InvertY ? -1f : 1f));
-        //             break;
-        //         case InputEventMouseButton { Pressed: true } when tree.Input.MouseMode != MouseMode.Captured:
-        //             tree.Input.MouseMode = MouseMode.Captured;
-        //             break;
-        //     }
-        // }
+        if (forward.LengthSquared() <= 1e-8f)
+            return;
+        forward = Vector3.Normalize(forward);
+        Yaw = MathF.Atan2(-forward.X, -forward.Z);
+        Pitch = MathF.Asin(Math.Clamp(forward.Y, -1f, 1f));
     }
 
-    [System]
-    [With(typeof(FreeFlyCamera))]
-    private static void OnProcess(Entity entity, Res<ScheduleTime> time)
+    internal void Turn(float yawDegrees, float pitchDegrees)
     {
-        // 1.x, to be ported here (docs/upgrade/2.0/patterns.md#MF2003):
-        // protected override void OnProcess(in GameTime gameTime)
-        // {
-        //     if (Tree is not { } tree)
-        //         return;
-        //     var input = tree.Input;
-        //     var delta = gameTime.DeltaTime;
-        //     var stick = FirstPersonController.LookCurve(input.GetVector("look_left", "look_right", "look_up", "look_down"));
-        //     if (stick != Vector2.Zero)
-        //         Turn(-stick.X * GamepadLookSpeed * delta, -stick.Y * GamepadLookSpeed * delta * (InvertY ? -1f : 1f));
-        //
-        //     var move = input.GetVector("move_left", "move_right", "move_forward", "move_back");
-        //     var rise = input.GetActionStrength("jump") - input.GetActionStrength("crouch");
-        //     var rotation = Quaternion.CreateFromYawPitchRoll(_yaw, _pitch, 0f);
-        //     var forward = Vector3.Transform(-Vector3.UnitZ, rotation);
-        //     var right = Vector3.Transform(Vector3.UnitX, rotation);
-        //     var velocity = right * move.X - forward * move.Y + Vector3.UnitY * rise;
-        //     if (velocity.LengthSquared() > 1f)
-        //         velocity = Vector3.Normalize(velocity);
-        //     var speed = Speed * (input.IsActionPressed("sprint") ? 4f : 1f);
-        //     Position += velocity * speed * delta;
-        // }
+        Yaw = MathF.IEEERemainder(Yaw + float.DegreesToRadians(yawDegrees), MathF.Tau);
+        Pitch = Math.Clamp(Pitch + float.DegreesToRadians(pitchDegrees), float.DegreesToRadians(-89f), float.DegreesToRadians(89f));
     }
 }
 
-// 1.x: what else FreeFlyCamera had. Port it, then delete this comment.
-//
-// private float _yaw;
-//
-// private float _pitch;
-//
-// /// <summary>Metres per second (× 4 with <c>sprint</c>).</summary>
-// public float Speed { get; set; } = 6f;
-//
-// /// <summary>Degrees per mouse count.</summary>
-// public float MouseSensitivity { get; set; } = 0.1f;
-//
-// /// <summary>Degrees per second at full right-stick deflection.</summary>
-// public float GamepadLookSpeed { get; set; } = 140f;
-//
-// public bool InvertY { get; set; }
-//
-// /// <summary>Puts the camera at <paramref name="position"/> looking along <paramref name="forward"/> (no roll).</summary>
-// public void SetPose(Vector3 position, Vector3 forward)
-// {
-//     Position = position;
-//     if (forward.LengthSquared() > 1e-8f)
-//     {
-//         forward = Vector3.Normalize(forward);
-//         _yaw = MathF.Atan2(-forward.X, -forward.Z);
-//         _pitch = MathF.Asin(Math.Clamp(forward.Y, -1f, 1f));
-//     }
-//
-//     ApplyLook();
-// }
-//
-// private void Turn(float yawDegrees, float pitchDegrees)
-// {
-//     _yaw = MathF.IEEERemainder(_yaw + float.DegreesToRadians(yawDegrees), MathF.Tau);
-//     _pitch = Math.Clamp(_pitch + float.DegreesToRadians(pitchDegrees), float.DegreesToRadians(-89f), float.DegreesToRadians(89f));
-//     ApplyLook();
-// }
-//
-// private void ApplyLook() => Rotation = Quaternion.CreateFromYawPitchRoll(_yaw, _pitch, 0f);
+/// <summary>Flies <see cref="FreeFlyCamera"/>s.</summary>
+public static partial class FreeFlyCameraSystems
+{
+    [System]
+    private static void Fly(ref FreeFlyCamera camera, ref LocalTransform place, Res<MouseLook> mouse, ResMut<InputState> input, Res<ScheduleTime> time)
+    {
+        if (!camera.Enabled)
+            return;
+        var delta = time.Value.Delta;
+        var flip = camera.InvertY ? -1f : 1f;
+        var keys = input.Value;
+        if (keys.MouseMode == MouseMode.Captured)
+            camera.Turn(-mouse.Value.Moved.X * camera.MouseSensitivity, -mouse.Value.Moved.Y * camera.MouseSensitivity * flip);
+        else if (mouse.Value.Clicked)
+            input.Value.MouseMode = MouseMode.Captured;
+        var stick = FirstPersonController.LookCurve(keys.GetVector("look_left", "look_right", "look_up", "look_down"));
+        if (stick != Vector2.Zero)
+            camera.Turn(-stick.X * camera.GamepadLookSpeed * delta, -stick.Y * camera.GamepadLookSpeed * delta * flip);
+
+        var move = keys.GetVector("move_left", "move_right", "move_forward", "move_back");
+        var rise = keys.GetActionStrength("jump") - keys.GetActionStrength("crouch");
+        place.Rotation = Quaternion.CreateFromYawPitchRoll(camera.Yaw, camera.Pitch, 0f);
+        var forward = Vector3.Transform(-Vector3.UnitZ, place.Rotation);
+        var right = Vector3.Transform(Vector3.UnitX, place.Rotation);
+        var velocity = right * move.X - forward * move.Y + Vector3.UnitY * rise;
+        if (velocity.LengthSquared() > 1f)
+            velocity = Vector3.Normalize(velocity);
+        place.Translation += velocity * (camera.Speed * (keys.IsActionPressed("sprint") ? 4f : 1f) * delta);
+    }
+}

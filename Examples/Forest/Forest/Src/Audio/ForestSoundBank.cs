@@ -2,11 +2,10 @@ using MainframeEngine;
 
 namespace Forest;
 
-#if MAINFRAME_1X
 /// <summary>
 /// Every Forest sound as an in-memory <see cref="AudioStream"/> (<see cref="AudioStream.FromSamples"/>), synthesised
 /// once by <see cref="ForestSynth"/> and <see cref="BirdSynth"/>. Each group is built on first use (≈ 0.1 s for the
-/// loops); <see cref="Shared"/> is the process-wide bank the nodes use, so a scene reload costs nothing. About 17 MB of
+/// loops); <see cref="Shared"/> is the process-wide bank the systems use, so a scene reload costs nothing. About 17 MB of
 /// samples in all, most of it the stereo wind and leaves.
 /// </summary>
 public sealed class ForestSoundBank
@@ -17,7 +16,7 @@ public sealed class ForestSoundBank
     /// <summary>Footstep variations per surface.</summary>
     public const int FootstepVariants = 6;
 
-    /// <summary>Per-play pitch variation of a footstep (ZzFX's randomness; Godot's random pitch).</summary>
+    /// <summary>Per-play pitch variation of a footstep (as a share of it).</summary>
     public const float FootstepPitchRandomness = 0.08f;
 
     public const float BirdPitchRandomness = 0.04f;
@@ -45,7 +44,7 @@ public sealed class ForestSoundBank
         _birds = new Lazy<AudioStream[][]>(BuildBirds);
     }
 
-    /// <summary>The bank the Forest's audio nodes use.</summary>
+    /// <summary>The bank the Forest's sounds come from.</summary>
     public static ForestSoundBank Shared => s_shared.Value;
 
     /// <summary>Wind in the trees: a stereo 24 s loop (the Ambience bed's low layer).</summary>
@@ -143,4 +142,3 @@ public sealed class ForestSoundBank
         return stream;
     }
 }
-#endif

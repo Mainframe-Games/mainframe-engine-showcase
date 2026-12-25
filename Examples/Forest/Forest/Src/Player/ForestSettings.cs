@@ -3,7 +3,6 @@ using MainframeEngine;
 
 namespace Forest;
 
-#if MAINFRAME_1X
 /// <summary>
 /// The player's settings (FOV, mouse sensitivity, invert Y, pad look speed, head bob, audio volumes, the graphics options
 /// changed in the pause menu), stored as a small JSON file in the game's user data folder until the engine's
@@ -63,4 +62,3 @@ public sealed class ForestSettings
         File.WriteAllText(path, JsonSerializer.Serialize(this, Options));
     }
 }
-#endif

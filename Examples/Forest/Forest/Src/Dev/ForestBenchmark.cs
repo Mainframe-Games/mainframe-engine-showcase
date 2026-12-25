@@ -4,10 +4,10 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using MainframeEngine;
+using MainframeEngine.Ecs;
 
 namespace Forest;
 
-#if MAINFRAME_1X
 /// <summary>
 /// <c>++ --benchmark</c>: after <see cref="WarmUpFrames"/> frames a camera flies <see cref="Spline"/> (an open
 /// <see cref="Curve3D"/> through its points at a steady speed, G13.8) (low through the glade,
@@ -40,7 +40,7 @@ public sealed class ForestBenchmark
     private readonly Curve3D _rail = new() { BakeInterval = 0.25f }; // the flight, open, sampled by arc length (G13.8)
     private readonly string? _outPath;
     private readonly long _processStart;
-    private Camera3D? _camera;
+    private Entity _camera;
     private int _frame;
     private long _last;
     private long _allocatedBefore;
@@ -81,13 +81,12 @@ public sealed class ForestBenchmark
     public bool Done { get; private set; }
 
     /// <summary>Called once per frame; returns true when the run is over (the caller quits).</summary>
-    public bool Update(SceneTree tree, Node scene)
+    public bool Update(SceneTree tree, ValleyGround ground)
     {
-        if (_camera is null)
+        if (_camera.IsNull)
         {
             _loadMs = (DateTime.UtcNow.Ticks - _processStart) / 10000.0;
-            if (!Setup(tree, scene))
-                return false;
+            Setup(tree, ground);
         }
 
         var length = _rail.GetBakedLength();
@@ -95,9 +94,10 @@ public sealed class ForestBenchmark
         var position = _rail.SampleBaked(d, cubic: true);
         // A quarter of an average segment ahead.
         var ahead = _rail.SampleBaked(MathF.Min(d + length * 0.25f / (_points.Length - 1), length - 0.01f), cubic: true);
-        _camera!.Position = position;
+        ref var place = ref tree.World.Get<LocalTransform>(_camera);
+        place.Translation = position;
         if (Vector3.DistanceSquared(ahead, position) > 1e-4f)
-            _camera.LookAt(ahead + new Vector3(0f, -0.15f * Vector3.Distance(ahead, position), 0f));
+            place.Rotation = ForestCameras.LookingAt(position, ahead + new Vector3(0f, -0.15f * Vector3.Distance(ahead, position), 0f));
 
         var now = Stopwatch.GetTimestamp();
         var measured = _frame - WarmUpFrames;
@@ -130,16 +130,11 @@ public sealed class ForestBenchmark
         return true;
     }
 
-    private bool Setup(SceneTree tree, Node scene)
+    private void Setup(SceneTree tree, ValleyGround ground)
     {
-        if (scene.FindChildren<ForestValley>(owned: false) is not [{ Terrain: { } terrain }, ..])
-            return false;
-        ResolveSpline(terrain.HeightAt, tree.Root.World3D.Water, _points);
+        ResolveSpline(ground.HeightAt, tree.World.Resource<WaterQueries>(), _points);
         _rail.SetSmoothPoints(_points, closed: false);
-
-        _camera = new Camera3D { Name = "BenchmarkCamera", Near = 0.05f, Far = 1200f, Fov = 55f };
-        scene.AddChild(_camera);
-        _camera.Current = true;
+        _camera = tree.World.Spawn(new LocalTransform(), new CameraView { Near = 0.05f, Far = 1200f, Fov = 55f, Priority = ForestCameras.DevPriority }, default(WithScene));
 
         // G10: the profiler records the whole flight (its history sized for it; storage is allocated now, in the warm-up).
         if (Profiler.ConsumerCount == 0)
@@ -150,7 +145,6 @@ public sealed class ForestBenchmark
             });
         _profilerToken = Profiler.Acquire();
         Log.Info($"[Forest] Benchmark: {WarmUpFrames} warm-up frames, then {Frames} frames along the {Spline.Length}-point spline.");
-        return true;
     }
 
     private void Report(SceneTree tree, long allocated)
@@ -378,4 +372,3 @@ public sealed class ForestBenchmark
         int RenderHeight = 0, string? Scaling = null, double AutoExposureGpuP50Ms = 0,
         Dictionary<string, Percentile2>? GpuZones = null, Dictionary<string, Percentile2>? CpuScopes = null);
 }
-#endif

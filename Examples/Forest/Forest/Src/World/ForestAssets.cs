@@ -1,9 +1,9 @@
 using System.Numerics;
 using MainframeEngine;
+using MainframeEngine.Ecs;
 
 namespace Forest;
 
-#if MAINFRAME_1X
 /// <summary>One ambientCG terrain texture set under <c>Assets/Art/Terrain/&lt;Name&gt;/</c> (see <see cref="ForestAssets"/>).</summary>
 /// <param name="Name">Display name and folder (<c>Grass</c>).</param>
 /// <param name="Tag">The layer's <see cref="TerrainLayer.Tag"/>: the footstep surface (<c>grass</c>).</param>
@@ -31,9 +31,7 @@ public sealed record ForestLayerAsset(string Name, string Tag, string AssetId, f
     /// <summary>Every file of the set.</summary>
     public string[] Files => [AlbedoPath, NormalPath, OrmPath, HeightPath];
 }
-#endif
 
-#if MAINFRAME_1X
 /// <summary>
 /// One ambientCG debris set under <c>Assets/Art/Debris/&lt;AssetId&gt;/</c> (ADR 0175): scattered leaves with opacity, laid
 /// on the ground as cards (the leaf-litter clutter).
@@ -57,7 +55,6 @@ public sealed record ForestDebrisAsset(string AssetId, float SizeMeters)
     /// <summary>Every file of the set.</summary>
     public string[] Files => [AlbedoPath, NormalPath, OrmPath];
 }
-#endif
 
 /// <summary>What a prop is, for scattering and footsteps.</summary>
 public enum ForestPropKind
@@ -70,7 +67,6 @@ public enum ForestPropKind
     Furniture,
 }
 
-#if MAINFRAME_1X
 /// <summary>One Poly Haven glTF model under <c>Assets/Art/Props/&lt;AssetId&gt;/</c> (see <see cref="ForestAssets"/>).</summary>
 /// <param name="AssetId">The Poly Haven asset id and folder (<c>boulder_01</c>).</param>
 /// <param name="Resolution">The texture set imported (<c>1k</c>, <c>2k</c>).</param>
@@ -101,9 +97,7 @@ public sealed record ForestPropAsset(string AssetId, string Resolution, ForestPr
     /// <summary>Every file of the model.</summary>
     public string[] Files => [ModelPath, BufferPath, AlbedoPath, NormalPath, OrmPath, .. (ExtraTextures ?? []).Select(t => $"{Folder}/textures/{t}")];
 }
-#endif
 
-#if MAINFRAME_1X
 /// <summary>
 /// One tiling texture set of the log cabin (<c>Assets/Art/Cabin/Textures/</c>, ambientCG or Poly Haven, imported at 1024² by
 /// <c>fetch_assets.py --only cabin</c>): colour, OpenGL normal and packed ORM, referenced by the cabin's glTF.
@@ -118,9 +112,7 @@ public sealed record ForestTextureSet(string AssetId)
 
     public string[] Files => [AlbedoPath, NormalPath, OrmPath];
 }
-#endif
 
-#if MAINFRAME_1X
 /// <summary>
 /// The Forest's third-party art (all CC0; <c>Examples/Forest/NOTICE.md</c>), imported by
 /// <c>Examples/Forest/Tools/fetch_assets.py</c> into <c>Assets/Art</c>: nine ambientCG terrain layers, twenty-three Poly
@@ -296,77 +288,52 @@ public static class ForestAssets
     };
 
     /// <summary>
-    /// The prop's glTF instantiated (its nodes owned by the instance; its root keeps the glTF as
-    /// <see cref="Node.SceneFilePath"/>, so a saved scene stores a nested instance) with <paramref name="material"/> (or
-    /// a new <see cref="CreatePropMaterial"/>) as every mesh's <see cref="GeometryInstance3D.MaterialOverride"/>: the
-    /// importer reads Blinn-Phong colour and normal maps only.
-    /// </summary>
-    public static Node3D InstantiateProp(ForestPropAsset prop, StandardMaterial3D? material = null) => InstantiateProp(prop, true, material);
-
-    /// <summary>
-    /// <see cref="InstantiateProp(ForestPropAsset, StandardMaterial3D?)"/>; without <paramref name="materialOverride"/>
-    /// the meshes keep their imported materials (several texture sets per model: the caller converts them).
-    /// </summary>
-    public static Node3D InstantiateProp(ForestPropAsset prop, bool materialOverride, StandardMaterial3D? material = null)
-    {
-        var scene = ResourceLoader.Load<PackedScene>(prop.ModelPath);
-        try
-        {
-            var root = scene.Instantiate<Node3D>();
-            root.Name = prop.AssetId;
-            if (materialOverride)
-                ApplyMaterial(root, material ?? CreatePropMaterial(prop));
-            return root;
-        }
-        finally
-        {
-            scene.Release();
-        }
-    }
-
-    /// <summary>
-    /// The meshes of a prop (for <see cref="MultiMesh"/> scattering): each with its transform relative to the model's root;
-    /// with <paramref name="node"/>, only the meshes at or under the glTF node of that name (one variant of a row).
+    /// The meshes of a prop: each with its transform relative to the model's root; with <paramref name="node"/>, only the
+    /// meshes at or under the glTF node of that name (one variant of a row).
     /// </summary>
     public static List<(ArrayMesh Mesh, Transform3D Transform)> LoadPropMeshes(ForestPropAsset prop, string? node = null)
     {
+        using var world = new World();
+        var model = ResourceLoader.Load<EntityScene>(prop.ModelPath).Spawn(world);
+        var only = node is null ? default : model.Find(node);
         var meshes = new List<(ArrayMesh, Transform3D)>();
-        var root = InstantiateProp(prop);
-        try
+        foreach (var entity in model.All)
         {
-            Collect(root, Transform3D.Identity, meshes, node, node is null);
-            if (meshes.Count == 0)
-                throw new ArgumentException($"{prop.AssetId} has no mesh node '{node}'.", nameof(node));
-        }
-        finally
-        {
-            root.Free();
+            if (!world.TryGet<MeshInstance>(entity, out var instance) || instance.Mesh.Value is not ArrayMesh mesh)
+                continue;
+            var place = Transform3D.Identity;
+            var inside = node is null;
+            for (var e = entity; !e.IsNull; e = world.TryGet<Parent>(e, out var parent) ? parent.Value : default)
+            {
+                inside |= e == only;
+                if (world.TryGet<LocalTransform>(e, out var local))
+                    place = Transform3D.FromTrs(local.Translation, local.Rotation, local.Scale) * place;
+            }
+
+            if (inside)
+                meshes.Add((mesh, place));
         }
 
-        return meshes;
+        return meshes.Count > 0 ? meshes : throw new ArgumentException($"{prop.AssetId} has no mesh node '{node}'.", nameof(node));
+    }
+
+    /// <summary>
+    /// A prop at <paramref name="place"/>: an entity, and one attached to it for each of its meshes, with <paramref name="material"/>. Without one the meshes keep the materials they
+    /// have (several texture sets per model: the caller converts them).
+    /// </summary>
+    public static Entity SpawnProp(World world, List<(ArrayMesh Mesh, Transform3D Transform)> meshes, in LocalTransform place, Material? material)
+    {
+        var root = world.Spawn(place, default(GlobalTransform));
+        foreach (var (mesh, transform) in meshes)
+        {
+            transform.Decompose(out var translation, out var rotation, out var scale);
+            var look = new MeshInstance(ResourceHandle.Of<Mesh>(mesh), material is null ? default : ResourceHandle.Of(material));
+            world.Spawn(new LocalTransform(translation, rotation, scale), default(GlobalTransform), new Parent(root), look);
+        }
+
+        return root;
     }
 
     /// <summary>A panoramic <see cref="Sky"/> of <see cref="SkyPanorama"/>.</summary>
     public static Sky CreatePanoramaSky() => new() { Mode = SkyEnvironmentType.Panoramic, Panorama = SkyPanorama };
-
-    private static void ApplyMaterial(Node node, Material material)
-    {
-        if (node is MeshInstance3D mesh)
-            mesh.MaterialOverride = material;
-        foreach (var child in node.Children)
-            ApplyMaterial(child, material);
-    }
-
-    private static void Collect(Node node, Transform3D parent, List<(ArrayMesh, Transform3D)> meshes, string? only, bool inside)
-    {
-        var transform = parent;
-        if (node is Node3D node3D)
-            transform = parent * node3D.Transform;
-        inside |= node.Name == only;
-        if (inside && node is MeshInstance3D { Mesh: ArrayMesh mesh })
-            meshes.Add((mesh, transform));
-        foreach (var child in node.Children)
-            Collect(child, transform, meshes, only, inside);
-    }
 }
-#endif

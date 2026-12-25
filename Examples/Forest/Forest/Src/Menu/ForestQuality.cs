@@ -1,6 +1,5 @@
 namespace Forest;
 
-#if MAINFRAME_1X
 /// <summary>
 /// The Graphics page's Low / Medium / High preset (the <c>quality</c> option): sets the options that cost frame time, not
 /// the ones that are a matter of taste (haze, sun, lens, tonemapper). Medium is every option's default, the Forest as it
@@ -77,4 +76,3 @@ public static class ForestQuality
         _ => world.DefaultOf(option),
     };
 }
-#endif
