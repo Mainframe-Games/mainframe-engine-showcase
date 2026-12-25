@@ -24,6 +24,24 @@ public sealed class ValleyEdgeTests
 
     private static TerrainData Data => Shared.Value.Data;
 
+    [Theory]
+    [InlineData(false)] // the benchmark's flight
+    [InlineData(true)] // the menu's fly-over
+    public void TheFlightsStayAboveTheValleysGround(bool closed)
+    {
+        var rail = new FlightRail(Height, null, closed);
+        var lowest = float.MaxValue;
+        var at = 0f;
+        for (var d = 0f; d <= rail.Length; d += 0.25f)
+        {
+            var p = rail.PointAt(d);
+            if (p.Y - Height(p.X, p.Z) is var clearance && clearance < lowest)
+                (lowest, at) = (clearance, d);
+        }
+
+        Assert.True(lowest >= FlightRail.MinClearance - 0.05f, $"{lowest:0.00} m above the ground {at:0} m along the flight");
+    }
+
     private static float Height(float x, float z) => Data.Grid.HeightAt(Data.BedHeights, x, z);
 
     /// <summary>

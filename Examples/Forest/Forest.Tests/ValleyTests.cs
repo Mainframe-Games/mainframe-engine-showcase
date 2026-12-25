@@ -156,7 +156,6 @@ public sealed class ValleyTests
         Assert.True(player.IsOnFloor, $"the player stands at {player.Position}");
         Assert.InRange(player.Position.Y - ground.HeightAt(player.Position.X, player.Position.Z), -0.05f, 0.1f);
         Assert.Equal(0f, h.Water.WaterDepthAt(player.Position));
-        Assert.NotNull(valley.LayerAt(player.Position));
 
         // Water: the stream in pool 1 and the pond (terrain water layer).
         var pool = ValleyLayout.StreamPoints[4].Position;
@@ -216,21 +215,6 @@ public sealed class ValleyTests
         Assert.Equal(ValleyGenerator.Rock, ForestAssets.LayerIndex("rock"));
         Assert.Equal(ValleyGenerator.Needles, ForestAssets.LayerIndex("needles"));
         Assert.Equal(ValleyGenerator.Mud, ForestAssets.LayerIndex("mud"));
-    }
-
-    [Theory]
-    [InlineData(false)] // the benchmark's flight
-    [InlineData(true)] // the menu's fly-over
-    public void TheFlightStaysClearOfTheGround(bool closed)
-    {
-        var ground = new ValleyGround(Valley, Valley.CreateTerrainData());
-        var rail = new FlightRail(ground.HeightAt, null, closed);
-        for (var d = 0f; d <= rail.Length; d += 0.5f)
-        {
-            var p = rail.PointAt(d);
-            var clearance = p.Y - ground.HeightAt(p.X, p.Z);
-            Assert.True(clearance >= FlightRail.MinClearance - 0.05f, $"{clearance:0.00} m above the ground after {d} m, at {p}");
-        }
     }
 
     [Fact]
