@@ -112,6 +112,7 @@ public static partial class ForestAudioSystems
             return;
         world.Resource<ForestMix>().Indoors = world.Read<ForestAudio>(audio);
         world.Add(audio, default(Started));
+        world.Resource<BirdSongs>().PineDensity = valley.PinesAt;
         Spawn(world, valley.Find("Stream"), valley.Find(ForestCabin.Fire), [ValleyGround.FallPosition]);
     }
 

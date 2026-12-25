@@ -49,6 +49,8 @@ public struct CabinInterior() : IEntityReferences
     /// <summary>Whether world point <paramref name="point"/> lies in the room's box.</summary>
     public readonly bool Contains(in GlobalTransform place, Vector3 point)
     {
+        if (place == default)
+            return false; // spawned in this frame: it has no place yet
         var local = place.ToTransform3D().AffineInverse().TransformPoint(point);
         return MathF.Abs(local.X) <= HalfExtents.X && MathF.Abs(local.Y) <= HalfExtents.Y && MathF.Abs(local.Z) <= HalfExtents.Z;
     }

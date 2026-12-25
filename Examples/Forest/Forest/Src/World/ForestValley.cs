@@ -182,6 +182,9 @@ public sealed class Valley(SceneTree tree, IReadOnlyList<string> args)
     /// <summary>The tag of the terrain's layer at a place, or null outside.</summary>
     public string? LayerAt(Vector3 place) => tree.World.Resource<Terrains>().Of(Find("Terrain"))?.SurfaceTagAt(place.X, place.Z);
 
+    /// <summary>How dense the pines are at a place (0–1).</summary>
+    public float PinesAt(Vector3 place) => Ground?.Generator.PineMask(place.X, place.Z) ?? 0f;
+
     /// <summary>Starts to build it, behind a loading screen when there is a UI.</summary>
     internal void Start(Entity source, ForestValley look)
     {
