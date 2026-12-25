@@ -1,4 +1,5 @@
 using MainframeEngine;
+using MainframeEngine.Ecs;
 
 namespace Forest;
 
@@ -109,6 +110,7 @@ public sealed class ForestSoundBank
                 var samples = ForestSynth.Footstep(surface, _seed * 31 + (ulong)(s * 97 + v));
                 set[v] = AudioStream.FromSamples(samples, 1, ForestSynth.Rate, $"Footstep {surface} {v}");
                 set[v].PitchRandomness = FootstepPitchRandomness;
+                ResourceHandle.Of(set[v]); // made here: the first handle of a resource allocates, and steps must not
             }
 
             sets[surface] = set;
@@ -127,6 +129,7 @@ public sealed class ForestSoundBank
             {
                 set[v] = AudioStream.FromSamples(BirdSynth.Build(species, v, _seed), 1, BirdSynth.Rate, $"{species} {v}");
                 set[v].PitchRandomness = BirdPitchRandomness;
+                ResourceHandle.Of(set[v]);
             }
 
             birds[(int)species] = set;

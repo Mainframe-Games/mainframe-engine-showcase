@@ -165,10 +165,10 @@ public sealed class ValleyTests
         Assert.InRange(h.Water.SurfaceHeightAt(new Vector3(pond.X, 0f, pond.Y)), ValleyLayout.PondLevel - 0.05f, ValleyLayout.PondLevel + 0.01f);
 
         // The bridge's walkway spans the stream above the water.
-        var bridge = valley.Find("Bridge");
+        var bridge = valley.Find("BridgeWalkway");
         Assert.Equal("wood", h.World.Read<FootstepSurface>(bridge).Name.Value);
         var centre = new Vector3(ground.Generator.BridgeCentre.X, 0f, ground.Generator.BridgeCentre.Y);
-        Assert.True(h.World.Read<GlobalTransform>(bridge).Translation.Y > h.Water.SurfaceHeightAt(centre) + 0.5f);
+        Assert.True(h.World.Read<LocalTransform>(bridge).Translation.Y > h.Water.SurfaceHeightAt(centre) + 0.5f);
 
         Assert.InRange(Placements(h, valley, "Trees"), 1500, 3000);
         Assert.True(Placements(h, valley, "Bushes") > 100);

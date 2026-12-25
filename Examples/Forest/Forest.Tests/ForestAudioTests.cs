@@ -505,7 +505,7 @@ public sealed class ForestAudioTests
         }
 
         Action<int> walk = Walk;
-        h.Run(240, walk); // warm up: every voice, set and pooled player used once
+        h.Run(480, walk); // warm up: every voice, set and pooled emitter used once
         var triggered = h.Birds.Triggered;
         var played = h.Footsteps.Played;
         (closest, widest) = (float.MaxValue, 0f);
