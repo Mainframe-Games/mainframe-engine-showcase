@@ -1,5 +1,7 @@
 using System.Numerics;
 using MainframeEngine;
+using MainframeEngine.Ecs;
+using Silk.NET.Input;
 
 namespace Neon.Tests;
 
@@ -15,41 +17,48 @@ internal sealed class FakeDisplay : INeonDisplay
     public float TaaSharpness { get; set; } = 0.25f;
 }
 
-#if MAINFRAME_1X
 /// <summary>The parts of Neon's scene the menu acts on, with Neon's look.</summary>
 internal static class MenuScene
 {
-    public static Node3D Build()
+    public static void AddTo(World world)
     {
-        var scene = new Node3D { Name = "Scene" };
-        scene.AddChild(new DirectionalLight3D { Name = "Moon", ShadowMaxDistance = 40f });
-        var environment = NeonScene.CreateEnvironment();
-        environment.PostProcess = NeonLook.CreateProfile(); // its own: the loaded files are shared between tests
-        environment.CameraAttributes = NeonLook.CreateLens();
-        scene.AddChild(environment);
-        scene.AddChild(new LightProbeVolume { Name = "Lighting", Energy = 1.5f });
-        return scene;
+        world.SetResource(new SceneEnvironment
+        {
+            FogEnabled = true,
+            FogDensity = 0.0026f,
+            FogHeightDensity = 0.012f,
+            VolumetricFogDensity = 0.004f,
+            PostProcess = NeonLook.CreateProfile(), // its own: the loaded files are shared between tests
+            CameraAttributes = NeonLook.CreateLens(),
+        });
+        world.Spawn(new LocalTransform(), new DirectionalLightSource { ShadowMaxDistance = 40f });
+        world.Spawn(new LocalTransform(), new LightProbes { Energy = 1.5f });
     }
 
-    public static NeonWorld World(Node scene, UserSettings? user = null)
+    /// <summary>What the options act on, in a world with every target they need but the city.</summary>
+    public static NeonWorld World(UserSettings? user = null)
     {
-        var world = NeonWorld.Capture(scene, new FakeDisplay(), user ?? new UserSettings(new ConfigFile()));
-        world.Fps ??= new NeonFps();
-        world.Player ??= new FirstPersonController();
-        world.CaptureBaselines();
-        return world;
+        var world = new World();
+        world.SetResource(new RainDensity());
+        world.SetResource<City>(null!);
+        world.SetResource<CityTraffic>(null!);
+        world.SetResource<Apartment>(null!);
+        world.Spawn(new FpsHud());
+        world.Spawn(new LocalTransform(), new FirstPersonController());
+        AddTo(world);
+        var options = new NeonWorld(world, new FakeDisplay(), user ?? new UserSettings(new ConfigFile()));
+        options.Capture();
+        return options;
     }
 }
-#endif
 
-#if MAINFRAME_1X
 /// <summary>The pause menu's settings model: the option table, defaults, clamping, presets and persistence.</summary>
 public sealed class NeonOptionsTests
 {
     [Fact]
     public void EveryOptionHasAUniqueKeyAPageAndAValidRange()
     {
-        var world = MenuScene.World(MenuScene.Build());
+        var world = MenuScene.World();
         Assert.Equal(NeonOptions.All.Length, NeonOptions.All.Select(o => o.Key).Distinct().Count());
         foreach (var option in NeonOptions.All)
         {
@@ -71,7 +80,7 @@ public sealed class NeonOptionsTests
     [Fact]
     public void ThePresetsSetOnlyRealOptionsAndReadBack()
     {
-        var world = MenuScene.World(MenuScene.Build());
+        var world = MenuScene.World();
         var preset = NeonOptions.Find("preset")!;
         Assert.Equal(NeonOptions.Presets.Length, preset.Choices.Length - 1); // and Custom
         for (var i = 0; i < NeonOptions.Presets.Length; i++)
@@ -94,7 +103,7 @@ public sealed class NeonOptionsTests
     [Fact]
     public void ClampSnapsSlidersAndKeepsChoicesInRange()
     {
-        var world = MenuScene.World(MenuScene.Build());
+        var world = MenuScene.World();
         var scale = NeonOptions.Find("render_scale")!;
         Assert.Equal(0.75f, scale.Clamp(world, 0.76f));
         Assert.Equal(0.5f, scale.Clamp(world, 0.1f));
@@ -109,7 +118,7 @@ public sealed class NeonOptionsTests
     [Fact]
     public void ReadoutsDescribeTheValue()
     {
-        var world = MenuScene.World(MenuScene.Build());
+        var world = MenuScene.World();
         Assert.Equal("75 %", NeonOptions.Find("render_scale")!.Describe(world, 0.75f));
         Assert.Equal("+0.5 EV", NeonOptions.Find("exposure")!.Describe(world, 0.5f));
         Assert.Equal("0.0 EV", NeonOptions.Find("exposure")!.Describe(world, 0.01f));
@@ -125,16 +134,16 @@ public sealed class NeonOptionsTests
         Assert.Equal(0f, NeonLook.CreateLens().FilmGrainIntensity);
         var lens = Path.Combine(AppContext.BaseDirectory, NeonLook.LensPath);
         Assert.DoesNotContain("FilmGrain", File.ReadAllText(lens), StringComparison.Ordinal);
-        var world = MenuScene.World(MenuScene.Build());
+        var world = MenuScene.World();
         Assert.Equal(0f, world.DefaultOf(NeonOptions.Find("grain")!));
-        Assert.Equal(NeonRain.DefaultDensity, NeonOptions.Find("rain")!.Get(world));
+        Assert.Equal(NeonRain.DefaultDensity, world.Value(NeonOptions.Find("rain")!));
         Assert.True(NeonRain.DefaultDensity < 0.5f);
     }
 
     [Fact]
     public void DefaultsAreTheScenesOwnValues()
     {
-        var world = MenuScene.World(MenuScene.Build());
+        var world = MenuScene.World();
         Assert.Equal(2f, world.DefaultOf(NeonOptions.Find("upscaling")!)); // native
         Assert.Equal(1f, world.DefaultOf(NeonOptions.Find("haze")!)); // 100 % of the look
         Assert.Equal(1f, world.DefaultOf(NeonOptions.Find("glow")!));
@@ -146,7 +155,7 @@ public sealed class NeonOptionsTests
     [Fact]
     public void EveryOptionReadsBackWhatWasApplied()
     {
-        var world = MenuScene.World(MenuScene.Build());
+        var world = MenuScene.World();
         foreach (var option in NeonOptions.All)
         {
             if (option.Store == NeonOptionStore.Derived || option.Page == NeonOptions.Graphics && option.Group is "City" or "Weather" && option.Key is not ("haze" or "street_haze" or "volumetric_fog" or "volumetric_density"))
@@ -170,12 +179,11 @@ public sealed class NeonOptionsTests
     [Fact]
     public void OptionsSetTheEnginesRuntimeProperties()
     {
-        var scene = MenuScene.Build();
-        var world = MenuScene.World(scene);
+        var world = MenuScene.World();
         var display = (FakeDisplay)world.Display!;
-        var env = scene.GetNode<WorldEnvironment>("Environment");
-        var profile = env.PostProcess!;
-        var lens = env.CameraAttributes!;
+        var env = world.Environment!;
+        var profile = world.Profile!;
+        var lens = world.Lens!;
 
         void Set(string key, float value) => world.Apply(NeonOptions.Find(key)!, value);
 
@@ -220,9 +228,9 @@ public sealed class NeonOptionsTests
         Assert.Equal(0.05f, lens.FilmGrainIntensity, 4);
 
         Set("fps", 0);
-        Assert.False(world.Fps!.Visible);
+        Assert.False(world.Fps.Shown);
         Set("fov", 100f);
-        Assert.Equal(100f, world.Player!.HorizontalFov);
+        Assert.Equal(100f, world.Player.HorizontalFov);
         Set("sensitivity", 0.3f);
         Assert.Equal(0.3f, world.Player.MouseSensitivity);
         Set("head_bob", 0);
@@ -232,8 +240,7 @@ public sealed class NeonOptionsTests
     [Fact]
     public void OnlyChangedSceneOptionsAreStoredAndResetRestoresThePage()
     {
-        var scene = MenuScene.Build();
-        var world = MenuScene.World(scene);
+        var world = MenuScene.World();
         var config = world.User!.Config;
         world.Apply(NeonOptions.Find("ssao")!, 0f);
         world.Apply(NeonOptions.Find("haze")!, 1f); // its default: nothing to store
@@ -245,8 +252,8 @@ public sealed class NeonOptionsTests
         world.Apply(NeonOptions.Find("exposure")!, -1f);
         world.Apply(NeonOptions.Find("bounce")!, 3f);
         world.Reset(NeonOptions.Camera);
-        Assert.Equal(1.1f, scene.GetNode<WorldEnvironment>("Environment").PostProcess!.TonemapExposure, 4);
-        Assert.Equal(3f, scene.GetNode<LightProbeVolume>("Lighting").Energy); // another page
+        Assert.Equal(1.1f, world.Profile!.TonemapExposure, 4);
+        Assert.Equal(3f, world.Probes.Energy); // another page
     }
 
     [Fact]
@@ -254,18 +261,17 @@ public sealed class NeonOptionsTests
     {
         var path = Path.Combine(Directory.CreateTempSubdirectory("neon-menu").FullName, "settings.json");
         var user = new UserSettings(new ConfigFile());
-        var world = MenuScene.World(MenuScene.Build(), user);
+        var world = MenuScene.World(user);
         world.Apply(NeonOptions.Find("tonemapper")!, 1f);
         world.Apply(NeonOptions.Find("haze")!, 0.5f);
         user.Config.SetValue(NeonWorld.Section, "removed_option", 3.0); // from an older build
         user.Config.SetValue(NeonWorld.Section, "render_scale", 9.0);   // hand-edited
         user.Config.Save(path);
 
-        var scene = MenuScene.Build();
-        var fresh = MenuScene.World(scene, UserSettings.Load(path));
+        var fresh = MenuScene.World(UserSettings.Load(path));
         fresh.ApplySaved();
-        Assert.Equal(Tonemapper.GodotAces, scene.GetNode<WorldEnvironment>("Environment").PostProcess!.Tonemapper);
-        Assert.Equal(0.0013f, scene.GetNode<WorldEnvironment>("Environment").FogDensity, 6);
+        Assert.Equal(Tonemapper.GodotAces, fresh.Profile!.Tonemapper);
+        Assert.Equal(0.0013f, fresh.Environment!.FogDensity, 6);
         Assert.Equal(1f, fresh.RenderScale);
         Assert.DoesNotContain("removed_option", fresh.User!.Config.GetSectionKeys(NeonWorld.Section));
         Assert.Equal(1f, fresh.DefaultOf(NeonOptions.Find("haze")!)); // the defaults are still the scene's
@@ -282,102 +288,214 @@ public sealed class NeonOptionsTests
         Assert.DoesNotContain("data-visible", rml, StringComparison.Ordinal); // RmlUi's keeps the space
         foreach (var option in NeonOptions.All)
             Assert.Contains("id=\"opt-" + option.Key + "\"", rml, StringComparison.Ordinal);
+        Assert.Equal(rml.ReplaceLineEndings(), File.ReadAllText(Path.Combine(AppContext.BaseDirectory, NeonMenu.Source)).ReplaceLineEndings()); // else: Neon.Desktop --write-menu Assets/UI/menu.rml
         Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, NeonMenu.KeysSource)));
     }
 }
-#endif
 
-#if MAINFRAME_1X
 /// <summary>The city's options, on a built city.</summary>
 public sealed class CityMenuTests
 {
     [Fact]
-    public void TheCitysOptionsReachItsShadersAndNodes()
+    public void TheCitysOptionsReachItsShadersAndParts()
     {
-        var bin = Path.Combine(AppContext.BaseDirectory, CityKit.TowersBufferPath);
-        if (!File.Exists(bin) || File.ReadAllText(bin).StartsWith("version https://git-lfs", StringComparison.Ordinal))
-            Assert.Skip("Neon's LFS art is not checked out (git lfs pull).");
-        var scene = MenuScene.Build();
-        var city = new NeonCity { Name = "City", Rain = false, Traffic = false };
-        scene.AddChild(city);
-        city.Build();
-        try
-        {
-            var world = MenuScene.World(scene);
-            void Set(string key, float value) => world.Apply(NeonOptions.Find(key)!, value);
+        Art.Need(CityKit.TowersBufferPath);
+        using var h = new ControllerHarness(floor: false);
+        MenuScene.AddTo(h.World);
+        h.World.Spawn(new LocalTransform(), default(GlobalTransform), new NeonCity { Rain = false, Traffic = false });
+        h.Run(1);
+        var city = h.World.Resource<City>();
+        var world = new NeonWorld(h.World, new FakeDisplay(), new UserSettings(new ConfigFile()));
+        world.Capture();
+        void Set(string key, float value) => world.Apply(NeonOptions.Find(key)!, value);
 
-            Set("city_detail", 0f);
-            Set("city_lights", 0.5f);
-            Set("neon", 1.5f);
-            Set("reflections", 0.25f);
-            Set("crowd", 0f);
-            Set("holograms", 0f);
-            Set("puddles", 0f);
-            Assert.False(city.Detail);
-            Assert.Equal(0.5f, city.LitWindows);
-            Assert.Equal(1.5f, city.NeonBrightness);
-            Assert.Equal(0.25f, city.StreetReflections);
-            Assert.False(city.GetNode<MultiMeshInstance3D>("Crowd").Visible);
-            Assert.False(city.GetNode<MeshInstance3D>("HologramKoi").Visible);
-            Assert.False(city.PuddleReflections);
-            foreach (var material in city.FacadeMaterials)
-                Assert.Equal(0.5f, (float)material.GetShaderParameter("lit_scale")!);
-        }
-        finally
-        {
-            scene.Free();
-        }
+        Assert.True(city.Crowd && city.Holograms);
+        Set("city_detail", 0f);
+        Set("city_lights", 0.5f);
+        Set("neon", 1.5f);
+        Set("reflections", 0.25f);
+        Set("crowd", 0f);
+        Set("holograms", 0f);
+        Set("puddles", 0f);
+        Assert.False(city.Detail);
+        Assert.Equal(0.5f, city.LitWindows);
+        Assert.Equal(1.5f, city.NeonBrightness);
+        Assert.Equal(0.25f, city.StreetReflections);
+        Assert.False(city.Crowd);
+        Assert.False(h.World.Read<MultiMeshInstance>(city.Parts["Crowd"]).Visible);
+        Assert.False(city.Holograms);
+        Assert.False(h.World.Read<MultiMeshInstance>(city.Parts["HologramKoi"]).Visible);
+        Assert.False(city.PuddleReflections);
+        foreach (var material in city.FacadeMaterials)
+            Assert.Equal(0.5f, (float)material.GetShaderParameter("lit_scale")!);
     }
 }
-#endif
 
-#if MAINFRAME_1X
-/// <summary>Opening and closing the menu.</summary>
+/// <summary>The menu document over a headless UI server: Escape, the pages, clicks and sliders reach the game.</summary>
+[Collection(MenuCollection.Name)]
 public sealed class NeonMenuTests
 {
-    [Fact]
-    public void WhileOpenThePlayerIsStoppedAndClosingGivesThemBack()
+    private sealed class MenuHarness : IDisposable
     {
-        using var h = new ControllerHarness();
-        var player = h.AddPlayer(Vector3.Zero);
-        var menu = new NeonMenu { World = new NeonWorld { Player = player } };
-        menu.Open(NeonOptions.Audio);
-        Assert.True(menu.IsOpen);
-        Assert.Equal(NeonOptions.Audio, menu.Page);
-        Assert.Equal(ProcessMode.Disabled, player.ProcessMode);
-        menu.ShowPage("nope");
-        Assert.Equal(NeonOptions.Audio, menu.Page);
-        var closed = 0;
-        menu.Closed += () => closed++;
-        menu.Close();
-        menu.Close();
-        Assert.False(menu.IsOpen);
-        Assert.Equal(1, closed);
-        Assert.Equal(ProcessMode.Inherit, player.ProcessMode);
-        menu.Free();
+        public MenuHarness(Vector2 viewport, bool persist = false)
+        {
+            H = new ControllerHarness(uiViewport: viewport);
+            MenuScene.AddTo(H.World);
+            Player = H.AddPlayer();
+            Player.Controller.CaptureMouse = true;
+            FpsHudSystems.Spawn(H.World, shown: false);
+            SettingsPath = Path.Combine(Directory.CreateTempSubdirectory("neon-menu").FullName, "settings.json");
+            World = new NeonWorld(H.World, new FakeDisplay(), UserSettings.Load(SettingsPath));
+            World.Capture();
+            Menu = new NeonMenu(H.Tree, World, persist);
+            H.World.SetResource(Menu);
+            H.Run(2);
+        }
+
+        public ControllerHarness H { get; }
+        public TestPlayer Player { get; }
+        public NeonWorld World { get; }
+        public NeonMenu Menu { get; }
+        public string SettingsPath { get; }
+
+        /// <summary>The menu's document.</summary>
+        public UiView View => H.World.Resource<UiPages>().ViewOf(Menu.Entity)!;
+
+        public bool Shown => H.World.Read<UiPage>(Menu.Entity).Visible;
+
+        public void Key(Key key, bool pressed) => H.Tree.PushInput(new InputEventKey { Key = key, Pressed = pressed });
+
+        public void Tap(Key key)
+        {
+            Key(key, true);
+            H.Run(1);
+            Key(key, false);
+            H.Run(1);
+        }
+
+        public void Dispose() => H.Dispose();
+    }
+
+    [Fact]
+    public void EscapeOpensTheMenuStopsThePlayerAndClosesItAgain()
+    {
+        using var m = new MenuHarness(new Vector2(1920, 1080));
+        Assert.False(m.Menu.IsOpen);
+        Assert.False(m.Shown);
+        m.H.Input.MouseMode = MouseMode.Captured;
+
+        m.Tap(Key.Escape);
+        Assert.True(m.Menu.IsOpen);
+        Assert.True(m.Shown);
+        Assert.True(m.View.IsLoaded);
+        Assert.Equal(MouseMode.Visible, m.H.Input.MouseMode);
+        Assert.False(m.H.Control.Enabled);
+        var feet = m.Player.Position;
+        m.H.Hold("move_forward");
+        m.H.Run(30);
+        m.H.Release("move_forward");
+        Assert.Equal(feet, m.Player.Position);
+
+        m.Tap(Key.Escape);
+        Assert.False(m.Menu.IsOpen);
+        Assert.Equal(MouseMode.Captured, m.H.Input.MouseMode); // the player's pause did not release it again
+        Assert.True(m.H.Control.Enabled);
+
+        // Gamepad: Start opens, B closes.
+        m.H.Tree.PushInput(new InputEventGamepadButton { Button = ButtonName.Start, Pressed = true });
+        m.H.Tree.PushInput(new InputEventGamepadButton { Button = ButtonName.Start, Pressed = false });
+        m.H.Run(1);
+        Assert.True(m.Menu.IsOpen);
+        m.H.Tree.PushInput(new InputEventGamepadButton { Button = ButtonName.B, Pressed = true });
+        m.H.Run(1);
+        Assert.False(m.Menu.IsOpen);
+    }
+
+    [Fact]
+    public void EscapeDoesNotOpenItWhileThePlayerIsSeated()
+    {
+        using var m = new MenuHarness(new Vector2(1280, 720));
+        m.Player.Walker.Locked = true; // seated: Esc stands up instead
+        m.Tap(Key.Escape);
+        Assert.False(m.Menu.IsOpen);
+        m.Player.Walker.Locked = false;
+        m.Tap(Key.Escape);
+        Assert.True(m.Menu.IsOpen);
+    }
+
+    [Fact]
+    public void ThePagesShowTheirRowsAndClicksApplyOptions()
+    {
+        using var m = new MenuHarness(new Vector2(1920, 1080), persist: true);
+        m.Menu.Open(NeonOptions.Graphics);
+        m.H.Run(2);
+        foreach (var option in NeonOptions.All)
+            Assert.True(m.View.GetElementById("opt-" + option.Key) is { IsValid: true }, option.Key);
+        m.Menu.ShowPage("nope");
+        Assert.Equal(NeonOptions.Graphics, m.Menu.Page);
+
+        // A segmented choice (ACES), a switch, a slider with its readout, a stepper.
+        m.View.QuerySelector("#opt-tonemapper .seg button:nth-child(2)")!.PerformClick();
+        m.View.QuerySelector("#opt-ssao .seg button:nth-child(1)")!.PerformClick();
+        m.View.QuerySelector("#opt-moon_distance input")!.Value = "60";
+        var fps = m.World.Value(NeonOptions.Find("max_fps")!);
+        m.View.QuerySelector("#opt-max_fps button:last-child")!.PerformClick();
+        m.H.Run(2);
+        Assert.Equal(Tonemapper.GodotAces, m.World.Profile!.Tonemapper);
+        Assert.True(m.View.QuerySelector("#opt-tonemapper .seg button:nth-child(2)")!.IsClassSet("on"));
+        Assert.False(m.World.Profile.SsaoEnabled);
+        Assert.Equal(60f, m.World.Moon.ShadowMaxDistance);
+        Assert.Contains("60 m", m.View.QuerySelector("#opt-moon_distance .opt-val")!.InnerRml, StringComparison.Ordinal);
+        Assert.Equal(fps + 1f, m.World.Value(NeonOptions.Find("max_fps")!));
+
+        // The pages switch; Reset restores the page.
+        m.View.GetElementById("nav-audio")!.PerformClick();
+        m.H.Run(2);
+        Assert.Equal(NeonOptions.Audio, m.Menu.Page);
+        m.View.GetElementById("nav-graphics")!.PerformClick();
+        m.H.Run(2);
+        m.View.GetElementById("reset")!.PerformClick();
+        m.H.Run(2);
+        Assert.True(m.World.Profile.SsaoEnabled);
+        Assert.Equal(40f, m.World.Moon.ShadowMaxDistance);
+
+        // Closing saves (once).
+        m.View.GetElementById("resume")!.PerformClick();
+        m.H.Run(2);
+        Assert.False(m.Menu.IsOpen);
+        m.Menu.Close();
+        Assert.Equal(1, m.Menu.Saves);
+        Assert.True(File.Exists(m.SettingsPath));
     }
 
     [Fact]
     public void NothingIsWrittenInScriptedRuns()
     {
-        var path = Path.Combine(Directory.CreateTempSubdirectory("neon-menu").FullName, "settings.json");
-        var user = UserSettings.Load(path);
-        var world = MenuScene.World(MenuScene.Build(), user);
-        var menu = new NeonMenu { World = world };
-        menu.Open();
-        menu.Set(NeonOptions.Find("ssao")!, 0f);
-        menu.Close();
-        Assert.Equal(0, menu.Saves);
-        Assert.False(File.Exists(path));
-
-        menu.Persist = true;
-        menu.Open();
-        menu.Set(NeonOptions.Find("ssao")!, 1f);
-        menu.Set(NeonOptions.Find("tonemapper")!, 2f);
-        menu.Close();
-        Assert.Equal(1, menu.Saves);
-        Assert.True(File.Exists(path));
-        menu.Free();
+        using var m = new MenuHarness(new Vector2(1280, 720));
+        m.Menu.Open();
+        m.Menu.Set(NeonOptions.Find("ssao")!, 0f);
+        m.Menu.Close();
+        Assert.Equal(0, m.Menu.Saves);
+        Assert.False(File.Exists(m.SettingsPath));
     }
+
+    [Fact]
+    public void AClosedMenuAllocatesNothingPerFrame()
+    {
+        using var m = new MenuHarness(new Vector2(1280, 720));
+        m.Menu.Open();
+        m.H.Run(3);
+        m.Menu.Close();
+        m.H.Run(480);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        m.H.Run(200);
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
+    [Theory]
+    [InlineData(new string[0], true)]
+    [InlineData(new[] { "--show-fps" }, true)]
+    [InlineData(new[] { "--view", "0,0,0,0" }, false)]
+    [InlineData(new[] { "--menu", "graphics" }, false)]
+    public void SavedSettingsApplyInPlayButNotInCaptures(string[] args, bool applies) => Assert.Equal(applies, NeonDev.UsesPlayerSettings(args));
 }
-#endif

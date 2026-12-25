@@ -5,119 +5,105 @@ using MainframeEngine.Ecs;
 namespace Neon;
 
 /// <summary>
-/// A door that opens and shuts with <c>interact</c>: this node stays where the apartment's model put the door (its
-/// socket) and moves its <see cref="Leaf"/> child, which holds the door's meshes and collision box, so the collider moves
-/// with the door. The move is eased over <see cref="SwingSeconds"/>; nothing allocates per frame.
+/// A door that opens and shuts with <c>interact</c>: the model's door mesh, whose origin is on the hinge. It turns about its Y axis by <see cref="OpenDegrees"/>, or slides along its X
+/// axis by <see cref="SlideDistance"/> (the balcony's glass door). Its collision box is attached to it. Set <see cref="IsOpen"/> to move it; a <see cref="DoorMoved"/> event tells
+/// when it starts and when it is there.
 /// </summary>
+/// <param name="shut">Where the door is when it is shut.</param>
 [Component]
-public struct DoorBase()
+public struct Door(LocalTransform shut)
 {
+    /// <summary>The turn when open, in degrees (its sign picks the way the door swings).</summary>
+    public float OpenDegrees = 100f;
+
+    /// <summary>How far it slides when open, metres along X (its sign picks the way). Not 0 makes it a sliding door.</summary>
+    public float SlideDistance;
+
     /// <summary>How long a full open or shut takes.</summary>
-    public float SwingSeconds = 0.7f;
+    public float Seconds = 0.7f;
+
+    /// <summary>Where the door is when it is shut.</summary>
+    public LocalTransform Shut = shut;
+
+    /// <summary>True when the door is (or is moving) open.</summary>
+    public bool IsOpen;
+
+    /// <summary>The move, 0 (shut) to 1 (open).</summary>
+    public float Openness;
+
+    internal bool WasOpen;
+
+    /// <summary>A door that is shut at the origin.</summary>
+    public Door()
+        : this(new LocalTransform())
+    {
+    }
+
+    /// <summary>Whether it slides.</summary>
+    public readonly bool Slides => SlideDistance != 0f;
 }
 
-/// <summary>What was the signal Toggled: send it with an <see cref="EventWriter{T}"/>, read it with an <see cref="EventReader{T}"/>.</summary>
-public readonly record struct DoorBaseToggled(Entity Source, bool Value);
+/// <summary>An event: a <see cref="Door"/> started to move, or is there.</summary>
+/// <param name="Door">The door.</param>
+/// <param name="Open">Whether it opens; it shuts otherwise.</param>
+/// <param name="Settled">It has come to rest, open or shut in its frame.</param>
+public readonly record struct DoorMoved(Entity Door, bool Open, bool Settled);
 
-/// <summary>What was the signal Settled: send it with an <see cref="EventWriter{T}"/>, read it with an <see cref="EventReader{T}"/>.</summary>
-public readonly record struct DoorBaseSettled(Entity Source, bool Value);
+/// <summary>The apartment's front door. It never opens: the prompt always says "Locked", and <c>interact</c> only counts the try (and the lock buzzes).</summary>
+[Component]
+public struct FrontDoor
+{
+    /// <summary>How many times the player tried the door.</summary>
+    public int Attempts;
+}
 
-/// <summary>What DoorBase did.</summary>
-public static partial class DoorBaseSystems
+/// <summary>Moves the doors.</summary>
+public static partial class DoorSystems
 {
     [System]
-    private static void OnProcess(ref DoorBase self, Res<ScheduleTime> time)
+    [After(typeof(InteractorSystems), "Reach")]
+    private static void Use(EventReader<Used> used, LookupMut<Door> doors, LookupMut<FrontDoor> fronts)
     {
-        // 1.x, to be ported here (docs/upgrade/2.0/patterns.md#MF2003):
-        // protected override void OnProcess(in GameTime gameTime)
-        // {
-        //     var target = IsOpen ? 1f : 0f;
-        //     if (Openness == target)
-        //         return;
-        //     var step = gameTime.DeltaTime / MathF.Max(SwingSeconds, 1e-3f);
-        //     Openness = target > Openness ? MathF.Min(Openness + step, 1f) : MathF.Max(Openness - step, 0f);
-        //     Apply(Leaf, SmoothStep(Openness));
-        //     if (Openness == target)
-        //         Settled?.Invoke(IsOpen);
-        // }
+        foreach (ref readonly var use in used)
+        {
+            if (doors.Has(use.Target))
+                doors[use.Target].IsOpen = !doors[use.Target].IsOpen;
+            else if (fronts.Has(use.Target))
+                fronts[use.Target].Attempts++;
+        }
+    }
+
+    [System]
+    [After(typeof(DoorSystems), nameof(Use))]
+    private static void Move(Entity entity, ref Door door, ref LocalTransform place, ref Interactable use, Res<ScheduleTime> time, EventWriter<DoorMoved> moved)
+    {
+        use.Verb = door.IsOpen ? Verbs.Close : Verbs.Open;
+        if (door.IsOpen != door.WasOpen)
+        {
+            door.WasOpen = door.IsOpen;
+            moved.Send(new DoorMoved(entity, door.IsOpen, false));
+        }
+
+        var target = door.IsOpen ? 1f : 0f;
+        if (door.Openness == target)
+            return;
+        door.Openness = Ease.Toward(door.Openness, target, time.Value.Delta / MathF.Max(door.Seconds, 1e-3f));
+        var eased = Ease.Smooth(door.Openness);
+        if (door.Slides)
+            place.Translation = door.Shut.Translation + Vector3.Transform(new Vector3(door.SlideDistance * eased, 0f, 0f), door.Shut.Rotation);
+        else
+            place.Rotation = door.Shut.Rotation * Quaternion.CreateFromAxisAngle(Vector3.UnitY, float.DegreesToRadians(door.OpenDegrees * eased));
+        if (door.Openness == target)
+            moved.Send(new DoorMoved(entity, door.IsOpen, true));
     }
 }
 
-// 1.x: what else DoorBase had. Port it, then delete this comment.
-//
-// private Node3D? _leaf;
-//
-// /// <summary>True when the door is (or is moving) open.</summary>
-// public bool IsOpen { get; private set; }
-//
-// /// <summary>The move, 0 (shut) to 1 (open).</summary>
-// public float Openness { get; private set; }
-//
-// /// <summary>The moving part (created when first asked for): the door's meshes and its body go under it.</summary>
-// public Node3D Leaf
-// {
-//     get
-//     {
-//         if (_leaf is null)
-//         {
-//             _leaf = GetNodeOrNull<Node3D>("Leaf");
-//             if (_leaf is null)
-//                 AddChild(_leaf = new Node3D { Name = "Leaf" });
-//         }
-//
-//         return _leaf;
-//     }
-// }
-//
-// public string Verb => IsOpen ? Verbs.Close : Verbs.Open;
-//
-// public bool CanInteract => true;
-//
-// public void Interact() => Toggle();
-//
-// /// <summary>Opens a shut door or shuts an open one.</summary>
-// public void Toggle()
-// {
-//     IsOpen = !IsOpen;
-//     Toggled?.Invoke(IsOpen);
-// }
-//
-// /// <summary>A box collider (on the world and interact layers) over the leaf's meshes, in the leaf's space.</summary>
-// public SurfaceBody3D AddBody(Aabb bounds, string surface = "wood")
-// {
-//     var body = new SurfaceBody3D { Name = "Body", Surface = surface, CollisionLayer = NeonLayers.World | NeonLayers.Interact };
-//     body.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = Vector3.Max(bounds.Size, new Vector3(0.05f)) }, Position = bounds.Center });
-//     Leaf.AddChild(body);
-//     return body;
-// }
-//
-// /// <summary>Places the leaf at <paramref name="eased"/> (0 shut, 1 open).</summary>
-// protected abstract void Apply(Node3D leaf, float eased);
-//
-// internal static float SmoothStep(float t) => t * t * (3f - 2f * t);
-
-/// <summary>A hinged door: the node stands on the hinge axis and the leaf turns about its Y.</summary>
-[Component]
-public struct Door()
+/// <summary>How the apartment's things move.</summary>
+internal static class Ease
 {
-    /// <summary>The leaf's turn when open, in degrees (its sign picks the way the door swings).</summary>
-    public float OpenDegrees = 100f;
+    /// <summary>From 0 to 1, slow at both ends.</summary>
+    public static float Smooth(float t) => t * t * (3f - 2f * t);
+
+    /// <summary><paramref name="value"/> moved by at most <paramref name="step"/>.</summary>
+    public static float Toward(float value, float target, float step) => target > value ? MathF.Min(value + step, target) : MathF.Max(value - step, target);
 }
-
-// 1.x: what else Door had. Port it, then delete this comment.
-//
-// protected override void Apply(Node3D leaf, float eased) => leaf.RotationDegrees = new Vector3(0f, OpenDegrees * eased, 0f);
-
-/// <summary>A sliding glass door (the balcony's): the leaf slides along the node's X axis.</summary>
-[Component]
-public struct SlidingDoor()
-{
-    /// <summary>How far the leaf slides when open, metres along X (its sign picks the way).</summary>
-    public float SlideDistance = -1.4f;
-}
-
-// 1.x: what else SlidingDoor had. Port it, then delete this comment.
-//
-// public SlidingDoor() => SwingSeconds = 0.9f;
-//
-// protected override void Apply(Node3D leaf, float eased) => leaf.Position = new Vector3(SlideDistance * eased, 0f, 0f);

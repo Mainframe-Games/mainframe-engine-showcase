@@ -3,7 +3,6 @@ using MainframeEngine;
 
 namespace Neon;
 
-#if MAINFRAME_1X
 /// <summary>
 /// The apartment's water: running water from the shower head and the taps, and the shower's steam. Particles have no
 /// collision, so each stream's lifetime is the time a drop takes to fall to the basin or floor below it.
@@ -45,16 +44,14 @@ public static class NeonParticles
     /// Falling water: thin streaks from a box <paramref name="spread"/> wide (half extents in X and Z), dying
     /// <paramref name="drop"/> metres below the emitter.
     /// </summary>
-    public static GpuParticles3D Water(string name, float drop, float spread, int amount, float speed)
+    public static ParticleEffect3D Water(string name, float drop, float spread, int amount, float speed)
     {
         var lifetime = FallTime(drop, speed);
-        return new GpuParticles3D
+        return new ParticleEffect3D
         {
-            Name = name,
             Amount = amount,
             Lifetime = lifetime,
-            Emitting = false,
-            DrawOrder = GpuParticles3D.DrawOrderEnum.ViewDepth,
+            DrawOrder = ParticleDrawOrder.ViewDepth,
             VisibilityAabb = new Aabb(new Vector3(-1f, -drop - 0.5f, -1f), new Vector3(1f, 0.5f, 1f)),
             DrawPass1 = new QuadMesh { Size = new Vector2(0.006f, 0.09f) },
             MaterialOverride = new StandardMaterial3D
@@ -81,13 +78,11 @@ public static class NeonParticles
     }
 
     /// <summary>Steam that rises slowly and spreads from a shower tray (lit, alpha-blended soft puffs).</summary>
-    public static GpuParticles3D Steam(Vector3 trayHalfExtents) => new()
+    public static ParticleEffect3D Steam(Vector3 trayHalfExtents) => new()
     {
-        Name = "Steam",
         Amount = 40,
         Lifetime = 5f,
-        Emitting = false,
-        DrawOrder = GpuParticles3D.DrawOrderEnum.ViewDepth,
+        DrawOrder = ParticleDrawOrder.ViewDepth,
         VisibilityAabb = new Aabb(new Vector3(-2f, -0.5f, -2f), new Vector3(2f, 3.5f, 2f)),
         DrawPass1 = new QuadMesh { Size = new Vector2(0.7f, 0.7f) },
         MaterialOverride = new StandardMaterial3D
@@ -123,4 +118,3 @@ public static class NeonParticles
         },
     };
 }
-#endif

@@ -1,12 +1,12 @@
 using System.Numerics;
 using MainframeEngine;
+using MainframeEngine.Ecs;
 
 namespace Neon.Tests;
 
-#if MAINFRAME_1X
 /// <summary>
 /// A <see cref="ControllerHarness"/> tree with an <see cref="AudioServer"/> on the manual null device and Neon's bus
-/// layout (the Forest's harness): each <see cref="Frame"/> ticks the tree at 60 Hz and renders 1/60 s of the master mix
+/// layout (as the Forest's harness): each <see cref="Frame"/> ticks the tree at 60 Hz and renders 1/60 s of the master mix
 /// (48 kHz stereo) into <see cref="Capture"/>, the engine's own offline path. The stereo's stems go to a scratch folder.
 /// </summary>
 internal sealed class AudioHarness : IDisposable
@@ -25,15 +25,22 @@ internal sealed class AudioHarness : IDisposable
         Server = AudioServer.Create(new AudioOptions { Device = AudioDeviceMode.NullManual, BusLayoutPath = null }, Tree);
         Server.ApplyBusLayout(LoadLayout());
         Tree.Servers.Register(Server);
+        (Stereo.StemFolder, Stereo.InMemory) = (MusicFolder, true);
     }
 
     public ControllerHarness Controller { get; }
 
     public SceneTree Tree => Controller.Tree;
 
-    public Node3D Scene => Controller.Scene;
+    public World World => Controller.World;
 
     public AudioServer Server { get; }
+
+    public FootstepSounds Footsteps => World.Resource<FootstepSounds>();
+
+    public NeonStereo Stereo => World.Resource<NeonStereo>();
+
+    public Soundscape Sounds => World.Resource<Soundscape>();
 
     /// <summary>Everything rendered so far, interleaved stereo (null: frames are rendered but not kept).</summary>
     public List<float>? Capture { get; set; }
@@ -41,44 +48,43 @@ internal sealed class AudioHarness : IDisposable
     public static AudioBusLayout LoadLayout() =>
         ResourceLoader.Load<AudioBusLayout>(Path.Combine(AppContext.BaseDirectory, "Assets", "Settings", "AudioBusLayout.mfres"));
 
-    /// <summary>A current camera at <paramref name="position"/> looking along −Z: the audio listener.</summary>
-    public Camera3D AddListener(Vector3 position)
+    public ref AudioEmitter3D Sound(Entity entity) => ref World.Get<AudioEmitter3D>(entity);
+
+    public Vector3 PlaceOf(Entity entity) => World.Read<GlobalTransform>(entity).Translation;
+
+    /// <summary>A camera that has the view at <paramref name="position"/>, looking along −Z: the audio listener.</summary>
+    public Entity AddListener(Vector3 position)
     {
-        var camera = new Camera3D { Name = "Listener", Current = true, Position = position };
-        Scene.AddChild(camera);
+        var camera = Controller.AddCamera(position);
+        Controller.Run(1);
         return camera;
     }
 
     /// <summary>
-    /// A <see cref="NeonAudio"/> in the scene (it finds the player and the apartment), the city's schedule off unless
-    /// asked for, the stereo in memory.
+    /// A <see cref="NeonAudio"/> in the world, its sounds there after the frame that runs here: the city's schedule off
+    /// unless asked for, the stereo in memory.
     /// </summary>
-    public NeonAudio AddAudio(bool cityEvents = false, bool preloadMusic = false, Action<NeonAudio>? configure = null)
+    public Soundscape AddAudio(bool cityEvents = false, NeonAudio? knobs = null)
     {
-        var audio = new NeonAudio
-        {
-            Name = "Audio",
-            CityEventInterval = cityEvents ? 9f : 0f,
-            FlyByInterval = cityEvents ? 30f : 0f,
-            PreloadMusic = preloadMusic,
-            MusicFolder = MusicFolder,
-            MusicInMemory = true,
-        };
-        configure?.Invoke(audio);
-        Scene.AddChild(audio);
-        return audio;
+        var audio = knobs ?? new NeonAudio();
+        audio.PreloadMusic = false;
+        if (!cityEvents)
+            audio.CityEventInterval = audio.FlyByInterval = 0f;
+        World.Spawn(audio);
+        Frame();
+        return Sounds;
     }
 
-    /// <summary>The graybox apartment (skips the test when its LFS buffer is a pointer).</summary>
-    public NeonApartment AddApartment()
-    {
-        var bin = Path.Combine(AppContext.BaseDirectory, NeonApartment.BufferPath);
-        if (!File.Exists(bin) || File.ReadAllText(bin).StartsWith("version https://git-lfs", StringComparison.Ordinal))
-            Assert.Skip("Neon's LFS art is not checked out (git lfs pull).");
-        var apartment = NeonApartment.Create();
-        Scene.AddChild(apartment);
-        return apartment;
-    }
+    /// <summary>A stereo without an apartment: what <see cref="NeonStereo"/> follows.</summary>
+    public Entity AddStereo(Vector3 place) => World.Spawn(new LocalTransform(place), default(GlobalTransform), new Appliance(), new Stereo());
+
+    /// <summary>Plays a track on a stereo; −1 stops it.</summary>
+    public void PlayTrack(Entity stereo, int track) => World.Get<Stereo>(stereo).Play(ref World.Get<Appliance>(stereo), track);
+
+    public void Play(NeonSound sound, Vector3 at) => World.SendEvent(new PlaySound(sound, at));
+
+    /// <summary>Has the player take a step on a surface.</summary>
+    public void Step(Entity walker, StringName surface) => World.SendEvent(new Footstep(walker, surface));
 
     /// <summary>Runs <paramref name="ticks"/> 60 Hz frames, rendering each.</summary>
     public void Run(int ticks, Action<int>? perTick = null)
@@ -101,7 +107,6 @@ internal sealed class AudioHarness : IDisposable
 
     public void Dispose() => Controller.Dispose();
 }
-#endif
 
 [CollectionDefinition(Name, DisableParallelization = true)]
 public sealed class AudioCollection

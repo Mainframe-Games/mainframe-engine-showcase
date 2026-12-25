@@ -82,7 +82,6 @@ public enum NeonSound
     TvJingle,
 }
 
-#if MAINFRAME_1X
 /// <summary>
 /// Every Neon sound as an in-memory <see cref="AudioStream"/> (<see cref="AudioStream.FromSamples"/>), synthesised
 /// once by <see cref="NeonSynth"/> (and <see cref="NeonMusic.Jingle"/>) on first use and kept: <see cref="Shared"/> is the
@@ -277,4 +276,3 @@ public sealed class NeonSoundBank
         return sets;
     }
 }
-#endif

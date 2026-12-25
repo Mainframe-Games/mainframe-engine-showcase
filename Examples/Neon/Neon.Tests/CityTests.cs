@@ -1,47 +1,21 @@
 using System.Numerics;
 using MainframeEngine;
+using MainframeEngine.Ecs;
 
 namespace Neon.Tests;
 
-#if MAINFRAME_1X
 /// <summary>
-/// The city's scene contract and its kit (World/NeonCity.cs, World/CityTraffic.cs; the kit tests need the LFS art): the
-/// scene has the city and no lights for it, the kit has every archetype at CityLayout's size, the city builds, and the
+/// The city and its kit (World/NeonCity.cs, World/CityTraffic.cs; the kit tests need the LFS art): the kit has every archetype at CityLayout's size, the city builds, and the
 /// traffic moves without allocating.
 /// </summary>
 public sealed class CityTests
 {
     [Fact]
-    public void TheSceneHasTheCityItsLookAndNoCityLights()
-    {
-        var root = NeonScene.Build();
-        try
-        {
-            var city = root.GetNode<NeonCity>("City");
-            Assert.Equal(CityLayout.DefaultSeed, city.Seed);
-            Assert.Empty(city.Children); // built at load, never saved
-            Assert.Empty(root.Children.OfType<OmniLight3D>());
-            var environment = root.GetNode<WorldEnvironment>("Environment");
-            Assert.NotNull(environment.PostProcess);
-            Assert.True(environment.PostProcess!.GlowEnabled);
-            Assert.Equal(Tonemapper.Agx, environment.PostProcess.Tonemapper);
-            Assert.NotNull(environment.CameraAttributes);
-            Assert.True(environment.FogEnabled);
-            Assert.True(environment.Sky!.HorizonColor.X > environment.Sky.SkyColor.X * 5f, "no glow at the horizon");
-            Assert.True(root.GetNode<Camera3D>("Player/Head/Camera").Far >= CityLayout.SkylineRadii[^1] + 100f);
-        }
-        finally
-        {
-            root.Free();
-        }
-    }
-
-    [Fact]
     public void TheLookFilesAreCommitted()
     {
         Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, NeonLook.ProfilePath)));
         Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, NeonLook.LensPath)));
-        foreach (var shader in (string[])[NeonCity.FacadeShader, NeonCity.SkylineShader, NeonCity.StreetShader, NeonCity.HologramShader, NeonCity.ScreenShader, NeonCity.SignShader, CityTraffic.BeamShader])
+        foreach (var shader in (string[])[City.FacadeShader, City.SkylineShader, City.StreetShader, City.HologramShader, City.ScreenShader, City.SignShader, CityTraffic.BeamShader])
         {
             Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, shader)), shader);
             Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, shader + ".frag.spv")), shader + " has no SPIR-V");
@@ -51,7 +25,7 @@ public sealed class CityTests
     [Fact]
     public void TheKitHasEveryArchetypeAtItsSize()
     {
-        SkipWithoutArt();
+        Art.Need(CityKit.TowersBufferPath);
         var towers = CityKit.Load(CityKit.TowersPath);
         foreach (var archetype in CityLayout.Archetypes)
         {
@@ -83,73 +57,67 @@ public sealed class CityTests
         Assert.Contains("Holo_Koi", CityKit.Load(CityKit.SignsPath).Keys);
     }
 
-    [Fact]
-    public void TheCityBuildsAndItsTrafficMovesWithoutAllocating()
+    private static ControllerHarness Raise(out City city, bool traffic)
     {
-        SkipWithoutArt();
-        var city = new NeonCity { Rain = false, Traffic = false };
-        try
-        {
-            city.Build();
-            Assert.InRange(city.Towers.Count, CityLayout.Archetypes.Length + 1, CityLayout.Archetypes.Length * 2);
-            Assert.Equal(city.Layout!.Towers.Count, city.Towers.Sum(t => t.Multimesh!.InstanceCount));
-            Assert.Contains(city.Towers, t => t.Name.EndsWith("_Near", StringComparison.Ordinal));
-            foreach (var kind in Enum.GetValues<CityPropKind>())
-                Assert.NotNull(city.GetNodeOrNull<MultiMeshInstance3D>(CityKit.PropMesh(kind) + "s"));
-            Assert.NotNull(city.GetNodeOrNull<MultiMeshInstance3D>("Crowd"));
-            Assert.NotNull(city.GetNodeOrNull<MultiMeshInstance3D>("Lanterns"));
-            Assert.NotNull(city.GetNodeOrNull<MeshInstance3D>("Spills"));
-            Assert.NotNull(city.GetNodeOrNull<MultiMeshInstance3D>("HomeTower"));
-            Assert.NotNull(city.GetNodeOrNull<MeshInstance3D>("Ground"));
-            Assert.NotNull(city.GetNodeOrNull<MeshInstance3D>("HologramKoi"));
-
-            var traffic = new CityTraffic { Layout = city.Layout };
-            city.AddChild(traffic);
-            traffic.Build();
-            Assert.True(traffic.VehicleCount > 200, $"{traffic.VehicleCount} vehicles");
-            for (var i = 0; i < 10; i++)
-                traffic.Advance(1f / 60f);
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 120; i++)
-                traffic.Advance(1f / 60f);
-            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
-        }
-        finally
-        {
-            city.Free();
-        }
+        Art.Need(CityKit.TowersBufferPath);
+        var h = new ControllerHarness(floor: false);
+        h.World.Spawn(new LocalTransform(), default(GlobalTransform), new NeonCity { Rain = false, Traffic = traffic });
+        h.Run(1);
+        city = h.World.Resource<City>();
+        return h;
     }
 
     [Fact]
-    public void TheTrainAirshipsAndBalconyCarsFollowPathsInATree()
+    public void TheCityBuilds()
     {
-        SkipWithoutArt();
-        using var h = new ControllerHarness(floor: false);
-        var city = new NeonCity { Name = "City", Rain = false };
-        h.Scene.AddChild(city);
-        var traffic = city.GetNode<CityTraffic>("Traffic");
-        var cars = traffic.Followers.Where(f => f.Name.StartsWith("TrainCar", StringComparison.Ordinal)).ToList();
-        Assert.Equal(4, cars.Count);
-        Assert.Equal(2, traffic.Followers.Count(f => f.Name.StartsWith("Airship", StringComparison.Ordinal)));
-        var hover = traffic.Followers.Where(f => f.Name.StartsWith("HoverCar", StringComparison.Ordinal)).ToList();
-        Assert.True(hover.Count >= 4, $"{hover.Count} hover cars on the balcony lane");
-        Assert.All(traffic.Followers, f => Assert.IsType<Path3D>(f.Parent));
-        Assert.Equal(PathRotationMode.Oriented, cars[0].RotationMode);
+        using var h = Raise(out var city, traffic: false);
+        Assert.Null(h.World.Resource<CityTraffic>());
+        Assert.InRange(city.Towers.Count, CityLayout.Archetypes.Length + 1, CityLayout.Archetypes.Length * 2);
+        Assert.Equal(city.Layout.Towers.Count, city.Towers.Sum(t => h.World.Read<MultiMeshInstance>(city.Parts[t]).Instances.Value!.InstanceCount));
+        Assert.Contains(city.Towers, t => t.EndsWith("_Near", StringComparison.Ordinal));
+        foreach (var kind in Enum.GetValues<CityPropKind>())
+            Assert.True(h.World.Has<MultiMeshInstance>(city.Parts[CityKit.PropMesh(kind) + "s"]), kind.ToString());
+        foreach (var name in (string[])["Crowd", "Lanterns", "HomeTower", "HologramKoi"])
+            Assert.True(h.World.Has<MultiMeshInstance>(city.Parts[name]), name);
+        foreach (var name in (string[])["Spills", "Ground"])
+            Assert.True(h.World.Has<MeshInstance>(city.Parts[name]), name);
+    }
 
-        var start = cars.Select(c => c.GlobalPosition).ToList();
+    [Fact]
+    public void TheTrainAirshipsAndBalconyCarsFollowPaths()
+    {
+        using var h = Raise(out _, traffic: true);
+        var traffic = h.World.Resource<CityTraffic>();
+        Assert.True(traffic.VehicleCount > 200, $"{traffic.VehicleCount} vehicles");
+        List<Entity> Of(params VehicleKind[] kinds) => [.. traffic.Followers.Where(f => kinds.Contains(h.World.Read<Vehicle>(f).Kind))];
+        var cars = Of(VehicleKind.TrainHead, VehicleKind.TrainCar);
+        Assert.Equal(4, cars.Count);
+        Assert.Equal(2, Of(VehicleKind.Airship).Count);
+        var hover = Of(VehicleKind.HoverCar);
+        Assert.True(hover.Count >= 4, $"{hover.Count} hover cars on the balcony lane");
+        Assert.All(traffic.Followers, f => Assert.True(h.World.Has<PathFollower3D>(f)));
+
+        var start = cars.Select(c => h.World.Read<GlobalTransform>(c).Translation).ToList();
         h.RunSeconds(2f);
         for (var i = 0; i < cars.Count; i++)
-            Assert.True(Vector3.Distance(start[i], cars[i].GlobalPosition) > 5f, "the train moves");
-        Assert.All(hover, f => Assert.NotNull(f.GetNodeOrNull<CityTraffic.FlyBy>("FlyBy")));
+            Assert.True(Vector3.Distance(start[i], h.World.Read<GlobalTransform>(cars[i]).Translation) > 5f, "the train moves");
         // The cars keep their spacing along the rail (same speed, wrapping offsets).
-        Assert.InRange(MathF.Abs(cars[0].Progress - cars[1].Progress) % ((Path3D)cars[0].Parent!).Curve!.GetBakedLength(), 20f, 21f);
+        var (first, second) = (h.World.Read<PathFollower3D>(cars[0]), h.World.Read<PathFollower3D>(cars[1]));
+        Assert.Equal(PathRotationMode.Oriented, first.RotationMode);
+        Assert.InRange(MathF.Abs(first.Progress - second.Progress) % first.Curve.Value!.GetBakedLength(), 20f, 21f);
 
         Span<Vector2> map = stackalloc Vector2[64];
-        var count = traffic.MapPositions(map);
-        Assert.Equal(64, count);
+        Assert.Equal(64, traffic.MapPositions(map));
         foreach (var p in map)
             Assert.True(p.X is >= 0f and <= 1f && p.Y is >= 0f and <= 1f, $"{p}");
+    }
 
+    [Fact]
+    public void TheTrafficMovesWithoutAllocating()
+    {
+        using var h = Raise(out _, traffic: true);
+        h.Run(480); // every curve's cache and every system's list have grown
+        // The smallest of a few windows (a stray runtime allocation in one window is not the game's).
         var smallest = long.MaxValue;
         for (var w = 0; w < 4; w++)
         {
@@ -160,12 +128,4 @@ public sealed class CityTests
 
         Assert.Equal(0, smallest);
     }
-
-    private static void SkipWithoutArt()
-    {
-        var bin = Path.Combine(AppContext.BaseDirectory, CityKit.TowersBufferPath);
-        if (!File.Exists(bin) || File.ReadAllText(bin).StartsWith("version https://git-lfs", StringComparison.Ordinal))
-            Assert.Skip("Neon's LFS art is not checked out (git lfs pull).");
-    }
 }
-#endif

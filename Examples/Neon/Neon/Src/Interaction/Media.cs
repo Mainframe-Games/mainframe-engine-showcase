@@ -1,141 +1,112 @@
-using System.Numerics;
 using MainframeEngine;
 using MainframeEngine.Ecs;
+using DrawingColor = System.Drawing.Color;
 
 namespace Neon;
 
 /// <summary>
-/// The wall TV: <c>interact</c> turns it on, flips through <see cref="ChannelCount"/> channels and turns it off after
-/// the last. The picture is <see cref="Screen"/>'s emission (this TV's own material): a channel's
-/// <see cref="ChannelTexture"/> when one is set (the TV's sub-viewport feeds), else a flat channel colour.
+/// The wall TV, on the entity with its <see cref="Appliance"/>: <c>interact</c> turns it on, flips through <see cref="ChannelCount"/> channels and turns it off after the last. The
+/// picture is the emission of the <see cref="Screen"/>'s material; <see cref="TvPicture"/> draws the channels.
 /// </summary>
 [Component]
 public struct Tv()
 {
+    /// <summary>The channel shown while on (0-based).</summary>
+    public int Channel;
+
+    public int ChannelCount = 3;
+
+    /// <summary>The screen's material (emission is the picture): this TV's own.</summary>
+    public ResourceHandle<Material> Screen;
+
     /// <summary>How bright the picture is.</summary>
-    public float Brightness = 3f;
+    public float Brightness = 2.6f;
+
+    /// <summary>What <c>interact</c> does: on at the first channel, the next, off after the last.</summary>
+    public void Press(ref Appliance power)
+    {
+        if (!power.IsOn)
+            (Channel, power.IsOn) = (0, true);
+        else if (Channel == ChannelCount - 1)
+            power.IsOn = false;
+        else
+            Channel++;
+    }
 }
 
-/// <summary>What was the signal ChannelChanged: send it with an <see cref="EventWriter{T}"/>, read it with an <see cref="EventReader{T}"/>.</summary>
-public readonly record struct TvChannelChanged(Entity Source, int Value);
-
-// 1.x: what else Tv had. Port it, then delete this comment.
-//
-// private static readonly Vector3[] Fallback = [new(0.2f, 0.55f, 1f), new(1f, 0.25f, 0.65f), new(0.95f, 0.75f, 0.25f)];
-//
-// /// <summary>The channel shown while on (0-based).</summary>
-// public int Channel { get; private set; }
-//
-// public int ChannelCount { get; set; } = 3;
-//
-// /// <summary>The screen's material (emission is the picture).</summary>
-// public StandardMaterial3D? Screen { get; set; }
-//
-// /// <summary>Per channel, the picture (null: the channel's flat colour).</summary>
-// public Func<int, Texture2D?>? ChannelTexture { get; set; }
-//
-// public override string Verb => !IsOn ? Verbs.TurnOn : Channel == ChannelCount - 1 ? Verbs.TurnOff : Verbs.NextChannel;
-//
-// public override void Interact()
-// {
-//     if (!IsOn)
-//     {
-//         Channel = 0;
-//         SetOn(true);
-//         return;
-//     }
-//
-//     if (Channel == ChannelCount - 1)
-//     {
-//         SetOn(false);
-//         return;
-//     }
-//
-//     Channel++;
-//     ShowPicture();
-//     ChannelChanged?.Invoke(Channel);
-// }
-//
-// protected override void OnSwitched(bool on) => ShowPicture();
-//
-// private void ShowPicture()
-// {
-//     if (Screen is not { } screen)
-//         return;
-//     if (!IsOn)
-//     {
-//         screen.EmissionEnergy = 0f;
-//         screen.EmissionTexture = null;
-//         return;
-//     }
-//
-//     var texture = ChannelTexture?.Invoke(Channel);
-//     screen.EmissionTexture = texture;
-//     var c = texture is null ? Fallback[Channel % Fallback.Length] : Vector3.One;
-//     screen.EmissionColor = System.Drawing.Color.FromArgb(255, (int)(c.X * 255), (int)(c.Y * 255), (int)(c.Z * 255));
-//     screen.EmissionEnergy = Brightness;
-// }
-
 /// <summary>
-/// The stereo: <c>interact</c> plays the first track, skips to the next, and stops after the last. The music itself is
-/// the audio's (it listens to <see cref="TrackChanged"/>); this keeps the state and lights the stereo's display.
+/// The stereo, on the entity with its <see cref="Appliance"/>: <c>interact</c> plays the first track, skips to the next, and stops after the last. The music itself is
+/// <see cref="NeonStereo"/>'s; this is what it should play.
 /// </summary>
 [Component]
-public struct Stereo : ITag;
+public struct Stereo()
+{
+    /// <summary>The track playing while on (0-based).</summary>
+    public int Track;
 
-/// <summary>What was the signal TrackChanged: send it with an <see cref="EventWriter{T}"/>, read it with an <see cref="EventReader{T}"/>.</summary>
-public readonly record struct StereoTrackChanged(Entity Source, int Value);
+    public int TrackCount = 2;
 
-// 1.x: what else Stereo had. Port it, then delete this comment.
-//
-// /// <summary>The track playing while on (0-based).</summary>
-// public int Track { get; private set; }
-//
-// public int TrackCount { get; set; } = 2;
-//
-// /// <summary>The display's glow (this stereo's own material).</summary>
-// public StandardMaterial3D? Display { get; set; }
-//
-// public override string Verb => !IsOn ? Verbs.PlayMusic : Track == TrackCount - 1 ? Verbs.StopMusic : Verbs.NextTrack;
-//
-// public override void Interact()
-// {
-//     if (!IsOn)
-//     {
-//         Track = 0;
-//         SetOn(true);
-//     }
-//     else if (Track == TrackCount - 1)
-//     {
-//         SetOn(false);
-//     }
-//     else
-//     {
-//         Track++;
-//         TrackChanged?.Invoke(Track);
-//     }
-// }
-//
-// /// <summary>Plays <paramref name="track"/> (or stops with -1), as the terminal's <c>music</c> command does.</summary>
-// public void Play(int track)
-// {
-//     if (track < 0)
-//     {
-//         SetOn(false);
-//         return;
-//     }
-//
-//     Track = Math.Clamp(track, 0, TrackCount - 1);
-//     if (!IsOn)
-//         SetOn(true);
-//     else
-//         TrackChanged?.Invoke(Track);
-// }
-//
-// protected override void OnSwitched(bool on)
-// {
-//     if (Display is not null)
-//         Display.EmissionEnergy = on ? 4f : 0.3f;
-//     if (IsInsideTree)
-//         TrackChanged?.Invoke(on ? Track : -1);
-// }
+    /// <summary>The display's material: this stereo's own.</summary>
+    public ResourceHandle<Material> Display;
+
+    /// <summary>What <c>interact</c> does: the first track, the next, off after the last.</summary>
+    public void Press(ref Appliance power)
+    {
+        if (!power.IsOn)
+            (Track, power.IsOn) = (0, true);
+        else if (Track == TrackCount - 1)
+            power.IsOn = false;
+        else
+            Track++;
+    }
+
+    /// <summary>Plays <paramref name="track"/>, or stops with −1.</summary>
+    public void Play(ref Appliance power, int track)
+    {
+        power.IsOn = track >= 0;
+        if (power.IsOn)
+            Track = Math.Clamp(track, 0, TrackCount - 1);
+    }
+}
+
+/// <summary>Runs the <see cref="Tv"/> and the <see cref="Stereo"/>.</summary>
+public static partial class MediaSystems
+{
+    [System]
+    [After(typeof(InteractorSystems), "Reach")]
+    private static void Use(EventReader<Used> used, LookupMut<Appliance> appliances, LookupMut<Tv> tvs, LookupMut<Stereo> stereos)
+    {
+        foreach (ref readonly var use in used)
+        {
+            if (tvs.Has(use.Target))
+                tvs[use.Target].Press(ref appliances[use.Target]);
+            else if (stereos.Has(use.Target))
+                stereos[use.Target].Press(ref appliances[use.Target]);
+        }
+    }
+
+    [System]
+    [After(typeof(MediaSystems), nameof(Use))]
+    private static void ShowTv(in Tv tv, ref Appliance power)
+    {
+        power.WhenOn = tv.Channel == tv.ChannelCount - 1 ? Verbs.TurnOff : Verbs.NextChannel;
+        if (tv.Screen.Value is not StandardMaterial3D screen)
+            return;
+        var energy = power.IsOn ? tv.Brightness : 0f;
+        if (screen.EmissionEnergy == energy)
+            return;
+        screen.EmissionColor = DrawingColor.White;
+        screen.EmissionEnergy = energy;
+    }
+
+    [System]
+    [After(typeof(MediaSystems), nameof(Use))]
+    private static void ShowStereo(in Stereo stereo, ref Appliance power)
+    {
+        power.WhenOff = Verbs.PlayMusic;
+        power.WhenOn = stereo.Track == stereo.TrackCount - 1 ? Verbs.StopMusic : Verbs.NextTrack;
+        var energy = power.IsOn ? 4f : 0.3f;
+        if (stereo.Display.Value is StandardMaterial3D display && display.EmissionEnergy != energy)
+            display.EmissionEnergy = energy;
+    }
+}

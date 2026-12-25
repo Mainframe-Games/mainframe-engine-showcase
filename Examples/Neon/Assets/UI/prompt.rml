@@ -33,7 +33,7 @@
         }
     </style>
 </head>
-<body class="hud" data-model="prompt">
+<body class="hud" data-model="page">
     <div id="prompt" data-if="shown">
         <div class="pill"><span class="key">{{key}}</span>{{verb}}</div>
     </div>

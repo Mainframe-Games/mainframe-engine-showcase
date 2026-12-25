@@ -68,8 +68,7 @@ public static partial class FpsHudSystems
             hud.Shown = !hud.Shown;
         hud.KeyDown = down;
         page.Visible = hud.Shown && game.Value.Tree.Recorder is not { IsRecording: true };
-        if (!hud.Sample(time.Value.Delta))
-            return;
+        hud.Sample(time.Value.Delta);
         var values = pages.Value[entity];
         values.Set("fps", hud.Fps);
         values.Set("ms", hud.FrameMs);

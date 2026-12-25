@@ -1,10 +1,10 @@
 using System.Numerics;
 using MainframeEngine;
 using MainframeEngine.Audio;
+using MainframeEngine.Ecs;
 
 namespace Neon.Tests;
 
-#if MAINFRAME_1X
 /// <summary>
 /// Renders the soundscape through the engine's offline path (the manual null device, Neon's bus layout, the master
 /// mix) into <c>Examples/Neon/artifacts/audio/*.wav</c> for listening (<c>just neon-audio</c>), plus every raw sound into
@@ -61,13 +61,12 @@ public sealed class NeonAudioRenderTests(ITestOutputHelper output)
         return total > 0 ? (float)(passed / total) : 0f;
     }
 
-    private static NeonAudio Quiet(AudioHarness h, Action<NeonAudio>? configure = null) =>
-        h.AddAudio(configure: a =>
-        {
-            a.RainVolumeDb = -80f;
-            a.CityVolumeDb = -80f;
-            configure?.Invoke(a);
-        });
+    private static Soundscape Quiet(AudioHarness h, NeonAudio? city = null)
+    {
+        var knobs = city ?? new NeonAudio();
+        knobs.RainVolumeDb = knobs.CityVolumeDb = -80f;
+        return h.AddAudio(cityEvents: city is not null, knobs);
+    }
 
     [Fact]
     public void TheBedsAreCalmInsideAndOpenOnTheBalcony()
@@ -82,11 +81,12 @@ public sealed class NeonAudioRenderTests(ITestOutputHelper output)
             h.AddListener(new Vector3(0, 1.6f, 7f));
             h.AddAudio();
         });
+        var walker = default(Entity);
         Render("beds-walk-out", 10f, h =>
         {
-            h.AddListener(new Vector3(0, 1.6f, 1f));
+            walker = h.AddListener(new Vector3(0, 1.6f, 1f));
             h.AddAudio();
-        }, (h, tick) => h.Scene.GetNode<Camera3D>("Listener").Position = new Vector3(0, 1.6f, 1f + 7f * tick / 600f));
+        }, (h, tick) => h.World.Get<LocalTransform>(walker).Translation = new Vector3(0, 1.6f, 1f + 7f * tick / 600f));
 
         Assert.InRange(inside.Rms, -46f, -28f);
         Assert.InRange(balcony.Rms, -40f, -20f);
@@ -115,9 +115,8 @@ public sealed class NeonAudioRenderTests(ITestOutputHelper output)
         {
             h.AddListener(new Vector3(0, 1.6f, 7f)); // on the balcony: outdoor emitters unmuffled
             Quiet(h);
-            var anchor = new Node3D { Name = "Anchor", Position = new Vector3(0, 1.6f, 7f - distance) };
-            h.Scene.AddChild(anchor);
-            NeonAudio.CreateLoop(sound, anchor, bus).Play();
+            var anchor = h.World.Spawn(new LocalTransform(new Vector3(0, 1.6f, 7f - distance)), default(GlobalTransform));
+            Soundscape.Spawn(h.World, sound, anchor, bus: bus);
         });
         Assert.InRange(rms, -52f, -18f);
         Assert.True(peak < -6f, $"{name}: peak {peak:0.0} dBFS");
@@ -135,11 +134,11 @@ public sealed class NeonAudioRenderTests(ITestOutputHelper output)
         {
             h.AddListener(new Vector3(0, 1.6f, 0));
             Quiet(h);
-        }, (_, tick) =>
+        }, (h, tick) =>
         {
             var index = tick < 420 ? tick / 60 : 7 + (tick - 420) / 9; // a second each, then fast typing
             if ((tick < 420 && tick % 60 == 0) || (tick >= 420 && (tick - 420) % 9 == 0 && index < sequence.Length + 30))
-                NeonAudio.PlayAt(sequence[Math.Min(index, sequence.Length - 1)], new Vector3(1.5f, 1.2f, -1.5f));
+                h.Play(sequence[Math.Min(index, sequence.Length - 1)], new Vector3(1.5f, 1.2f, -1.5f));
         });
         Assert.InRange(peak, -24f, -6f);
     }
@@ -147,21 +146,11 @@ public sealed class NeonAudioRenderTests(ITestOutputHelper output)
     [Fact]
     public void TheCityIsFarAwayAndDullerFromInside()
     {
-        (float[] Samples, float Rms, float Peak) City(string name, float z) => Render(name, 12f, h =>
+        // A horn, a siren or a chime every second or two, and flying cars.
+        (float[] Samples, float Rms, float Peak) City(string name, float z) => Render(name, 20f, h =>
         {
             h.AddListener(new Vector3(0, 1.6f, z));
-            var audio = Quiet(h);
-            h.Run(1);
-            audio.TriggerCityEvent(new Vector3(0, 1.6f, z));
-        }, (h, tick) =>
-        {
-            var audio = h.Scene.GetNode<NeonAudio>("Audio");
-            if (tick == 150)
-                audio.TriggerCityEvent(new Vector3(0, 1.6f, z));
-            if (tick == 300)
-                audio.StartFlyBy(new Vector3(0, 1.6f, z));
-            if (tick == 450)
-                audio.TriggerCityEvent(new Vector3(0, 1.6f, z));
+            Quiet(h, new NeonAudio { CityEventInterval = 2f, FlyByInterval = 8f });
         });
 
         var outside = City("city-events-balcony", 7f);
@@ -176,16 +165,15 @@ public sealed class NeonAudioRenderTests(ITestOutputHelper output)
     [MemberData(nameof(Surfaces))]
     public void FootstepsAreClearButNotLoud(string surface)
     {
-        NeonFootstepAudio? steps = null;
+        var walker = default(Entity);
         var (_, _, peak) = Render($"footsteps-{surface}", 3f, h =>
         {
-            var player = h.Controller.AddPlayer();
-            steps = new NeonFootstepAudio { Name = "Steps" };
-            player.AddChild(steps);
-        }, (_, tick) =>
+            walker = h.Controller.AddPlayer().Entity;
+            Quiet(h);
+        }, (h, tick) =>
         {
             if (tick % 27 == 0)
-                steps!.OnFootstep(surface);
+                h.Step(walker, surface);
         });
         Assert.InRange(peak, -28f, -8f);
     }
@@ -200,11 +188,10 @@ public sealed class NeonAudioRenderTests(ITestOutputHelper output)
         var (samples, rms, peak) = Render($"music-{NeonMusic.Songs[song].Id}-muffle-{muffle:0}", 12f, h =>
         {
             h.AddListener(new Vector3(0, 1.6f, 0));
-            var audio = Quiet(h);
-            h.Run(1);
-            audio.Music!.StereoPosition = new Vector3(0, 1f, -2f);
-            audio.Music.Play(song);
-        }, (h, _) => h.Scene.GetNode<NeonAudio>("Audio").Music!.Muffle = muffle);
+            Quiet(h);
+            h.Stereo.Muffle = muffle;
+            h.PlayTrack(h.AddStereo(new Vector3(0, 1f, -2f)), song);
+        });
         Assert.InRange(rms, -40f, -14f);
         Assert.True(peak < -4f, $"peak {peak:0.0} dBFS");
         var high = HighShare(samples, 2000f);
@@ -217,21 +204,22 @@ public sealed class NeonAudioRenderTests(ITestOutputHelper output)
     [Fact]
     public void TheWholeApartmentWalkingToTheBalconyStaysCalm()
     {
-        FirstPersonController? player = null;
+        TestPlayer? player = null;
         var leg = 0;
+        var (steps, end) = (0, Vector3.Zero);
         var (_, rms, peak) = Render("mix-walk-to-balcony", 14f, h =>
         {
-            h.AddApartment();
+            var apartment = h.Controller.AddApartment();
             player = h.Controller.AddPlayer(new Vector3(0f, 0f, -2f), yawDegrees: 180f);
-            var audio = h.AddAudio(cityEvents: true);
-            h.Run(1);
-            audio.Music!.Play(0);
-            ((DoorBase)h.Scene.FindChild("Door_Balcony", owned: false)!).Toggle();
+            h.AddAudio(cityEvents: true);
+            h.PlayTrack(apartment.Stereo, 0);
+            h.World.Get<Door>(apartment.Doors["Door_Balcony"]).IsOpen = true;
         }, (h, _) =>
         {
             // Past the stairs, to the slider and out (the apartment walk's route), at a stroll.
             ReadOnlySpan<Vector2> route = [new(0f, 4.45f), new(-0.95f, 4.6f), new(2.7f, 4.6f), new(2.7f, 7f)];
-            var p = player!.GlobalPosition;
+            var p = end = player!.Position;
+            steps = player.Walker.Footsteps;
             while (leg < route.Length && Vector2.Distance(route[leg], new Vector2(p.X, p.Z)) < 0.35f)
                 leg++;
             if (leg >= route.Length)
@@ -241,11 +229,11 @@ public sealed class NeonAudioRenderTests(ITestOutputHelper output)
             }
 
             var d = route[leg] - new Vector2(p.X, p.Z);
-            ControllerHarness.Face(player, float.RadiansToDegrees(MathF.Atan2(-d.X, -d.Y)));
+            player.Face(float.RadiansToDegrees(MathF.Atan2(-d.X, -d.Y)));
             h.Controller.Hold("move_forward", 0.6f);
         }, floor: false);
-        Assert.True(player!.FootstepCount >= 12, $"{player.FootstepCount} steps");
-        Assert.True(player.GlobalPosition.Z > 6f, $"short of the balcony: {player.GlobalPosition}");
+        Assert.True(steps >= 12, $"{steps} steps");
+        Assert.True(end.Z > 6f, $"short of the balcony: {end}");
         Assert.InRange(rms, -38f, -16f);
         Assert.True(peak < -4f, $"peak {peak:0.0} dBFS");
     }
@@ -287,4 +275,3 @@ public sealed class NeonAudioRenderTests(ITestOutputHelper output)
         output.WriteLine($"wrote {Directory.GetFiles(folder, "*.wav").Length} files to {folder}");
     }
 }
-#endif

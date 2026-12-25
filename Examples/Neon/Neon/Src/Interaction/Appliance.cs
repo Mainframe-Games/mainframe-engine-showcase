@@ -1,69 +1,58 @@
-using System.Numerics;
 using MainframeEngine;
 using MainframeEngine.Ecs;
 
 namespace Neon;
 
 /// <summary>
-/// Something with an on/off state the player toggles with <c>interact</c>: the shower, the taps, the TV, the stereo.
-/// Subclasses react in <see cref="OnSwitched"/>; <see cref="Switched"/> tells others (the audio). The interact box is a
-/// small collider on <see cref="NeonLayers.Interact"/> only, so it never blocks the player.
+/// Something that is on or off: a room's lights, the shower, the taps, the blinds, the TV, the stereo. <c>interact</c> toggles it, and everything that depends on it follows
+/// <see cref="IsOn"/>, whoever set it. Its interact box is on <see cref="NeonLayers.Interact"/> only, so it never blocks the player.
 /// </summary>
 [Component]
-public struct Appliance
+public struct Appliance()
 {
     /// <summary>Whether it is running.</summary>
     public bool IsOn;
+
+    /// <summary>What <c>interact</c> does while it is on, and while it is off.</summary>
+    public StringName WhenOn = Verbs.TurnOff, WhenOff = Verbs.TurnOn;
 }
 
-/// <summary>What was the signal Switched: send it with an <see cref="EventWriter{T}"/>, read it with an <see cref="EventReader{T}"/>.</summary>
-public readonly record struct ApplianceSwitched(Entity Source, bool Value);
+/// <summary>Particles and sounds that run while an <see cref="Appliance"/> is on.</summary>
+/// <param name="appliance">The entity with the <see cref="Appliance"/>.</param>
+[Component]
+public struct RunsWith(Entity appliance) : IEntityReferences
+{
+    /// <summary>The entity with the <see cref="Appliance"/>.</summary>
+    public Entity Appliance = appliance;
 
-/// <summary>On each <see cref="Appliance"/> that <see cref="ApplianceSystems"/> has seen.</summary>
-public struct ApplianceReady : ITag;
+    public void VisitEntities(EntityVisitor visitor) => visitor.Visit(ref Appliance);
+}
 
-/// <summary>What Appliance did.</summary>
+/// <summary>Toggles the <see cref="Appliance"/>s, and runs what runs with them.</summary>
 public static partial class ApplianceSystems
 {
-    /// <summary>Runs once for each, in the first step after it is there.</summary>
     [System]
-    [With(typeof(Appliance))]
-    [Without(typeof(ApplianceReady))]
-    private static void OnReady(Entity entity, Commands commands)
+    [After(typeof(InteractorSystems), "Reach")]
+    private static void Use(EventReader<Used> used, LookupMut<Appliance> appliances, Lookup<Tv> tvs, Lookup<Stereo> stereos)
     {
-        commands.Add(entity, default(ApplianceReady));
-
-        // 1.x, to be ported here (docs/upgrade/2.0/patterns.md#MF2002):
-        // protected override void OnReady() => OnSwitched(IsOn);
+        foreach (ref readonly var use in used)
+            if (appliances.Has(use.Target) && !tvs.Has(use.Target) && !stereos.Has(use.Target)) // those have more than on and off
+                appliances[use.Target].IsOn = !appliances[use.Target].IsOn;
     }
-}
 
-// 1.x: what else Appliance had. Port it, then delete this comment.
-//
-// public virtual string Verb => IsOn ? Verbs.TurnOff : Verbs.TurnOn;
-//
-// public bool CanInteract => true;
-//
-// public virtual void Interact() => SetOn(!IsOn);
-//
-// /// <summary>Turns it on or off (nothing happens when already in that state).</summary>
-// public void SetOn(bool on)
-// {
-//     if (IsOn == on)
-//         return;
-//     IsOn = on;
-//     OnSwitched(on);
-//     Switched?.Invoke(on);
-// }
-//
-// /// <summary>The interact box (interact layer only), <paramref name="size"/> metres, centred at <paramref name="offset"/>.</summary>
-// public StaticBody3D AddBody(Vector3 size, Vector3 offset = default)
-// {
-//     var body = new StaticBody3D { Name = "Body", CollisionLayer = NeonLayers.Interact, CollisionMask = 0 };
-//     body.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = size }, Position = offset });
-//     AddChild(body);
-//     return body;
-// }
-//
-// /// <summary>Applies the state (also once when ready, for the initial state).</summary>
-// protected abstract void OnSwitched(bool on);
+    [System]
+    [After(typeof(ApplianceSystems), nameof(Use))]
+    [After(typeof(MediaSystems), "ShowTv")]
+    [After(typeof(MediaSystems), "ShowStereo")]
+    private static void Name(in Appliance appliance, ref Interactable use) => use.Verb = appliance.IsOn ? appliance.WhenOn : appliance.WhenOff;
+
+    [System]
+    [After(typeof(ApplianceSystems), nameof(Use))]
+    private static void Pour(in RunsWith runs, ref ParticleEmitter3D particles, Lookup<Appliance> appliances) =>
+        particles.Emitting = appliances.TryGet(runs.Appliance, out var appliance) && appliance.IsOn;
+
+    [System]
+    [After(typeof(ApplianceSystems), nameof(Use))]
+    private static void Sound(in RunsWith runs, ref AudioEmitter3D sound, Lookup<Appliance> appliances) =>
+        sound.Playing = appliances.TryGet(runs.Appliance, out var appliance) && appliance.IsOn;
+}

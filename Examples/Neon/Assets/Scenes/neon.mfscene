@@ -118,7 +118,7 @@
         "LightProbeBake": {
           "Settings": { "res": "LightProbeBakeSettings_97k1u" },
           "Size": [14.6, 6.2, 13.9],
-          "WhenStale": true
+          "WhenStale": false
         },
         "LightProbes": {
           "Data": { "res": "LightProbeData_qxa3w" },
@@ -173,21 +173,9 @@
       }
     },
     {
-      "id": "Interactor",
-      "components": {
-        "Interactor": {}
-      }
-    },
-    {
       "id": "Audio",
       "components": {
         "NeonAudio": {}
-      }
-    },
-    {
-      "id": "Pause",
-      "components": {
-        "NeonPause": {}
       }
     },
     {

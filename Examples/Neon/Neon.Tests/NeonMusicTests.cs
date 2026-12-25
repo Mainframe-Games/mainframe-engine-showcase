@@ -3,7 +3,6 @@ using MainframeEngine.Audio.Music;
 
 namespace Neon.Tests;
 
-#if MAINFRAME_1X
 /// <summary>The stereo's songs: their stems (deterministic, seamless, mixed with headroom) and the adaptive-music manifest.</summary>
 public sealed class NeonMusicTests
 {
@@ -95,4 +94,3 @@ public sealed class NeonMusicTests
         Assert.All(NeonMusic.Songs, s => Assert.All(s.Melody, n => Assert.InRange(n.Beat + n.Length, 0f, NeonMusic.Bars * 4f)));
     }
 }
-#endif

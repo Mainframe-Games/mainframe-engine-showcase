@@ -1,5 +1,6 @@
 using System.Globalization;
 using MainframeEngine;
+using MainframeEngine.Ecs;
 
 namespace Neon;
 
@@ -31,16 +32,18 @@ public sealed class RendererDisplay(IVulkanContext vulkan) : INeonDisplay
         tree?.Servers.Render is { Vulkan: { } vulkan } ? new RendererDisplay(vulkan) : null;
 }
 
-#if MAINFRAME_1X
 /// <summary>
 /// What the pause menu's options act on: the scene's moon, environment, post profile, lens, probes, city, apartment, player
-/// and frame-rate readout, the renderer, and the engine's <see cref="UserSettings"/> (window, volumes). Built by
-/// <see cref="Capture"/>, which also records the scene's own values: the defaults of the <see cref="NeonOptionStore.Scene"/>
+/// and frame-rate readout, the renderer, and the engine's <see cref="UserSettings"/> (window, volumes).
+/// <see cref="Capture"/> finds them and records the scene's own values: the defaults of the <see cref="NeonOptionStore.Scene"/>
 /// options and the baselines the relative ones (haze, glow: "100 %") scale. Scene options the player changed are saved in
 /// the settings file under <see cref="Section"/>, only while they differ from the default, so a changed look still reaches
-/// players who never touched that option.
+/// players who never touched that option. What the scene does not have is null, or a value of its own here, so an option of it changes nothing.
 /// </summary>
-public sealed class NeonWorld
+/// <param name="world">The world, or null for the defaults only.</param>
+/// <param name="display">The renderer's switches, or null without a renderer.</param>
+/// <param name="user">The engine's user settings; null runs without them (headless tools).</param>
+public sealed class NeonWorld(World? world = null, INeonDisplay? display = null, UserSettings? user = null)
 {
     /// <summary>The settings file's section of the menu's own options.</summary>
     public const string Section = "neon";
@@ -50,30 +53,51 @@ public sealed class NeonWorld
         (1280, 720), (1366, 768), (1440, 900), (1600, 900), (1920, 1080), (1920, 1200), (2560, 1080), (2560, 1440), (3440, 1440), (3840, 2160),
     ];
 
+    private readonly List<Entity> _shadowLights = [];
     private bool _roomShadows = true;
+    private Entity _moon, _probes, _player, _fps;
+    private DirectionalLightSource _noMoon = new() { ShadowMaxDistance = 40f };
+    private LightProbes _noProbes = new() { Energy = 1.5f };
+    private FirstPersonController _noPlayer = new();
+    private FpsHud _noFps = new();
+    private RainDensity _noRain = new();
 
     /// <summary>The engine's user settings; null runs without them (headless tools).</summary>
-    public UserSettings? User { get; set; }
+    public UserSettings? User { get; } = user;
 
-    public WorldEnvironment? Environment { get; set; }
+    /// <summary>The renderer's switches.</summary>
+    public INeonDisplay? Display { get; } = display;
+
+    public SceneEnvironment? Environment => world?.Resource<SceneEnvironment>();
 
     public PostProcessProfile? Profile => Environment?.PostProcess;
 
     public CameraAttributesPractical? Lens => Environment?.CameraAttributes;
 
-    public DirectionalLight3D? Moon { get; set; }
+    public City? City => world?.Resource<City>();
 
-    public LightProbeVolume? Probes { get; set; }
+    public CityTraffic? Traffic => world?.Resource<CityTraffic>();
 
-    public NeonCity? City { get; set; }
+    public ref DirectionalLightSource Moon => ref Of(_moon, ref _noMoon);
 
-    public NeonApartment? Apartment { get; set; }
+    public ref LightProbes Probes => ref Of(_probes, ref _noProbes);
 
-    public FirstPersonController? Player { get; set; }
+    public ref FirstPersonController Player => ref Of(_player, ref _noPlayer);
 
-    public NeonFps? Fps { get; set; }
+    public ref FpsHud Fps => ref Of(_fps, ref _noFps);
 
-    public INeonDisplay? Display { get; set; }
+    public ref RainDensity Rain
+    {
+        get
+        {
+            if (world is not null)
+                return ref world.Resource<RainDensity>();
+            return ref _noRain;
+        }
+    }
+
+    /// <summary>Whether there is a player.</summary>
+    public bool HasPlayer => !_player.IsNull;
 
     /// <summary>The window sizes offered, as "1920 × 1080" (the displays' bigger ones are left out).</summary>
     public string[] WindowSizeNames { get; set; } = [.. CommonSizes.Select(s => SizeName(s.Width, s.Height))];
@@ -110,13 +134,13 @@ public sealed class NeonWorld
         set
         {
             _roomShadows = value;
-            foreach (var light in ShadowLights)
-                light.CastsShadows = value;
+            foreach (var light in _shadowLights)
+                world!.Get<OmniLightSource>(light).Shadow.Casts = value;
         }
     }
 
     /// <summary>The room lights the scene gave shadows.</summary>
-    public List<OmniLight3D> ShadowLights { get; } = [];
+    public IReadOnlyList<Entity> ShadowLights => _shadowLights;
 
     // The scene's own values, which the relative options scale (captured once).
     public float BaseFogDensity { get; set; }
@@ -131,29 +155,27 @@ public sealed class NeonWorld
     public Dictionary<string, float> Defaults { get; } = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// Finds what the options act on in <paramref name="scene"/> and records the defaults and baselines. Call it before
+    /// Finds what the options act on and records the defaults and baselines. Call it once the city and the apartment are there, before
     /// applying saved settings or <c>--option</c> overrides.
     /// </summary>
-    public static NeonWorld Capture(Node scene, INeonDisplay? display, UserSettings? user, NeonFps? fps = null, Vector2I? screen = null)
+    /// <param name="screen">The display's size, which leaves out the bigger window sizes.</param>
+    public void Capture(Vector2I? screen = null)
     {
-        var world = new NeonWorld
-        {
-            User = user,
-            Environment = Find<WorldEnvironment>(scene),
-            Moon = Find<DirectionalLight3D>(scene),
-            Probes = Find<LightProbeVolume>(scene),
-            City = Find<NeonCity>(scene),
-            Apartment = Find<NeonApartment>(scene),
-            Player = Find<FirstPersonController>(scene),
-            Fps = fps,
-            Display = display,
-        };
         if (screen is { X: > 0 } limit)
-            world.WindowSizeNames = [.. CommonSizes.Where(s => s.Width <= limit.X && s.Height <= limit.Y).Select(s => SizeName(s.Width, s.Height))];
-        if (world.Apartment is { } apartment)
-            world.ShadowLights.AddRange(apartment.Lights.Where(l => l.CastsShadows));
-        world.CaptureBaselines();
-        return world;
+            WindowSizeNames = [.. CommonSizes.Where(s => s.Width <= limit.X && s.Height <= limit.Y).Select(s => SizeName(s.Width, s.Height))];
+        if (world is not null)
+        {
+            _moon = First<DirectionalLightSource>(world);
+            _probes = First<LightProbes>(world);
+            _player = First<FirstPersonController>(world);
+            _fps = First<FpsHud>(world);
+            if (world.Resource<Apartment>() is { } apartment)
+                foreach (var light in apartment.Lights.Values)
+                    if (world.Read<OmniLightSource>(light).Shadow.Casts)
+                        _shadowLights.Add(light);
+        }
+
+        CaptureBaselines();
     }
 
     /// <summary>Records the baselines, the upscaler state and every scene option's current value as its default.</summary>
@@ -295,18 +317,17 @@ public sealed class NeonWorld
 
     private static string SizeName(int width, int height) => string.Create(CultureInfo.InvariantCulture, $"{width} × {height}");
 
-    private static T? Find<T>(Node node) where T : Node
+    private ref T Of<T>(Entity entity, ref T none) where T : unmanaged
     {
-        if (node is T match)
-            return match;
-        var children = node.Children;
-        for (var i = 0; i < children.Count; i++)
-        {
-            if (Find<T>(children[i]) is { } found)
-                return found;
-        }
+        if (world is not null && world.IsAlive(entity) && world.Has<T>(entity))
+            return ref world.Get<T>(entity);
+        return ref none;
+    }
 
-        return null;
+    private static Entity First<T>(World world) where T : unmanaged
+    {
+        foreach (var chunk in world.Query<T>())
+            return chunk.Entities[0];
+        return default;
     }
 }
-#endif

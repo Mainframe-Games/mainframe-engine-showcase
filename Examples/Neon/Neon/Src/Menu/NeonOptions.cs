@@ -2,7 +2,6 @@ using MainframeEngine;
 
 namespace Neon;
 
-#if MAINFRAME_1X
 /// <summary>
 /// Every setting of the pause menu, in display order: Display (the window and the image), Graphics (the quality preset,
 /// shadows, the city, the weather), Camera (the tonemap, glow and lens), Audio and Controls. Each applies live.
@@ -133,15 +132,15 @@ public static class NeonOptions
             Key = "fov", Label = "Field of view", Page = Display, Group = Image, Kind = NeonOptionKind.Slider,
             Min = 60f, Max = 110f, Step = 1f, Format = NeonOption.Degrees,
             Hint = "Horizontal field of view.",
-            Get = static w => w.Player?.HorizontalFov ?? 90f,
-            Set = static (w, v) => { if (w.Player is { } p) p.HorizontalFov = v; },
+            Get = static w => w.Player.HorizontalFov,
+            Set = static (w, v) => w.Player.HorizontalFov = v,
         },
         new()
         {
             Key = "fps", Label = "Frame rate readout", Page = Display, Group = Image, Kind = NeonOptionKind.Toggle,
             Hint = "FPS, the average and the slowest frame, top right (F3).",
-            Get = static w => w.Fps is { Visible: true } ? 1f : 0f,
-            Set = static (w, v) => { if (w.Fps is { } fps) fps.Visible = v > 0f; },
+            Get = static w => w.Fps.Shown ? 1f : 0f,
+            Set = static (w, v) => w.Fps.Shown = v > 0f,
         },
 
         // ── Graphics: the preset ─────────────────────────────────────────────────────────────────────────────
@@ -174,8 +173,8 @@ public static class NeonOptions
         {
             Key = "moon_distance", Label = "Moon shadow distance", Page = Graphics, Group = Shadows, Kind = NeonOptionKind.Slider,
             Min = 20f, Max = 120f, Step = 5f, Format = NeonOption.Metres,
-            Get = static w => w.Moon?.ShadowMaxDistance ?? 40f,
-            Set = static (w, v) => { if (w.Moon is { } m) m.ShadowMaxDistance = v; },
+            Get = static w => w.Moon.ShadowMaxDistance,
+            Set = static (w, v) => w.Moon.ShadowMaxDistance = v,
         },
         new()
         {
@@ -203,8 +202,8 @@ public static class NeonOptions
             Key = "bounce", Label = "Indoor bounce light", Page = Graphics, Group = Shadows, Kind = NeonOptionKind.Slider,
             Min = 0f, Max = 3f, Step = 0.1f,
             Hint = "The baked light probes' strength.",
-            Get = static w => w.Probes?.Energy ?? 1.5f,
-            Set = static (w, v) => { if (w.Probes is { } p) p.Energy = v; },
+            Get = static w => w.Probes.Energy,
+            Set = static (w, v) => w.Probes.Energy = v,
         },
 
         // ── Graphics: the city ───────────────────────────────────────────────────────────────────────────────
@@ -264,8 +263,8 @@ public static class NeonOptions
         {
             Key = "traffic", Label = "Traffic", Page = Graphics, Group = City, Kind = NeonOptionKind.Toggle,
             Hint = "Cars, hover cars, the train and the airships.",
-            Get = static w => w.City?.TrafficNode is { Visible: true } ? 1f : 0f,
-            Set = static (w, v) => { if (w.City?.TrafficNode is { } t) t.Visible = v > 0f; },
+            Get = static w => w.Traffic is { Visible: true } ? 1f : 0f,
+            Set = static (w, v) => { if (w.Traffic is { } t) t.Visible = v > 0f; },
         },
 
         // ── Graphics: the weather ────────────────────────────────────────────────────────────────────────────
@@ -274,8 +273,8 @@ public static class NeonOptions
             Key = "rain", Label = "Rain", Page = Graphics, Group = Weather, Kind = NeonOptionKind.Slider,
             Min = 0f, Max = 1f, Step = 0.05f, Format = NeonOption.Percent,
             Hint = "From a dry night to a downpour.",
-            Get = static w => w.City?.RainNode?.Density ?? NeonRain.DefaultDensity,
-            Set = static (w, v) => { if (w.City?.RainNode is { } r) r.Density = v; },
+            Get = static w => w.Rain.Value,
+            Set = static (w, v) => w.Rain.Value = v,
         },
         new()
         {
@@ -452,27 +451,27 @@ public static class NeonOptions
             Key = "sensitivity", Label = "Mouse sensitivity", Page = Controls, Group = Look, Kind = NeonOptionKind.Slider,
             Min = 0.02f, Max = 0.5f, Step = 0.01f,
             Hint = "Degrees per mouse count.",
-            Get = static w => w.Player?.MouseSensitivity ?? 0.1f,
-            Set = static (w, v) => { if (w.Player is { } p) p.MouseSensitivity = v; },
+            Get = static w => w.Player.MouseSensitivity,
+            Set = static (w, v) => w.Player.MouseSensitivity = v,
         },
         new()
         {
             Key = "invert_y", Label = "Invert look", Page = Controls, Group = Look, Kind = NeonOptionKind.Toggle,
-            Get = static w => w.Player is { InvertY: true } ? 1f : 0f,
-            Set = static (w, v) => { if (w.Player is { } p) p.InvertY = v > 0f; },
+            Get = static w => w.Player.InvertY ? 1f : 0f,
+            Set = static (w, v) => w.Player.InvertY = v > 0f,
         },
         new()
         {
             Key = "pad_look", Label = "Gamepad look speed", Page = Controls, Group = Look, Kind = NeonOptionKind.Slider,
             Min = 40f, Max = 400f, Step = 10f, Format = static v => NeonOption.Whole(v) + "°/s",
-            Get = static w => w.Player?.GamepadLookSpeed ?? 140f,
-            Set = static (w, v) => { if (w.Player is { } p) p.GamepadLookSpeed = v; },
+            Get = static w => w.Player.GamepadLookSpeed,
+            Set = static (w, v) => w.Player.GamepadLookSpeed = v,
         },
         new()
         {
             Key = "head_bob", Label = "Head bob", Page = Controls, Group = Look, Kind = NeonOptionKind.Toggle,
-            Get = static w => w.Player is { HeadBob: true } ? 1f : 0f,
-            Set = static (w, v) => { if (w.Player is { } p) p.HeadBob = v > 0f; },
+            Get = static w => w.Player.HeadBob ? 1f : 0f,
+            Set = static (w, v) => w.Player.HeadBob = v > 0f,
         },
     ];
 
@@ -502,4 +501,3 @@ public static class NeonOptions
         Set = (w, v) => w.User?.SetBusVolume(bus, v),
     };
 }
-#endif

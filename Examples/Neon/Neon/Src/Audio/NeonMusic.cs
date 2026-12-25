@@ -4,7 +4,6 @@ using MainframeEngine.Audio.Music;
 
 namespace Neon;
 
-#if MAINFRAME_1X
 /// <summary>
 /// The stereo's music: two short, original synthwave loops synthesised here (drums, bass, pads and a lead, each a
 /// stem) and played through the engine's adaptive music (<see cref="AdaptiveMusicPlayer"/>, ADR 0196). Each song is a
@@ -559,7 +558,6 @@ public static class NeonMusic
         return result;
     }
 }
-#endif
 
 /// <summary>How a <see cref="NeonSong"/>'s drums, bass and top line go.</summary>
 public enum NeonSongStyle

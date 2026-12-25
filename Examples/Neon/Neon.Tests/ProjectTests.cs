@@ -1,12 +1,11 @@
-using System.Text;
 using MainframeEngine;
+using MainframeEngine.Ecs;
 
 namespace Neon.Tests;
 
-#if MAINFRAME_1X
 public sealed class ProjectTests
 {
-    private static string NeonRoot => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+    private const string ScenePath = "Assets/Scenes/neon.mfscene";
 
     private static ProjectSettings Load() => ProjectSettings.Load(Path.Combine(AppContext.BaseDirectory, "project.mfproj"));
 
@@ -16,7 +15,7 @@ public sealed class ProjectTests
         var settings = Load();
         Assert.Equal("Neon Demo", settings.Name);
         Assert.Equal("Neon Demo", settings.ToEngineOptions().GameName);
-        Assert.Equal(NeonScene.Path, settings.MainScene);
+        Assert.Equal(ScenePath, settings.MainScene);
         Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, settings.MainScene!)));
         Assert.Equal(AntiAliasing.Taa, settings.Rendering.AntiAliasing);
     }
@@ -53,44 +52,37 @@ public sealed class ProjectTests
     public void ThereIsNoWading() => Assert.Null(Load().Input.GetAction("wade"));
 
     [Fact]
-    public void CommittedSceneMatchesTheBuilder()
+    public void SceneHasTheMoonTheNightTheCityTheApartmentThePlayerAndTheSafetyNet()
     {
-        var root = NeonScene.Build();
-        try
-        {
-            var committed = File.ReadAllText(Path.Combine(NeonRoot, NeonScene.Path)).ReplaceLineEndings();
-            var uid = System.Text.Json.JsonDocument.Parse(committed).RootElement.GetProperty("uid").GetString()!;
-            Assert.Equal(committed, Encoding.UTF8.GetString(SceneSaver.ToJson(root, uid)).ReplaceLineEndings());
-        }
-        finally
-        {
-            root.Free();
-        }
-    }
+        using var world = new World();
+        var scene = EntityScene.Parse(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, ScenePath)));
+        var entities = scene.Spawn(world);
+        Assert.True(world.Has<DirectionalLightSource>(entities["Moon"]));
+        Assert.Equal(1, world.Query<DirectionalLightSource>().EntityCount); // the sky's sun
+        Assert.Equal(0, world.Query<OmniLightSource>().EntityCount); // the apartment brings its own, the city has none
+        Assert.Equal(CityLayout.DefaultSeed, world.Read<NeonCity>(entities["City"]).Seed);
+        Assert.False(world.Read<NeonApartment>(entities["Apartment"]).ShowResident);
+        Assert.True(world.Has<NeonAudio>(entities["Audio"]));
+        Assert.True(world.Has<LightProbes>(entities["Lighting"]));
+        Assert.False(world.Read<LightProbeBake>(entities["Lighting"]).WhenStale); // the committed bake is what the game shows
 
-    [Fact]
-    public void SceneHasTheMoonTheNightTheApartmentThePlayerAndTheSafetyNet()
-    {
-        var root = NeonScene.Build();
-        try
-        {
-            Assert.IsType<DirectionalLight3D>(root.Children[0]); // the first directional light is the sky's sun
-            var environment = root.GetNode<WorldEnvironment>("Environment");
-            Assert.Equal(SkyEnvironmentType.Procedural, environment.Sky!.Mode);
-            Assert.True(environment.Sky.SkyColor.Length() < 0.1f, "not a night sky");
-            Assert.NotNull(root.GetNode<NeonApartment>("Apartment"));
-            var player = root.GetNode<FirstPersonController>("Player");
-            Assert.NotNull(player.GetNode<Camera3D>("Head/Camera"));
-            Assert.NotNull(player.GetNode<Interactor>("Interactor"));
-            Assert.Equal(NeonScene.Spawn, player.Position);
-            var safety = root.GetNode<FallSafety>("FallSafety");
-            Assert.Equal(NeonScene.Spawn, safety.RespawnPosition);
-            Assert.NotNull(safety.GetNode<CollisionShape3D>("Shape"));
-        }
-        finally
-        {
-            root.Free();
-        }
+        var player = entities["Player"];
+        Assert.True(world.Has<FirstPersonController>(player) && world.Has<Character3D>(player));
+        Assert.Equal(1, world.Query<CameraView>().EntityCount);
+        Assert.True(world.Read<CameraView>(entities["Camera"]).Far >= CityLayout.SkylineRadii[^1] + 100f);
+        var net = entities["FallSafety"];
+        Assert.Equal(world.Read<LocalTransform>(player).Translation, world.Read<FallSafety>(net).RespawnPosition);
+        Assert.True(world.Has<Trigger3D>(net) && world.Has<Collider3D>(net));
+
+        var environment = scene.Environment!;
+        Assert.Equal(SkyEnvironmentType.Procedural, environment.Sky!.Mode);
+        Assert.True(environment.Sky.SkyColor.Length() < 0.1f, "not a night sky");
+        Assert.True(environment.Sky.HorizonColor.X > environment.Sky.SkyColor.X * 5f, "no glow at the horizon");
+        Assert.True(environment.FogEnabled);
+        Assert.Equal(NeonLook.ProfilePath, environment.PostProcess!.ResourcePath); // the look is a file that edit mode tunes
+        Assert.Equal(NeonLook.LensPath, environment.CameraAttributes!.ResourcePath);
+        Assert.True(environment.PostProcess.GlowEnabled);
+        Assert.Equal(Tonemapper.Agx, environment.PostProcess.Tonemapper);
     }
 
     [Fact]
@@ -102,4 +94,3 @@ public sealed class ProjectTests
         Assert.Null(NeonDev.ParseView("1,2,x,4"));
     }
 }
-#endif

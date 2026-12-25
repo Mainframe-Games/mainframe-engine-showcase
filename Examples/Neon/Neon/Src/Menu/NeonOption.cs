@@ -27,7 +27,6 @@ public enum NeonOptionStore
     Derived,
 }
 
-#if MAINFRAME_1X
 /// <summary>
 /// One setting of the pause menu: how to read it from and write it to the running game (<see cref="NeonWorld"/>), its range
 /// and how to show it. Every value is a <see cref="float"/>: switches are 0 or 1, choices the index into
@@ -133,4 +132,3 @@ public sealed class NeonOption
 
     public static string Ev(float v) => (MathF.Abs(v) < 0.05f ? "0.0" : v.ToString("+0.0;-0.0", CultureInfo.InvariantCulture)) + " EV";
 }
-#endif
