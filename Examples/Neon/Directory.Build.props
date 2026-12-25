@@ -14,11 +14,10 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <!--
-      The MainframeEngine package version: the engine release this game builds against (the same in both games). The
-      package also brings the source generator, the natives, the engine content and the build integration (DEMO from
-      "isDemo" in project.mfproj, .po to .mo, the macOS app bundle, mf-shaders).
-    -->
-    <MainframeEngineVersion>1.2.1</MainframeEngineVersion>
+    <!-- The engine this game builds against: the submodule engine/ (the folder holding MainframeEngine.slnx). -->
+    <MainframeEnginePath>$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(MSBuildThisFileDirectory)', '../../engine'))))</MainframeEnginePath>
   </PropertyGroup>
+
+  <!-- The build integration of a game: DEMO from "isDemo" in project.mfproj, the macOS app bundle, the mfe launcher. -->
+  <Import Project="$(MainframeEnginePath)/build/MainframeGame.props" />
 </Project>

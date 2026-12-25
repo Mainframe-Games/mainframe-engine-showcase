@@ -3,8 +3,10 @@
   <!-- The Neon apartment's code: the first-person controller, the interactables and the world. The editor loads this assembly to edit them. -->
 
   <ItemGroup>
-    <!-- The engine, its source generator ([Export]/[Signal]/[Replicated] registration), natives and content. -->
-    <PackageReference Include="MainframeEngine" Version="$(MainframeEngineVersion)" />
+    <ProjectReference Include="$(MainframeEnginePath)/MainframeEngine/MainframeEngine.csproj" />
+    <!-- Turns [System] methods into systems (AddSystems). -->
+    <ProjectReference Include="$(MainframeEnginePath)/MainframeEngine.Generators/MainframeEngine.Generators.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <!-- Debug builds record the project's Assets folder so a running game hot-reloads its .rml/.rcss from the sources. -->
