@@ -1,0 +1,4 @@
+[submodule "engine"]
+	path = engine
+	url = https://github.com/Mainframe-Games/mainframe-engine.git
+	branch = 2.0
