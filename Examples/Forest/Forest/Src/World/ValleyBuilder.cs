@@ -542,6 +542,7 @@ public sealed class ValleyBuilder
             SlopeMaxDegrees = 50f,
             CullDistance = 60f, // 55 before
             ThinBand = 20f,
+            Subdivisions = 4, // small tiles: each has the level of detail of its nearest fern
             Seed = 6,
         };
     }
@@ -590,6 +591,8 @@ public sealed class ValleyBuilder
         var merged = new MeshSurface([.. positions], [.. normals], [.. uvs], [.. indices]);
         if (withWind)
             merged.Custom0 = custom;
+        if (MeshSimplifier.IsAvailable)
+            merged.Lods = MeshSimplifier.GenerateLods(merged, normalWeight: 0f); // the scans have thousands of triangles: a fern far away needs a few hundred
         result.AddSurface(merged);
         return result;
     }
