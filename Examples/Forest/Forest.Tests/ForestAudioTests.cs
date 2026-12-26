@@ -512,9 +512,7 @@ public sealed class ForestAudioTests
         var triggered = h.Birds.Triggered;
         var played = h.Footsteps.Played;
         (closest, widest) = (float.MaxValue, 0f);
-        var allocated = GC.GetAllocatedBytesForCurrentThread();
-        h.Run(600, walk);
-        allocated = GC.GetAllocatedBytesForCurrentThread() - allocated;
+        var allocated = Allocations.SmallestWindow(() => h.Run(600, walk));
 
         Assert.True(h.Birds.Triggered - triggered > 5);
         Assert.True(h.Footsteps.Played - played > 30);

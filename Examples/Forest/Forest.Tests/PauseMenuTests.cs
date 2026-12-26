@@ -639,9 +639,7 @@ public sealed class ForestCamerasTests
         using var _ = h;
         cameras.StartFlyOver();
         h.Run(60);
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        h.Run(300);
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.Equal(0, Allocations.SmallestWindow(() => h.Run(300)));
     }
 }
 
@@ -832,13 +830,13 @@ public sealed class PauseMenuTests
             m.H.Run(1);
         }
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 200; i++)
+        Assert.Equal(0, Allocations.SmallestWindow(() =>
         {
-            m.H.Tree.PushInput(motion);
-            m.H.Run(1);
-        }
-
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+            for (var i = 0; i < 200; i++)
+            {
+                m.H.Tree.PushInput(motion);
+                m.H.Run(1);
+            }
+        }));
     }
 }

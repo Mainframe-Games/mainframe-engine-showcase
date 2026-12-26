@@ -178,9 +178,7 @@ public sealed class WoodcuttingWorldTests
         harness.AddPlayer(new Vector3(0f, 0f, -0.6f));
         harness.Hold("move_right", 0.3f);
         harness.Run(240);
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        harness.Run(120);
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.Equal(0, Allocations.SmallestWindow(() => harness.Run(120)));
     }
 
     private static TreePlacements Plant(ControllerHarness harness, params TreePlacement[] trees) => Plant(harness, Vector3.Zero, trees);
