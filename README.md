@@ -12,7 +12,7 @@ log cabin with a crackling fire and a door that opens, about 2 400 Ez Tree trees
 at load. The
 player carries an axe: every blow takes a chunk out of a voxel trunk, and the tree falls the way it was cut. PBR
 materials lit by a physical sky and its image-based light, baked light probes, volumetric fog, histogram auto exposure,
-AgX and a colour-grading LUT, at 2560 × 1440 with 3D at 75 % and TAA upscaling
+AgX and a colour-grading LUT, at 2560 × 1440 with 3D at 75 % and TAA upscaling, or [NVIDIA DLSS](docs/design/forest.md#pause-menu) on an RTX card under Linux
 ([design](docs/design/forest.md)).
 
 <table>
