@@ -106,6 +106,12 @@ is synthesised.
 | `WATRFlow_Mountain stream gurgling and splashing_CS_USC.wav` | `water/brook` | [SSE_Library_WATER](https://archive.org/details/SSE_Library_WATER) | USC archive (Craig Smith) | CC0 1.0 |
 | `WATRFlow_large water flowing movement_CS_USC.wav` | `water/falls` | [SSE_Library_WATER](https://archive.org/details/SSE_Library_WATER) | USC archive (Craig Smith) | CC0 1.0 |
 | `WATRFlow_Slow river; small water movement_CS_USC.wav` | `water/lapping` | [SSE_Library_WATER](https://archive.org/details/SSE_Library_WATER) | USC archive (Craig Smith) | CC0 1.0 |
+| `WATRSurf_Close up surf_CS_USC.wav` | `water/surf` | [SSE_Library_WATER](https://archive.org/details/SSE_Library_WATER) | USC archive (Craig Smith) | CC0 1.0 |
+| `G53-16-Water Drip.wav` | `fishing/plop` | [GOLD_TAPE_53_54_Water](https://archive.org/details/GOLD_TAPE_53_54_Water) | USC archive (Craig Smith) | CC0 1.0 |
+| `R23-10-Water Splashes.wav` | `fishing/plop` | [Red_Library_Water_1](https://archive.org/details/Red_Library_Water_1) | USC archive (Craig Smith) | CC0 1.0 |
+| `R18-22-Small Waves or Splashes.wav` | `fishing/plop` | [Red_Library_Water_1](https://archive.org/details/Red_Library_Water_1) | USC archive (Craig Smith) | CC0 1.0 |
+| `R27-11-Water Splash Into and Out of Tub..wav` | `fishing/splash` | [Red_Library_Water_2](https://archive.org/details/Red_Library_Water_2) | USC archive (Craig Smith) | CC0 1.0 |
+| `CLOCKMech-Blue Snowball Microphone, MCU_Timer, Winding, Bell Ringing_Nicholas Judy_TDC.wav` | `fishing/reel` | [Designers-Choice-Collection-Clocks](https://archive.org/details/Designers-Choice-Collection-Clocks) | Nicholas A. Judy | CC0 1.0 |
 | `R09-65-Kindling Fire.wav` | `fire/hearth` | [Red_Library_Fire](https://archive.org/details/Red_Library_Fire) | USC archive (Craig Smith) | CC0 1.0 |
 | `R10-39-Outdoor Footsteps.wav` | `footsteps/grass` | [Red_Library_Footsteps_2](https://archive.org/details/Red_Library_Footsteps_2) | USC archive (Craig Smith) | CC0 1.0 |
 | `R10-44-Footsteps in Leaves.wav` | `footsteps/leaves` | [Red_Library_Footsteps_2](https://archive.org/details/Red_Library_Footsteps_2) | USC archive (Craig Smith) | CC0 1.0 |
@@ -125,7 +131,7 @@ is synthesised.
 | `SWSH-Blue Snowball Microphone, CU_Swishes, Big, Low_Nicholas Judy_TDC.wav` | `wood/swish` | [Designers-Choice-Collection-Swooshes](https://archive.org/details/Designers-Choice-Collection-Swooshes) | Nicholas A. Judy | CC0 1.0 |
 | `G27-10-General Wooden Creak.wav` | `wood/creak`, `wood/break` | [GOLD_TAPE_27_Creaks](https://archive.org/details/GOLD_TAPE_27_Creaks) | USC archive (Craig Smith) | CC0 1.0 |
 | `WOODBrk-Blue Snowball Microphone, CU_Branch, Snaps, Crackles_Nicholas Judy_TDC.wav` | `wood/chop`, `wood/break`, `wood/fall`, `wood/crash` | [Designers-Choice-Collection-Wood](https://archive.org/details/Designers-Choice-Collection-Wood) | Nicholas A. Judy | CC0 1.0 |
-| `WOODImpt-Blue Snowball Microphone, CU_Twig, Medium, Snaps_Nicholas Judy_TDC.wav` | `wood/chop`, `wood/break`, `wood/fall`, `wood/crash` | [Designers-Choice-Collection-Wood](https://archive.org/details/Designers-Choice-Collection-Wood) | Nicholas A. Judy | CC0 1.0 |
+| `WOODImpt-Blue Snowball Microphone, CU_Twig, Medium, Snaps_Nicholas Judy_TDC.wav` | `wood/chop`, `wood/break`, `wood/fall`, `wood/crash`, `fishing/snap` | [Designers-Choice-Collection-Wood](https://archive.org/details/Designers-Choice-Collection-Wood) | Nicholas A. Judy | CC0 1.0 |
 | `R29-04-Crashing Collapse of Wood Building.wav` | `wood/break`, `wood/crash` | [Red_Library_Crashes](https://archive.org/details/Red_Library_Crashes) | USC archive (Craig Smith) | CC0 1.0 |
 | `DESTRClpse_Wooden building collapses quickly_CS_USC.wav` | `wood/crash` | [SSE_Library_DESTRUCTION](https://archive.org/details/SSE_Library_DESTRUCTION) | USC archive (Craig Smith) | CC0 1.0 |
 | `DESTRClpse_Wall falls down from fire damage_CS_USC.wav` | `wood/crash` | [SSE_Library_DESTRUCTION](https://archive.org/details/SSE_Library_DESTRUCTION) | USC archive (Craig Smith) | CC0 1.0 |

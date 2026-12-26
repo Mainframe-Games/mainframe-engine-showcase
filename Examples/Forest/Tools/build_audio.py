@@ -37,6 +37,12 @@ SOURCES = {
     "brook": ("SSE_Library_WATER", "Mountain stream gurgling and splashing_CS_USC"),
     "falls": ("SSE_Library_WATER", "large water flowing movement_CS_USC"),
     "lap": ("SSE_Library_WATER", "Slow river; small water movement_CS_USC"),
+    "surf": ("SSE_Library_WATER", "Close up surf_CS_USC"),
+    "drip": ("GOLD_TAPE_53_54_Water", "G53-16-Water Drip"),
+    "splash_small": ("Red_Library_Water_1", "R23-10-Water Splashes"),
+    "splash_wave": ("Red_Library_Water_1", "R18-22-Small Waves or Splashes"),
+    "splash_tub": ("Red_Library_Water_2", "R27-11-Water Splash Into and Out of Tub."),
+    "timer": (TDC + "Clocks", "MCU_Timer, Winding, Bell Ringing_Nicholas Judy_TDC"),
     "fire": ("Red_Library_Fire", "R09-65-Kindling Fire"),
     "step_grass": ("Red_Library_Footsteps_2", "R10-39-Outdoor Footsteps"),
     "step_leaves": ("Red_Library_Footsteps_2", "R10-44-Footsteps in Leaves"),
@@ -247,6 +253,8 @@ def water(s):
     write("water/brook", level(loop(even(eq(cut(s["brook"], 0.8, 29.8), [(60, -24), (130, 0), (4000, 0), (9000, 4)])), 27), 0.1))
     write("water/falls", level(loop(even(eq(cut(s["falls"], 0.6, 20.0), [(40, -18), (80, 0), (5000, 0), (12000, 3)])), 17), 0.16))
     write("water/lapping", level(loop(eq(cut(s["lap"], 1.2, 28.0), [(120, -18), (250, 0), (3000, 0), (7000, 2)]), 25), 0.07))
+    # From one lull between the waves to another.
+    write("water/surf", level(loop(eq(cut(s["surf"], 4.0, 42.0), [(40, -18), (80, 0), (4000, 0), (9000, 4)]), 35.5, 2.0), 0.14))
     write("fire/hearth", level(loop(even(eq(cut(s["fire"], 15.2, 43.0), [(50, -18), (110, 2), (400, 2), (1200, 0), (8000, 0)])), 26), 0.08))
 
 
@@ -261,6 +269,26 @@ def birds(s):
         for i, (source, start, end) in enumerate(songs):
             song = eq(cut(s[source], start, end), [(700, -50), (1500, 0), (12000, 0)])
             write(f"birds/{name}-{i + 1}", peak(fade(song, 0.03, 0.12), 0.5))
+
+
+def fishing(s):
+    wet = [(90, -18), (180, 0), (3000, 0), (8000, 3)]
+    # A float that lands: a drop, slowed down until it is as big as a float, and a little splash.
+    drops = [(15.0, 0.5, "splash_small", 16.66), (18.75, 0.42, "splash_wave", 5.36), (19.87, 0.6, "splash_small", 7.4)]
+    for i, (at, speed, source, splash) in enumerate(drops):
+        plop = mix(0.6, (hit(s["drip"], at, 0.45, [(200, -18), (350, 0)], speed), 0, 1.0), (hit(s[source], splash, 0.35, wet), 0.01, 0.6))
+        write(f"fishing/plop-{i + 1}", peak(plop, 0.35))
+    for i, (start, end) in enumerate([(4.12, 5.12), (17.96, 19.2), (21.17, 22.6)]):
+        write(f"fishing/splash-{i + 1}", peak(fade(eq(cut(s["splash_tub"], start, end), wet), 0.01, 0.5), 0.5))
+    # Single clicks of a clockwork that is wound up, one after the other at an even pace that fits the loop.
+    clicks = [3.095, 3.19, 3.245, 3.5, 3.545, 3.61, 3.69, 3.725, 3.89, 3.935, 3.975, 4.015]
+    clicks = [hit(s["timer"], at, 0.034, [(250, -24), (600, 0), (7000, 0), (14000, -8)], lead=0.003) for at in clicks]
+    count, seconds, rng = 81, 3.0, np.random.default_rng(3)
+    reel = mix(seconds + 0.1, *((clicks[(i * 5) % 12], i * seconds / count, rng.uniform(0.75, 1.0)) for i in range(count)))
+    n = int(seconds * RATE)
+    reel[:len(reel) - n] += reel[n:]
+    write("fishing/reel", peak(reel[:n], 0.25))
+    write("fishing/snap-1", peak(hit(s["snap_twig"], 1.87, 0.22, [(300, -24), (700, 0)], 1.35, 0.003), 0.4))
 
 
 SNAPS = [("snap_branch", 1.11), ("snap_twig", 1.87), ("snap_branch", 4.79), ("snap_twig", 4.40), ("snap_branch", 11.38),
@@ -328,7 +356,7 @@ def main():
     os.makedirs(cache, exist_ok=True)
     fetched = fetch(cache)
     sounds = {key: samples for key, (samples, _, _) in fetched.items()}
-    for part in (beds, water, footsteps, birds, woodcutting):
+    for part in (beds, water, footsteps, birds, fishing, woodcutting):
         part(sounds)
     for key, (_, item, name) in fetched.items():
         print(f"{key}: {os.path.basename(name)} (https://archive.org/details/{item})")

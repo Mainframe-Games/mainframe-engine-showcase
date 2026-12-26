@@ -864,8 +864,10 @@ effects of the USC archive and Nicholas A. Judy's Designer's Choice collection; 
 ([ADR 0162](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0162-procedural-forest-audio.md)).
 
 `Tools/build_audio.py` makes the files: it downloads the recordings, cuts what is used (the tables of cuts are in the
-script), equalises, levels and fades it, folds loops into themselves and writes 117 OGG files (3 MB) to
-`Assets/Audio/{ambience,water,fire,birds,footsteps,wood}/`. To change a sound, change its cut and run it again; add the
+script), equalises, levels and fades it, folds loops into themselves and writes 126 OGG files (4 MB) to
+`Assets/Audio/{ambience,water,fire,birds,footsteps,wood,fishing}/`. For the large world: `water/surf` (a 35 s loop of
+waves), and for fishing `plop` (a slowed-down drop with a little splash), `splash`, `reel` (a 3 s loop of the single
+clicks of a clockwork that is wound up) and `snap` (a twig). To change a sound, change its cut and run it again; add the
 recording to `NOTICE.md`. The cuts were chosen by spectrogram and level, so ears may well find better ones. No CC0
 recording was found for steps on moss (quiet steps outdoors, low-passed), steps on sand (steps on snow or soft ground,
 low-passed), a whole tree that falls (layered from several) or a woodpecker (a blue jay took its place in the pines).
