@@ -150,6 +150,7 @@ public sealed class ValleyTests
         var ground = valley.Ground!;
         Assert.Contains("Growing trees", stages);
         Assert.Contains("Carving the stream", stages);
+        Assert.Equal(1f, h.World.Read<Terrain>(valley.Find("Terrain")).FoliageDistance); // farther only behind the loading screen
         Assert.InRange(player.Position.Y - ground.HeightAt(spawn.X, spawn.Y), -0.05f, 0.1f);
 
         h.RunSeconds(1f);

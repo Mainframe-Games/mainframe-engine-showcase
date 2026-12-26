@@ -78,6 +78,7 @@ public sealed class ValleyBuilder
         {
             WaterMaterial = ResourceHandle.Of<Material>(pond),
             MacroTexture = _look.Art && _look.PropTerrainBlend > 0f,
+            FoliageDistance = Valley.WarmUpFoliageDistance, // until the loading screen's frames are drawn
         });
         _names["Stream"] = _world.Spawn(new LocalTransform(), stream);
         TerrainData? mountains = null;

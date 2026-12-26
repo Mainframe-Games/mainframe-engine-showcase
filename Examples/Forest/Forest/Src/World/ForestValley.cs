@@ -153,6 +153,12 @@ public sealed class Valley(SceneTree tree, IReadOnlyList<string> args)
     /// <summary>Frames drawn behind the loading screen, so that every batch has its GPU resources and pipelines.</summary>
     public const int WarmUpFrames = 8;
 
+    /// <summary>
+    /// How much farther plants are drawn in those frames: a tile of them gets its instance buffer when it first comes into its distance, so all of the 320 m valley's
+    /// tiles have theirs before the player walks (none is made, and nothing allocated, on the way).
+    /// </summary>
+    public const float WarmUpFoliageDistance = 50f;
+
     /// <summary>The component it was made from; none before there is one.</summary>
     public Entity Source { get; internal set; }
 
@@ -224,6 +230,8 @@ public static partial class ForestValleySystems
             return;
         valley.Entities = added;
         var terrain = added.Find("Terrain");
+        if (!terrain.IsNull)
+            world.Get<Terrain>(terrain).FoliageDistance = 1f; // every plant had its frame behind the loading screen
         foreach (var chunk in world.Query<LightProbeBake>())
             foreach (ref var bake in chunk.Column<LightProbeBake>())
             {
