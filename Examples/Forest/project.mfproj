@@ -9,7 +9,7 @@
   "window": {
     "width": 1920,
     "height": 1080,
-    "vsync": true,
+    "vsync": false,
     "contentScale": 1,
     "icon": "Assets/Brand/icon.png"
   },

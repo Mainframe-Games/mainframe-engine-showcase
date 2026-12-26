@@ -81,9 +81,9 @@ public struct ForestValley()
 
     /// <summary>
     /// Distance from which trees are drawn as cubes of about two pixels (<see cref="MainframeEngine.Ecs.Forest.VoxelDistance"/>), up to
-    /// <see cref="TreeImpostorDistance"/>; 0: never.
+    /// <see cref="TreeImpostorDistance"/>; 0: never. Where level 0 ends: the coarser levels are visibly bushier than it, the cubes are baked from it.
     /// </summary>
-    public float TreeVoxelDistance = 25f;
+    public float TreeVoxelDistance = 22f;
 
     /// <summary>
     /// The share of the cluster cards' cutout that casts into the sun's shadow maps (<see cref="TreeOptions.ClusterShadowDensity"/>,
