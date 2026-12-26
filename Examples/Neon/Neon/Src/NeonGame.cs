@@ -37,6 +37,9 @@ public sealed class NeonGame(SceneTree tree, IReadOnlyList<string> args)
         world.SetResource(new NeonDev(tree, args));
         world.SetResource(new PlayerControl { MayCapture = !args.Contains("--no-capture") });
         world.SetResource(new MouseLook());
+        var motion = new MouseMotion();
+        tree.Servers.Register(motion);
+        world.SetResource(motion);
         world.SetResource(new Interactor());
         world.SetResource(new RainDensity());
         world.SetResource(new FootstepSounds());

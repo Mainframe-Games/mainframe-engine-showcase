@@ -15,6 +15,9 @@ public sealed class Woodcutting
     /// <summary>How far away a trunk can be hit, metres from the eye.</summary>
     public const float Reach = 2.3f;
 
+    // No blow lands higher than this, metres from the eye: who looks straight ahead chops at the chest, and need not look down for it.
+    private const float Highest = -0.5f;
+
     private const float Contact = AxeSwing.Raise + AxeSwing.Strike; // the blade meets the wood
 
     private const uint AxeSees = CollisionLayers.Default;
@@ -84,7 +87,7 @@ public sealed class Woodcutting
             tree.Update(world, delta);
         Crash(world, walker.Camera);
 
-        var view = world.Read<GlobalTransform>(walker.Head).ToTransform3D(); // where the player looks; the camera shakes when a tree lands
+        var view = world.Read<GlobalTransform>(walker.Head).ToTransform3D();
         var may = world.Resource<PlayerControl>() is { Enabled: true } control && (!control.MayCapture || !world.Read<FirstPersonController>(player).CaptureMouse || world.Resource<MouseLook>().Captured);
         if ((_time < 0f || _time >= Contact + After) && may && world.Resource<InputState>().IsActionPressed("chop"))
         {
@@ -119,20 +122,31 @@ public sealed class Woodcutting
             world.Spawn(new LocalTransform(), default(GlobalTransform), new Parent(head), new MeshInstance(ResourceHandle.Of<Mesh>(mesh)) { CastsShadows = false, GIMode = GIMode.Dynamic });
     }
 
-    // What the axe would hit.
+    // What the axe would hit: what the player looks at, or the same trunk farther down.
     private (CutTree? Tree, (Entity Forest, int Index) InForest, Vector3 At, bool Solid) Aim(World world, Entity player, in Transform3D view, bool prepare, float lift = 0f)
     {
-        var forward = -Vector3.Normalize(view.Basis.Z);
-        var from = view.Origin + Vector3.UnitY * lift;
+        var eye = view.Origin + Vector3.UnitY * lift;
+        var seen = AimAlong(world, player, eye, -Vector3.Normalize(view.Basis.Z), Reach, prepare);
+        var above = seen.At.Y - (eye.Y + Highest);
+        if (!seen.Solid || above <= 0f)
+            return seen;
+        var lower = seen.At - Vector3.UnitY * above - eye;
+        var chosen = AimAlong(world, player, eye, Vector3.Normalize(lower), lower.Length() + 0.6f, prepare);
+        var isTree = chosen.Tree is not null || !chosen.InForest.Forest.IsNull; // and not the slope before it
+        return isTree ? chosen : seen;
+    }
+
+    private (CutTree? Tree, (Entity Forest, int Index) InForest, Vector3 At, bool Solid) AimAlong(World world, Entity player, Vector3 from, Vector3 forward, float reach, bool prepare)
+    {
         foreach (var tree in _trees)
         {
             if (tree.State != CutTreeState.Standing || Vector2.Distance(new Vector2(from.X, from.Z), new Vector2(tree.Place.X, tree.Place.Z)) > Reach + 1.5f)
                 continue;
-            if (_worked != tree && FindWood(tree, from, forward, out var hit))
+            if (_worked != tree && FindWood(tree, from, forward, reach, out var hit))
                 return (tree, default, tree.ToWorld(hit), true);
         }
 
-        if (!world.Resource<PhysicsDirectSpaceState3D>().RayCast(from, from + forward * Reach, out var solid, AxeSees, player))
+        if (!world.Resource<PhysicsDirectSpaceState3D>().RayCast(from, from + forward * reach, out var solid, AxeSees, player))
             return default;
         if (!world.TryGet<Parent>(solid.Entity, out var parent) || !world.TryGet<MainframeEngine.Ecs.Forest>(parent.Value, out var look) || look.Trees.Value is not { } trees)
             return (null, default, solid.Position, true);
@@ -161,10 +175,10 @@ public sealed class Woodcutting
     }
 
     // Where the axe meets a cut tree. Where the cut already goes through, the axe goes for the wood beside it: that is what anybody would aim at.
-    private static bool FindWood(CutTree tree, Vector3 from, Vector3 forward, out Vector3 hit)
+    private static bool FindWood(CutTree tree, Vector3 from, Vector3 forward, float reach, out Vector3 hit)
     {
         var (eye, way) = (tree.ToTree(from), tree.ToTree(tree.Place + forward));
-        if (tree.Wood.RayCast(eye, way, Reach, out hit))
+        if (tree.Wood.RayCast(eye, way, reach, out hit))
             return true;
         var side = Vector3.Normalize(Vector3.Cross(way, Vector3.UnitY));
         var past = tree.Wood.Shape.CentreOf(tree.Wood.Shape.LayerAt(1f)) - new Vector2(eye.X, eye.Z);
@@ -176,7 +190,7 @@ public sealed class Woodcutting
         for (var step = -12; step <= 12; step++)
         {
             var start = eye + side * (toMiddle + step / 12f * radius);
-            if (!tree.Wood.RayCast(start, way, Reach, out var other) || Vector3.Distance(start, other) >= nearest)
+            if (!tree.Wood.RayCast(start, way, reach, out var other) || Vector3.Distance(start, other) >= nearest)
                 continue;
             (nearest, hit) = (Vector3.Distance(start, other), other); // what is left in front goes first
         }
@@ -352,7 +366,7 @@ public sealed class Woodcutting
         {
             // Where it will hit is not known before it does, but well enough to swing there.
             var aim = Aim(world, player, view, prepare: false, lift: _down ? 0.03f : -0.01f);
-            _hit = AxeSwing.Hit(aim.Solid ? ToBody(aim.At - view.Origin, view) : new Vector3(0f, MathF.Max(-0.55f, 1.2f * MathF.Sin(walker.Pitch)), -1.2f), _down);
+            _hit = AxeSwing.Hit(aim.Solid ? ToBody(aim.At - view.Origin, view) : new Vector3(0f, Math.Clamp(1.2f * MathF.Sin(walker.Pitch), -0.55f, Highest), -1.2f), _down);
             var t = Math.Clamp((time - AxeSwing.Raise) / AxeSwing.Strike, 0f, 1f);
             grasp = time < AxeSwing.Raise ? AxeSwing.Raising(_from, AxeSwing.Top(_hit), time / AxeSwing.Raise) : AxeSwing.Striking(_hit, t * 0.985f);
         }

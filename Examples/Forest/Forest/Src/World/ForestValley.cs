@@ -216,7 +216,7 @@ public sealed class Valley(SceneTree tree, IReadOnlyList<string> args)
             return scene;
         }, new SceneLoadOptions { WarmUpFrames = WarmUpFrames });
         if (!GameHost.IsHeadless && tree.Servers.Get<UiServer>() is not null)
-            LoadingScreen.Show(tree, Load);
+            LoadingScreen.Show(tree, Load, GameHost.Project?.Loading.Screen, GameHost.Project?.Name);
     }
 }
 

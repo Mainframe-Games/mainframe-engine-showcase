@@ -82,6 +82,25 @@ public sealed class WoodcuttingWorldTests
     }
 
     [Fact]
+    public void LookingStraightAheadChopsAtTheChest()
+    {
+        using var harness = new ControllerHarness();
+        Plant(harness, new TreePlacement(new Vector3(0f, -0.15f, -2f), 0.7f, 0.5f, 0));
+        harness.AddPlayer(new Vector3(0f, 0f, -0.6f));
+        harness.Run(5);
+        var cutting = harness.World.Resource<Woodcutting>();
+        harness.Hold("chop");
+        RunUntil(harness, () => cutting.Blows >= 4, 20);
+        var wood = Assert.Single(cutting.Trees).Wood;
+        var (least, at) = (1f, 0);
+        for (var layer = 0; layer < wood.Height; layer++)
+            if (wood.Sections[layer].Area / wood.WholeAreaOf(layer) is var left && left < least)
+                (least, at) = (left, layer);
+        Assert.True(least < 0.95f);
+        Assert.InRange(at, wood.Shape.LayerAt(0.9f), wood.Shape.LayerAt(1.5f));
+    }
+
+    [Fact]
     public void ASwingAtNothingCutsNothing()
     {
         using var harness = new ControllerHarness();

@@ -13,23 +13,50 @@ public struct MouseLook
     /// <summary>The left button went down.</summary>
     public bool Clicked;
 
-    internal Vector2 Last;
     internal bool Captured, Down;
+}
+
+/// <summary>
+/// Adds up how far the mouse went, from its motion events. <see cref="InputState.MousePosition"/> cannot tell while the mouse is captured: motion counts on from zero there, and
+/// a button sets it to where the hidden pointer was left, so that each click would throw the view about.
+/// </summary>
+public sealed class MouseMotion : IInputServer
+{
+    private Vector2 _moved;
+
+    /// <inheritdoc/>
+    public bool HandleInput(InputEvent inputEvent)
+    {
+        if (inputEvent is InputEventMouseMotion motion)
+            _moved += motion.Relative;
+        return false;
+    }
+
+    /// <summary>The way since the last call.</summary>
+    internal Vector2 Take()
+    {
+        var moved = _moved;
+        _moved = Vector2.Zero;
+        return moved;
+    }
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+    }
 }
 
 /// <summary>Reads <see cref="MouseLook"/>.</summary>
 public static partial class MouseLookSystems
 {
     [System]
-    private static void Read(ResMut<MouseLook> look, Res<InputState> input)
+    private static void Read(ResMut<MouseLook> look, ResMut<MouseMotion> motion, Res<InputState> input)
     {
         ref var mouse = ref look.Value;
-        var place = input.Value.MousePosition;
+        var moved = motion.Value.Take();
         var captured = input.Value is { MouseMode: MouseMode.Captured, IsWindowFocused: true };
-        // While it is captured the engine counts the motion on from where the mouse was, so its first value after that says nothing.
-        mouse.Moved = captured && mouse.Captured ? place - mouse.Last : Vector2.Zero;
+        mouse.Moved = captured && mouse.Captured ? moved : Vector2.Zero; // not the way to where it was caught
         mouse.Captured = captured;
-        mouse.Last = place;
         var down = input.Value.IsMouseButtonPressed(Silk.NET.Input.MouseButton.Left);
         mouse.Clicked = down && !mouse.Down;
         mouse.Down = down;

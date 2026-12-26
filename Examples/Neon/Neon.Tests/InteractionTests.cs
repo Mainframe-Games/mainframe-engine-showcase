@@ -35,6 +35,23 @@ public sealed class InteractionTests
         return lightSwitch;
     }
 
+    /// <summary>While the mouse is captured, a button brings the place where the hidden pointer was left.</summary>
+    [Fact]
+    public void AClickWhileCapturedDoesNotTurnTheView()
+    {
+        using var h = new ControllerHarness();
+        var player = h.AddPlayer();
+        h.Input.MouseMode = MouseMode.Captured;
+        h.Run(2);
+        h.Tree.PushInput(new InputEventMouseMotion { Relative = new Vector2(30, -20), Position = new Vector2(30, -20) });
+        h.Run(1);
+        var (yaw, pitch) = (player.Walker.Yaw, player.Walker.Pitch);
+        Assert.True(yaw < 0f && pitch > 0f);
+        h.Tree.PushInput(new InputEventMouseButton { Button = Silk.NET.Input.MouseButton.Left, Pressed = true, Position = new Vector2(1280, 720) });
+        h.Run(2);
+        Assert.Equal((yaw, pitch), (player.Walker.Yaw, player.Walker.Pitch));
+    }
+
     [Fact]
     public void TheDoorSwingsOpenAndShutEased()
     {

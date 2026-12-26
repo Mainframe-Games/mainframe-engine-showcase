@@ -83,7 +83,7 @@ public sealed class ChopDemo
                     _swings = cutting.Swings;
                 var across = (_swings % 6) switch { 0 or 3 => 0f, 1 or 2 => 0.55f, _ => -0.55f } * _radius;
                 var side = new Vector3(-MathF.Cos(_angle), 0f, MathF.Sin(_angle)) * across;
-                Look(ref walker, place.Translation, _tree + side + new Vector3(0f, 0.92f, 0f), delta, 7f);
+                Look(ref walker, place.Translation, _tree + side + new Vector3(0f, 1.35f, 0f), delta, 7f);
                 if (_time > 0.35f)
                     input.ActionPress("chop", 1f);
                 if (tree is { State: not CutTreeState.Standing })
@@ -101,7 +101,7 @@ public sealed class ChopDemo
             case Step.Round:
                 // Round the tree sideways, the eyes on the cut.
                 var turned = MathF.IEEERemainder(MathF.Atan2(place.Translation.X - _tree.X, place.Translation.Z - _tree.Z) - _side, MathF.Tau);
-                Look(ref walker, place.Translation, _tree + new Vector3(0f, 0.9f, 0f), delta, 8f);
+                Look(ref walker, place.Translation, _tree + new Vector3(0f, 1.35f, 0f), delta, 8f);
                 input.ActionPress("move_right", 0.9f);
                 var off = Flat(place.Translation, _tree) - distance;
                 Lean(input, off);

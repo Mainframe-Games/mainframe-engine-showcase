@@ -845,7 +845,8 @@ breaks when it hits the ground. Cut trees are back after a restart.
   still held, the next blow starts from there; otherwise the axe goes home (0.45 s). A miss swings through.
 - The view stays where the player looks: only the arms and the axe move. What shakes it is a tree that lands.
 
-The blade lands where the player looks, on the way there it follows the aim. The nearer the trunk, the more the haft lies across the view.
+The blade lands on the trunk that the player looks at, but never higher than half a metre below the eye: who looks straight ahead chops at the chest. Who looks lower
+chops there. On the way the blade follows the aim. The nearer the trunk, the more the haft lies across the view.
 
 `Arms` bends two arms to the haft: the glove turns about the haft until the wrist looks at the elbow (two bones; an arm that is too short gets up to a quarter longer, then the shoulder gives).
 `ArmModel` makes the gloves from a distance function (fingers, thumb, palm and cuff that flow into each other, meshed with surface nets) and
@@ -964,6 +965,8 @@ scrim, the brand block ("MAINFRAME ENGINE", **Forest Demo**), and a sunlight-gol
 dots.
 
 ![The Forest's loading screen](../images/forest/loading.jpg)
+
+The valley's own screen (`Valley.Start`) takes the same document from the project's settings.
 
 `ForestValleySystems` gives `ValleyBuilder.Build` to the engine's
 [`SceneTree.AddToSceneAsync`](https://github.com/Mainframe-Games/mainframe-engine/blob/2.0/docs/assets/scene-serialization.md#a-part-made-by-code) when the scene's `ForestValley` is there: on a worker it generates the valley ("Generating the valley"), carves
