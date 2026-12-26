@@ -37,8 +37,8 @@ public sealed class ForestCameras(SceneTree tree)
     public const float LookAhead = 14f;
 
     // Over the land: a flight above the trees.
-    private const float LandSpeed = 26f;
-    private const float LandClearance = 24f;
+    internal const float LandSpeed = 26f;
+    internal const float LandClearance = 24f;
 
     private FlightRail? _rail;
     private Entity _cinematic, _free;

@@ -9,6 +9,7 @@ just forest-valley                                       # the valley
 just forest ++ --at "Sea Cave"                           # start at a place
 just forest ++ --fish                                    # a scripted angler on the jetty
 just forest ++ --camera flyover                          # the flight over the land
+just forest-world-bench --resolution 2560x1440            # frame times along that flight
 ```
 
 ## The land

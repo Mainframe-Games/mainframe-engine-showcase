@@ -43,6 +43,10 @@ forest-screenshots frames="300":
 forest-bench *args:
     build/forest-bench.sh {{args}}
 
+# The same measurement on a flight over the large world, 26 m/s along the fly-over's path (game args: --frames 27000 goes all the way round)
+forest-world-bench *args:
+    build/forest-bench.sh --world {{args}}
+
 # Regenerate the Forest's app icon from Examples/Forest/Brand/*.svg: PNGs, forest.ico, forest.icns and the window icon Assets/Brand/icon.png (needs inkscape; .icns needs macOS)
 forest-brand:
     build/brand/app-icon.sh Examples/Forest/Brand forest

@@ -37,6 +37,7 @@ public sealed class ForestBenchmark
     private readonly long[] _allocations;
     private long _lastAllocated;
     private FlightRail? _rail;
+    private bool _land;
     private readonly string? _outPath;
     private readonly long _processStart;
     private Entity _camera;
@@ -88,7 +89,7 @@ public sealed class ForestBenchmark
         }
 
         var length = _rail!.Length;
-        var d = Math.Clamp((float)_frame / (WarmUpFrames + Frames), 0f, 1f) * length;
+        var d = DistanceAt(_frame);
         var position = _rail.PointAt(d);
         // A quarter of an average segment ahead.
         var ahead = _rail.PointAt(MathF.Min(d + length * 0.25f / _rail.Segments, length - 0.01f));
@@ -128,10 +129,17 @@ public sealed class ForestBenchmark
         return true;
     }
 
+    // The valley's flight always goes the whole way. Over the land the speed is what counts, for the tiles have to come in time: more frames see more of it.
+    private float DistanceAt(int frame) => _land
+        ? MathF.Min(frame * (ForestCameras.LandSpeed / 60f), _rail!.Length)
+        : Math.Clamp((float)frame / (WarmUpFrames + Frames), 0f, 1f) * _rail!.Length;
+
     private void Setup(SceneTree tree, ForestGround ground)
     {
-        _rail = new FlightRail(ground.HeightAt, tree.World.Resource<WaterQueries>(), closed: false);
-        _camera = tree.World.Spawn(new LocalTransform(), new CameraView { Near = 0.05f, Far = 1200f, Fov = 55f, Priority = ForestCameras.DevPriority }, default(WithScene));
+        var water = tree.World.Resource<WaterQueries>();
+        _land = ground is LandGround;
+        _rail = _land ? new FlightRail(ground.HeightAt, water, closed: true, LandPlaces.Flight, ForestCameras.LandClearance, interval: 6f) : new FlightRail(ground.HeightAt, water, closed: false);
+        _camera = tree.World.Spawn(new LocalTransform(), new CameraView { Near = 0.05f, Far = _land ? 12_000f : 1200f, Fov = 55f, Priority = ForestCameras.DevPriority }, default(WithScene));
 
         // G10: the profiler records the whole flight (its history sized for it; storage is allocated now, in the warm-up).
         if (Profiler.ConsumerCount == 0)
@@ -141,7 +149,7 @@ public sealed class ForestBenchmark
                 EventCapacity = Math.Clamp((WarmUpFrames + Frames + 16) * 512, Profiler.Options.EventCapacity, 1 << 22),
             });
         _profilerToken = Profiler.Acquire();
-        Log.Info($"[Forest] Benchmark: {WarmUpFrames} warm-up frames, then {Frames} frames along the {Spline.Length}-point spline.");
+        Log.Info($"[Forest] Benchmark: {WarmUpFrames} warm-up frames, then {Frames} frames over {DistanceAt(WarmUpFrames + Frames) - DistanceAt(WarmUpFrames):0} m.");
     }
 
     private void Report(SceneTree tree, long allocated)
@@ -343,7 +351,7 @@ public sealed class ForestBenchmark
 
     // The camera's position at measured frame i (the frame after warm-up i + 1).
     private Vector3 PositionAt(int i) =>
-        _rail!.PointAt(Math.Clamp((float)(WarmUpFrames + i + 1) / (WarmUpFrames + Frames), 0f, 1f) * _rail.Length);
+        _rail!.PointAt(DistanceAt(WarmUpFrames + i + 1));
 
     /// <summary>The JSON a run writes.</summary>
     public sealed record BenchmarkResult(string Machine, string Os, string Cpu, int Width, int Height, int Frames, double LoadMs, double MeanMs,

@@ -119,6 +119,13 @@ public sealed class WorldMap
         _world.Resource<UiPages>()[_entity].Set(s_to, place.Name);
     }
 
+    // On its own: what a lambda keeps is made when the method that has it begins, also in the frames without a pick.
+    private void Pick(string name)
+    {
+        if (Array.Find(LandPlaces.All, it => it.Name == name) is { } picked)
+            Travel(picked);
+    }
+
     /// <summary>One frame: the buttons, what was pressed on it, and the arrow.</summary>
     internal void Update(InputState input)
     {
@@ -145,8 +152,7 @@ public sealed class WorldMap
         if (_picked is { } name)
         {
             _picked = null;
-            if (Array.Find(LandPlaces.All, it => it.Name == name) is { } picked)
-                Travel(picked);
+            Pick(name);
         }
 
         if (IsOpen)
