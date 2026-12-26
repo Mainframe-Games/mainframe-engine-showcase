@@ -333,7 +333,7 @@ public sealed class ForestDev(SceneTree tree, IReadOnlyList<string> args)
 
     /// <summary>
     /// <c>--set Name.Field=value</c> (repeatable): sets a field of what has that name, before the first frame is shown, for tuning the look without editing the scene:
-    /// <c>Environment</c> (also <c>Environment.Sky.Turbidity=8</c>), <c>Sun</c>, <c>Lighting</c>, <c>Player</c>, <c>Terrain</c>, <c>Trees</c>, <c>Bushes</c>, <c>FarTrees</c>.
+    /// <c>Environment</c> (also <c>Environment.Sky.Turbidity=8</c>), <c>Sun</c>, <c>Lighting</c>, <c>VoxelGi</c>, <c>Player</c>, <c>Terrain</c>, <c>Trees</c>, <c>Bushes</c>, <c>FarTrees</c>.
     /// Values: numbers, <c>true</c>/<c>false</c>, enum names and comma-separated vectors. <c>Valley.*</c> is set before the valley is made (<see cref="ApplyTo"/>).
     /// </summary>
     public static void ApplyOverrides(World world, Valley valley, IReadOnlyList<string> args)
@@ -347,6 +347,7 @@ public sealed class ForestDev(SceneTree tree, IReadOnlyList<string> args)
                 "Environment" => world.Resource<SceneEnvironment>() is { } environment && Set(environment, members, text),
                 "Sun" => SetIn<DirectionalLightSource>(world, scene.Find(name), members, text),
                 "Lighting" => SetIn<LightProbes>(world, scene.Find(name), members, text),
+                "VoxelGi" => SetIn<VoxelGi>(world, scene.Find("Lighting"), members, text),
                 "Player" => SetIn<FirstPersonController>(world, scene.Find(name), members, text),
                 "Terrain" => SetIn<Terrain>(world, valley.Find(name), members, text),
                 "Trees" or "Bushes" or "FarTrees" => SetIn<MainframeEngine.Ecs.Forest>(world, valley.Find(name), members, text),

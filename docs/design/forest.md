@@ -303,6 +303,13 @@ with ferns at 0.75 /m² to 85 m cost 39 ms). The pause menu's ground cover densi
 
 ### Light probes
 
+**The game shows voxel GI.** `Lighting` has a `VoxelGi` ([its page](https://github.com/Mainframe-Games/mainframe-engine/blob/2.0/docs/rendering/voxel-gi.md),
+engine ADR 0448), which goes before the baked probes: the shade and the bounced light are worked out on the GPU as the
+game runs, and a felled tree lets the light in. `Energy` 6, `SkyOcclusion` 0.35 and the canopy's pale green
+`OcclusionTint` were chosen beside the baked light: more depth in the glade, and the shade at the stream no darker than it
+was. It costs about 3 ms on an RTX 3070 Ti (`++ --set VoxelGi.Energy=…` tunes it). The baked probes below are what is left when the
+component is taken away.
+
 The scene's `Lighting` entity has the light probes ([ADR 0170](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0170-light-probe-volume.md),
 G8e.1): terrain-following over the
 whole 320 m valley terrain (`LightProbeBake.Terrain`, set when the valley is there; not the distant mountains) every 2 m, eight layers from

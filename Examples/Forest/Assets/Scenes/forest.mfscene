@@ -124,6 +124,11 @@
         },
         "LocalTransform": {
           "Translation": [160, 0, 160]
+        },
+        "VoxelGi": {
+          "Energy": 6,
+          "SkyOcclusion": 0.35,
+          "OcclusionTint": [0.78431374, 0.88235295, 0.6666667, 1]
         }
       }
     },
