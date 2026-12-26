@@ -505,6 +505,9 @@ public sealed class ForestAudioTests
         }
 
         Action<int> walk = Walk;
+        h.Run(2);
+        for (var i = 0; i < h.Birds.PoolSize; i++) // all at once: the engine makes a voice's record the first time that so many play
+            h.Birds.Trigger(Vector3.Zero, h.World.LookupMut<AudioEmitter3D>(), h.World.LookupMut<LocalTransform>());
         h.Run(480, walk); // warm up: every voice, set and pooled emitter used once
         var triggered = h.Birds.Triggered;
         var played = h.Footsteps.Played;
