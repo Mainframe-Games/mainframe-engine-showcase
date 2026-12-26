@@ -60,6 +60,10 @@ Everything is on it from the start. `WorldMap` draws it from `Assets/UI/map.rml`
 
 Brown trout, perch, pike and sea bass bite, each in its water (`Fish.Bite`). Most are small. `FishFight` holds the rules of the fight, `Fishing` the steps, `RodView` the rod, the line and the fish.
 
+## Felling
+
+The [axe](forest.md#woodcutting) works on every tree. A felled one stays down while you are near; when its tile has gone and comes back, the tree stands there again.
+
 ## What is heard
 
 The nearest river, lake shore, surf and the fall (`LandWaterSounds`), and the valley's wind, birds and steps. The recordings are listed in [NOTICE.md](https://github.com/Mainframe-Games/mainframe-engine-showcase/blob/main/Examples/Forest/NOTICE.md).

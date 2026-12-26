@@ -60,7 +60,8 @@ public sealed class ChopDemo
         switch (_step)
         {
             case Step.Start:
-                Find(world);
+                if (!Find(world))
+                    break; // the tile is not there yet
                 _angle = _side;
                 place.Translation = Beside(_angle, distance + 3.2f, ground);
                 walker.Yaw = YawTo(place.Translation, _tree);
@@ -135,20 +136,22 @@ public sealed class ChopDemo
     private void Go(Step step) => (_step, _time) = (step, 0f);
 
     // In the large land each tile has its own trees.
-    private void Find(World world)
+    private bool Find(World world)
     {
         var best = float.MaxValue;
-        foreach (var chunk in world.Query<MainframeEngine.Ecs.Forest, LocalTransform>())
+        foreach (var chunk in world.Query<MainframeEngine.Ecs.Forest, GlobalTransform>())
         {
             var forests = chunk.ReadColumn<MainframeEngine.Ecs.Forest>();
-            var places = chunk.ReadColumn<LocalTransform>();
+            var places = chunk.ReadColumn<GlobalTransform>();
             for (var n = 0; n < chunk.Count; n++)
                 if (forests[n].Collision && forests[n].Trees.Value is { } trees)
-                    Nearest(trees, places[n].Translation, ref best);
+                    Nearest(trees, places[n].ToTransform3D().Origin, ref best);
         }
 
-        if (best < float.MaxValue)
-            Log.Info($"[Forest] --chop: trunk {_radius:0.00} m at {_tree}.");
+        if (best > 30f)
+            return false;
+        Log.Info($"[Forest] --chop: trunk {_radius:0.00} m at {_tree}.");
+        return true;
     }
 
     private void Nearest(TreePlacements trees, Vector3 origin, ref float best)

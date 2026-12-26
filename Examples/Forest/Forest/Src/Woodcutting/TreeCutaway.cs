@@ -39,10 +39,11 @@ internal sealed class TreeCutaway
 
     /// <summary>Makes a tree ready.</summary>
     /// <param name="species">Its kind.</param>
-    /// <param name="place">Where it stands.</param>
+    /// <param name="place">Where it stands in its forest.</param>
     /// <param name="valueJitter">The forest's own variation of brightness, which the tree keeps when it moves.</param>
     /// <param name="hueJitter">And of hue.</param>
-    public static TreeCutaway Of(TreeSpecies species, TreePlacement place, float valueJitter, float hueJitter)
+    /// <param name="origin">Where the forest is: each tile of the large land has its own.</param>
+    public static TreeCutaway Of(TreeSpecies species, TreePlacement place, float valueJitter, float hueJitter, Vector3 origin = default)
     {
         var tree = species.GetVariant(TreePlacements.VariantOf(place.Position, species.VariantCount)) ?? throw new ArgumentException("The tree has no mesh.", nameof(species));
         var finest = tree.Lods[0].Surfaces[0];
@@ -77,7 +78,7 @@ internal sealed class TreeCutaway
         var rings = wood.Shape.Rings;
         if (crown == Aabb.Empty)
             crown = new Aabb(rings[^1].Centre - Vector3.One, rings[^1].Centre + Vector3.One);
-        return new TreeCutaway(place, wood, new TreeBalance(rings, middle * place.Scale), levels, bark, BranchesOf(finest, place.Scale, wood.HeightOf(wood.Height - 1)), crown);
+        return new TreeCutaway(place with { Position = origin + place.Position }, wood, new TreeBalance(rings, middle * place.Scale), levels, bark, BranchesOf(finest, place.Scale, wood.HeightOf(wood.Height - 1)), crown);
     }
 
     /// <summary>What a fallen or falling tree collides with: a hull of the trunk's end, capsules along the trunk and along its longest branches.</summary>

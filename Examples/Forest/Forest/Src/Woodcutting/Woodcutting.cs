@@ -160,11 +160,13 @@ public sealed class Woodcutting
             return default;
         if (!world.TryGet<Parent>(solid.Entity, out var parent) || !world.TryGet<MainframeEngine.Ecs.Forest>(parent.Value, out var look) || look.Trees.Value is not { } trees)
             return (null, default, solid.Position, true);
+        var origin = world.TryGet<GlobalTransform>(parent.Value, out var placed) ? placed.ToTransform3D().Origin : Vector3.Zero;
+        var foot = solid.Position - origin;
         var (best, nearest) = (-1, 4f);
         for (var i = 0; i < trees.Count; i++)
         {
             var tree = trees[i];
-            var away = Vector2.DistanceSquared(new Vector2(tree.Position.X, tree.Position.Z), new Vector2(solid.Position.X, solid.Position.Z));
+            var away = Vector2.DistanceSquared(new Vector2(tree.Position.X, tree.Position.Z), new Vector2(foot.X, foot.Z));
             if (tree.Species >= 0 && away < nearest)
                 (best, nearest) = (i, away);
         }
@@ -176,7 +178,7 @@ public sealed class Woodcutting
             var (species, place, wood) = (trees.Species[trees[best].Species], trees[best], _wood!);
             _ready.Add((parent.Value, best), Task.Run(() =>
             {
-                var tree = TreeCutaway.Of(species, place, look.ValueJitter, look.HueJitter);
+                var tree = TreeCutaway.Of(species, place, look.ValueJitter, look.HueJitter, origin);
                 return (tree, CutTree.MeshAll(tree.Wood, tree.Bark, wood));
             }));
         }

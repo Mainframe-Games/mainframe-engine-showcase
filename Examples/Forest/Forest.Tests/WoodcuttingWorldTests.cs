@@ -40,6 +40,22 @@ public sealed class WoodcuttingWorldTests
     }
 
     [Fact]
+    public void ATreeOfATileFallsToo()
+    {
+        using var harness = new ControllerHarness();
+        var tile = new Vector3(-256f, 0f, 512f);
+        Plant(harness, tile, new TreePlacement(new Vector3(0f, -0.15f, -2f) - tile, 0.7f, 0.5f, 0));
+        harness.AddPlayer(new Vector3(0f, 0f, -0.6f)).Walker.AddLook(0f, -18f);
+        harness.Run(5);
+        var cutting = harness.World.Resource<Woodcutting>();
+
+        harness.Hold("chop");
+        RunUntil(harness, () => cutting.Trees is [{ State: not CutTreeState.Standing }], 120);
+
+        Assert.Equal(new Vector3(0f, -0.15f, -2f), cutting.Trees[0].Place);
+    }
+
+    [Fact]
     public void WhateverTheSplintersTheTreeFallsTowardsTheNotch()
     {
         for (var seed = 1UL; seed <= 6UL; seed++)
@@ -167,10 +183,12 @@ public sealed class WoodcuttingWorldTests
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 
-    private static TreePlacements Plant(ControllerHarness harness, params TreePlacement[] trees)
+    private static TreePlacements Plant(ControllerHarness harness, params TreePlacement[] trees) => Plant(harness, Vector3.Zero, trees);
+
+    private static TreePlacements Plant(ControllerHarness harness, Vector3 origin, params TreePlacement[] trees)
     {
         var placements = new TreePlacements(ForestVegetation.CreateTreeSpecies(clusters: true), trees);
-        harness.World.Spawn(new LocalTransform(), new MainframeEngine.Ecs.Forest(ResourceHandle.Of(placements)));
+        harness.World.Spawn(new LocalTransform(origin), default(GlobalTransform), new MainframeEngine.Ecs.Forest(ResourceHandle.Of(placements)));
         return placements;
     }
 
