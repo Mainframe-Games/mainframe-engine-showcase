@@ -87,7 +87,7 @@
           },
           "ShadowSplitLambda": 0.8,
           "ShadowMaxDistance": 140,
-          "ShadowCacheMode": "Staggered",
+          "ShadowCacheMode": "Alternating",
           "LightAngularDistance": 0.5,
           "ContactShadows": true,
           "ContactShadowLength": 0.4,
