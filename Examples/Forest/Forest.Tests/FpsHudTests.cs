@@ -22,6 +22,18 @@ public sealed class FpsHudTests
         Assert.False(hud.Sample(1f / 60f));
     }
 
+    // With --fixed-fps every frame is as long in game time, however fast it was drawn.
+    [Fact]
+    public void ItCountsRealTime()
+    {
+        var hud = new FpsHud();
+        var published = false;
+        for (var i = 0; i <= 60; i++)
+            published |= hud.Tick(1 + i * System.Diagnostics.Stopwatch.Frequency / 100);
+        Assert.True(published);
+        Assert.Equal(100f, hud.Fps, 0.1f);
+    }
+
     [Fact]
     public void IgnoresEmptyFrames() => Assert.False(new FpsHud().Sample(0f));
 

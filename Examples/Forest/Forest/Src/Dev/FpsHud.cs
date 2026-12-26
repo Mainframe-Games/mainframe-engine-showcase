@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using MainframeEngine;
 using MainframeEngine.Ecs;
 using Silk.NET.Input;
@@ -32,6 +33,15 @@ public struct FpsHud()
     private int _frames;
 
     internal bool KeyDown;
+    private long _last;
+
+    /// <summary>A frame at <paramref name="timestamp"/> of the <see cref="Stopwatch"/>: real time, since the game's own is the same every frame in a run with <c>--fixed-fps</c>.</summary>
+    public bool Tick(long timestamp)
+    {
+        var delta = _last == 0 ? 0f : (float)Stopwatch.GetElapsedTime(_last, timestamp).TotalSeconds;
+        _last = timestamp;
+        return Sample(delta);
+    }
 
     /// <summary>Adds one frame's time; true when a refresh window closed and the values changed.</summary>
     public bool Sample(float deltaSeconds)
@@ -61,14 +71,14 @@ public static partial class FpsHudSystems
     public static Entity Spawn(World world) => world.Spawn(new UiPage("Assets/UI/fps.rml") { Layer = 100, AutoFocus = false }, new FpsHud());
 
     [System(Schedule.PostUpdate)]
-    private static void Count(Entity entity, ref FpsHud hud, ref UiPage page, Res<ForestGame> game, Res<InputState> input, Res<ScheduleTime> time, ResMut<UiPages> pages)
+    private static void Count(Entity entity, ref FpsHud hud, ref UiPage page, Res<ForestGame> game, Res<InputState> input, ResMut<UiPages> pages)
     {
         var down = input.Value.IsKeyPressed(Key.F3);
         if (down && !hud.KeyDown)
             hud.Shown = !hud.Shown;
         hud.KeyDown = down;
         page.Visible = hud.Shown && game.Value.Tree.Recorder is not { IsRecording: true };
-        hud.Sample(time.Value.Delta);
+        hud.Tick(Stopwatch.GetTimestamp());
         var values = pages.Value[entity];
         values.Set("fps", hud.Fps);
         values.Set("ms", hud.FrameMs);
