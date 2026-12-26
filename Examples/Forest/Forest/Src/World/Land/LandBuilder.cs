@@ -14,6 +14,8 @@ public static partial class LandSystems
     [System]
     private static void Follow(World world)
     {
+        if (world.Resource<Valley>() is { IsThere: false })
+            return; // it loads where the player will be, who is not there yet
         Entity eye = default, camera = default;
         foreach (var chunk in world.Query<LandEye>())
             eye = chunk.Entities[0];

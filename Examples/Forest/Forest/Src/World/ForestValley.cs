@@ -215,7 +215,19 @@ public sealed class Valley(SceneTree tree, IReadOnlyList<string> args)
     /// </summary>
     internal bool BakesProbes => ProbesPath is not null;
 
+    private const int LeastFrames = 6; // the streaming needs a few to see where the view is, and a new body its first step
+
     private LandPlace? _start;
+    private int _settled;
+
+    /// <summary>
+    /// Whether the player has the ground of the land under their feet. Until then they are held at its height (<see cref="ForestValleySystems"/>): where a tile is still to come
+    /// they would fall, and the ground come over them.
+    /// </summary>
+    public bool HasLanded => _settled >= LeastFrames;
+
+    /// <summary>One more frame in which all tiles around are there, or not.</summary>
+    internal void Settle(bool settled) => _settled = settled ? _settled + 1 : 0;
 
     /// <summary>Where the player goes once the land is there (<c>--at</c>); none: where the scene has them.</summary>
     internal LandPlace? StartsAt => _start;
@@ -255,6 +267,7 @@ public sealed class Valley(SceneTree tree, IReadOnlyList<string> args)
         Source = source;
         Ground = null;
         Entities = null;
+        _settled = 0;
         Load = tree.AddToSceneAsync(name, progress =>
         {
             var (scene, ground) = build(progress);
@@ -310,6 +323,25 @@ public static partial class ForestValleySystems
         if (valley.StartsAt is { } start)
             WorldMap.Stand(world, start);
         Log.Info($"[Forest] The valley is there after {valley.Load.Elapsed.TotalSeconds:0.0} s.");
+    }
+
+    /// <summary>Keeps the player on the ground until it carries them (<see cref="Valley.HasLanded"/>).</summary>
+    [System]
+    [After(typeof(ForestValleySystems), nameof(Connect))]
+    private static void Hold(World world)
+    {
+        var valley = world.Resource<Valley>();
+        if (valley is not { IsThere: true, HasLanded: false, Ground: { } ground })
+            return;
+        foreach (var chunk in world.Query<LocalTransform, FirstPersonController, BodyVelocity3D>())
+        {
+            var places = chunk.Column<LocalTransform>();
+            for (var i = 0; i < chunk.Count; i++)
+                places[i].Translation.Y = ground.HeightAt(places[i].Translation.X, places[i].Translation.Z) + 0.02f;
+            chunk.Column<BodyVelocity3D>().Clear();
+        }
+
+        valley.Settle(world.Resource<WorldStreaming>().IsSettled);
     }
 
     [System]

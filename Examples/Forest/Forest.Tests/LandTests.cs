@@ -126,6 +126,34 @@ public sealed class LandTests
         Assert.Equal(0.5f, world.Read<Terrain>(ground).FoliageDensity);
     }
 
+    [Fact]
+    public void ThePlayerWaitsForTheGroundToCome()
+    {
+        using var harness = new ControllerHarness(floor: false);
+        var camp = Array.Find(LandPlaces.All, static it => it.Kind == PlaceKind.Camp)!;
+        var player = harness.AddPlayer(new Vector3(-1130f, 0f, -30f));
+        harness.World.Spawn(new ForestLandscape { Art = false, Trees = false, GroundCover = false, Sea = false, Places = false, Radius = 100f });
+        var valley = harness.World.Resource<Valley>();
+
+        while (!valley.IsThere)
+        {
+            harness.Run(1);
+            Thread.Sleep(2);
+        }
+
+        player.Position = new Vector3(camp.At.X, 0f, camp.At.Y); // no tile is there
+        for (var frame = 0; !valley.HasLanded; frame++)
+        {
+            Assert.True(frame < 20_000, "The ground did not come.");
+            harness.Run(1);
+            Thread.Sleep(2);
+        }
+
+        harness.Run(90);
+        Assert.Equal(valley.Ground!.HeightAt(camp.At.X, camp.At.Y), player.Position.Y, 0.1f);
+        Assert.True(harness.World.Resource<Terrains>().TryGetHeight(camp.At.X, camp.At.Y, out _));
+    }
+
     private static Entity FirstOf<T>(World world) where T : unmanaged
     {
         foreach (var chunk in world.Query<T>())

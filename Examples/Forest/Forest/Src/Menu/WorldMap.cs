@@ -132,7 +132,8 @@ public sealed class WorldMap
         if (_to is { } place)
         {
             Stand(_world, place); // nothing carries them yet
-            if (++_frames >= LeastFrames && _world.Resource<WorldStreaming>().IsSettled)
+            _frames = _world.Resource<WorldStreaming>().IsSettled ? _frames + 1 : 0; // since the last tile came
+            if (_frames >= LeastFrames)
                 Arrive();
             _picked = null;
             _wantsClose = false;
