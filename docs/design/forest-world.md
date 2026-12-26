@@ -69,6 +69,17 @@ The [axe](forest.md#woodcutting) works on every tree. A felled one stays down wh
 
 The nearest river, lake shore, surf and the fall (`LandWaterSounds`), and the valley's wind, birds and steps. The recordings are listed in [NOTICE.md](https://github.com/Mainframe-Games/mainframe-engine-showcase/blob/main/Examples/Forest/NOTICE.md).
 
+## Speed
+
+`just forest-world-bench` on an RTX 3070 Ti with an i7-11700K, 2560 × 1440 full screen, 3D at 0.75, 2026-12-26:
+
+| Flight | Frames | Average | p50 | p95 | p99 | Slowest | Over 16.7 ms |
+|---|---|---|---|---|---|---|---|
+| Short | 5,400 | 124 fps | 8.0 ms | 9.7 ms | 11.1 ms | 16.7 ms | 0 |
+| Long | 27,000 | 99 fps | 9.5 ms | 15.3 ms | 17.6 ms | 27.0 ms | 533 |
+
+The graphics card is the limit. More than half of the slow frames are in the dense forest.
+
 ## Tests
 
 `Forest.Tests/LandTests.cs`: the places, the map, the fly-over's height above the land, the fish, and that the options reach the tiles.
