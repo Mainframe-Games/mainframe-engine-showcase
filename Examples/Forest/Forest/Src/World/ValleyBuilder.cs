@@ -133,6 +133,7 @@ public sealed class ValleyBuilder
             Lod1Distance = _look.TreeLod1Distance,
             Lod2Distance = _look.TreeLod2Distance,
             MaxDistance = _look.TreeMaxDistance,
+            VoxelDistance = _look.TreeVoxelDistance,
             ImpostorDistance = _look.TreeImpostorDistance,
             ImpostorShadowDensity = _look.TreeImpostorShadowDensity,
             LodSelection = _look.TreeLodFadeMargin > 0f ? TreeLodSelection.PerInstance : TreeLodSelection.PerChunk,

@@ -80,6 +80,12 @@ public struct ForestValley()
     public float TreeImpostorDistance = 85f;
 
     /// <summary>
+    /// Distance from which trees are drawn as cubes of about two pixels (<see cref="MainframeEngine.Ecs.Forest.VoxelDistance"/>), up to
+    /// <see cref="TreeImpostorDistance"/>; 0: never.
+    /// </summary>
+    public float TreeVoxelDistance;
+
+    /// <summary>
     /// The share of the cluster cards' cutout that casts into the sun's shadow maps (<see cref="TreeOptions.ClusterShadowDensity"/>,
     /// ADR 0172). 1 (default): all of it. Less reopens the canopy's sunflecks (0.6 brings back the fall's glade in R2), but
     /// every layer it opens is drawn: about 2 ms of the sun's shadow pass at 1080p on an M5.
