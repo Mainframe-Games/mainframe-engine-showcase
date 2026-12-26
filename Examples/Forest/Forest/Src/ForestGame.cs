@@ -40,6 +40,7 @@ public sealed class ForestGame(SceneTree tree, IReadOnlyList<string> args)
         world.SetResource(new ForestMix(tree.Servers));
         world.SetResource(new BirdSongs());
         world.SetResource(new FootstepSounds());
+        world.SetResource(new Woodcutting());
 
         var schedules = tree.Schedules;
         MouseLookSystems.AddSystems(schedules);
@@ -60,5 +61,6 @@ public sealed class ForestGame(SceneTree tree, IReadOnlyList<string> args)
         BrookSoundSystems.AddSystems(schedules);
         BirdSongsSystems.AddSystems(schedules);
         FootstepSoundsSystems.AddSystems(schedules);
+        WoodcuttingSystems.AddSystems(schedules);
     }
 }

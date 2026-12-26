@@ -9,7 +9,8 @@ Every image is the engine rendering in real time.
 The [Forest](Examples/Forest) is a first-person walk through a generated 320 m valley: a stream over a fall, through
 three pools and under a log bridge into a pond, a sand beach on a lake, cliffs and distant mountains round the rest, a
 log cabin with a crackling fire and a door that opens, about 2 400 Ez Tree trees and dense ground cover, all generated
-at load. PBR
+at load. The
+player carries an axe: every blow takes a chunk out of a voxel trunk, and the tree falls the way it was cut. PBR
 materials lit by a physical sky and its image-based light, baked light probes, volumetric fog, histogram auto exposure,
 AgX and a colour-grading LUT, at 2560 × 1440 with 3D at 75 % and TAA upscaling
 ([design](docs/design/forest.md)).

@@ -116,6 +116,12 @@
         "pad:X"
       ]
     },
+    "chop": {
+      "bindings": [
+        "mouse:Left",
+        "axis:RightTrigger+"
+      ]
+    },
     "pause": {
       "bindings": [
         "key:Escape",

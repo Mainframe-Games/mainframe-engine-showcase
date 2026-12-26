@@ -15,6 +15,7 @@ namespace Forest;
 /// <c>--view x,y,z,tx,ty,tz[,fov]</c>: a camera at a world position looking at a point (a y of 0: eye height above the ground; −h: h above it).</item>
 /// <item><c>--benchmark [--frames n] [--out file.json] [--baseline file.json [--write-baseline]] [--frames-csv file.csv] [--trace file.json]</c>: <see cref="ForestBenchmark"/>
 /// (exit code 1 when it allocated or is more than 10 % slower than the baseline).</item>
+/// <item><c>--chop x,z[,degrees]</c>: a scripted player fells the tree nearest to a place (<see cref="ChopDemo"/>).</item>
 /// <item><c>--set Name.Field=value</c>: tunes the look from the command line (<see cref="ApplyOverrides"/>).</item>
 /// <item><c>--fullscreen</c>: opens in full screen at the desktop's resolution, whatever else asks for a window; <c>--resolution WxH</c>: resizes the window so the frame
 /// is W × H pixels.</item>
@@ -41,6 +42,7 @@ public sealed class ForestDev(SceneTree tree, IReadOnlyList<string> args)
     private readonly bool _lap = args.Contains("--autowalk-lap");
     private readonly long[] _frameAllocations = new long[WindowFrames];
     private readonly int _warmUp = int.TryParse(Argument(args, "--warmup"), CultureInfo.InvariantCulture, out var frames) && frames > 0 ? frames : DefaultWarmUpFrames;
+    private readonly ChopDemo? _chop = ChopDemo.From(args);
     private PathWalker? _walker;
     private ForestBenchmark? _benchmark;
     private bool _opened, _connected;
@@ -77,6 +79,7 @@ public sealed class ForestDev(SceneTree tree, IReadOnlyList<string> args)
             tree.World.Resource<GameExit>().Quit(benchmark.ExitCode);
         if (AutoWalk)
             Walk(ground, delta);
+        _chop?.Update(tree.World, ground, delta);
     }
 
     /// <summary>The window, the render scale and the benchmark, on the first frame.</summary>
@@ -124,7 +127,7 @@ public sealed class ForestDev(SceneTree tree, IReadOnlyList<string> args)
     /// </summary>
     public static bool UsesPlayerSettings(IReadOnlyCollection<string> args) =>
         !args.Contains("--shot") && !args.Contains("--view") && !args.Contains("--benchmark") && !args.Contains("--autowalk") &&
-        !args.Contains("--autowalk-lap") && !args.Contains("--menu") && !args.Contains("--camera");
+        !args.Contains("--autowalk-lap") && !args.Contains("--menu") && !args.Contains("--camera") && !args.Contains("--chop");
 
     /// <summary>
     /// Whether the frame-rate readout is shown: in normal play, not in screenshot, benchmark or autowalk runs (clean
@@ -132,7 +135,7 @@ public sealed class ForestDev(SceneTree tree, IReadOnlyList<string> args)
     /// </summary>
     public static bool ShowsFps(IReadOnlyCollection<string> args) => args.Contains("--show-fps") ||
         (!args.Contains("--no-fps") && !args.Contains("--shot") && !args.Contains("--view") && !args.Contains("--benchmark") &&
-         !args.Contains("--autowalk") && !args.Contains("--autowalk-lap"));
+         !args.Contains("--autowalk") && !args.Contains("--autowalk-lap") && !args.Contains("--chop"));
 
     /// <summary>
     /// Adds the pause menu (ADR 0180) where there is a UI and a player. In normal play the player's saved graphics settings are applied and changes are saved; capture,

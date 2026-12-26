@@ -6,7 +6,7 @@ namespace Forest;
 /// seamless (<see cref="SignalTools.FoldLoop"/>); one-shots fade in and out. Levels are set here so the bus mix stays
 /// calm: loops by RMS, one-shots by peak, all well below full scale.
 /// </summary>
-public static class ForestSynth
+public static partial class ForestSynth
 {
     /// <summary>The rate of everything except the wind roar (the mix rate, so voices do not resample).</summary>
     public const int Rate = 48000;

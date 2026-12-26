@@ -30,6 +30,7 @@ public sealed class ForestSoundBank
     private readonly Lazy<AudioStream> _fire;
     private readonly Lazy<Dictionary<string, AudioStream[]>> _footsteps;
     private readonly Lazy<AudioStream[][]> _birds;
+    private readonly Lazy<AudioStream[][]> _woodcutting;
 
     public ForestSoundBank(ulong seed)
     {
@@ -43,6 +44,7 @@ public sealed class ForestSoundBank
         _fire = new Lazy<AudioStream>(() => Loop(ForestSynth.Fire(_seed + 5), 1, ForestSynth.Rate, "Fire"));
         _footsteps = new Lazy<Dictionary<string, AudioStream[]>>(BuildFootsteps);
         _birds = new Lazy<AudioStream[][]>(BuildBirds);
+        _woodcutting = new Lazy<AudioStream[][]>(BuildWoodcutting);
     }
 
     /// <summary>The bank the Forest's sounds come from.</summary>
@@ -76,6 +78,9 @@ public sealed class ForestSoundBank
     /// <summary>The <see cref="BirdSynth.Variants"/> songs and calls of <paramref name="species"/>.</summary>
     public AudioStream[] Birds(BirdSpecies species) => _birds.Value[(int)species];
 
+    /// <summary>The variations of what an axe and a falling tree sound like.</summary>
+    public AudioStream[] Woodcutting(WoodSound sound) => _woodcutting.Value[(int)sound];
+
     /// <summary>Builds every group now (a loading screen, or before an allocation window).</summary>
     public void Preload()
     {
@@ -84,6 +89,7 @@ public sealed class ForestSoundBank
         _ = _fire.Value;
         _ = _footsteps.Value;
         _ = _birds.Value;
+        _ = _woodcutting.Value;
     }
 
     /// <summary>The set an unknown surface name uses.</summary>
@@ -114,6 +120,24 @@ public sealed class ForestSoundBank
             }
 
             sets[surface] = set;
+        }
+
+        return sets;
+    }
+
+    private AudioStream[][] BuildWoodcutting()
+    {
+        var sounds = Enum.GetValues<WoodSound>();
+        var sets = new AudioStream[sounds.Length][];
+        foreach (var sound in sounds)
+        {
+            var set = sets[(int)sound] = new AudioStream[ForestSynth.VariantsOf(sound)];
+            for (var v = 0; v < set.Length; v++)
+            {
+                set[v] = AudioStream.FromSamples(ForestSynth.Woodcutting(sound, _seed * 17 + (ulong)((int)sound * 97 + v)), 1, ForestSynth.Rate, $"{sound} {v}");
+                set[v].PitchRandomness = FootstepPitchRandomness;
+                ResourceHandle.Of(set[v]);
+            }
         }
 
         return sets;

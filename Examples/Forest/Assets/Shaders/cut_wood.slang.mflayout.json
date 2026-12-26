@@ -1,0 +1,130 @@
+{
+  "format": 1,
+  "kind": "spatial",
+  "vertex": true,
+  "fragment": true,
+  "blockSize": 64,
+  "modes": {
+    "blend": 0,
+    "cull": "Back",
+    "depthDraw": "Opaque",
+    "alpha": "Opaque",
+    "noDepthTest": false,
+    "unshaded": false,
+    "lightOnly": false,
+    "worldVertexCoords": false,
+    "noFog": false,
+    "blinnPhong": false
+  },
+  "uniforms": [
+    {
+      "name": "sapwood",
+      "type": "Vec3",
+      "arrayLength": 0,
+      "offset": 0,
+      "size": 12,
+      "stride": 12,
+      "default": [
+        0.76,
+        0.59,
+        0.39
+      ],
+      "color": true,
+      "binding": -1,
+      "filter": "ParentNode",
+      "repeat": "ParentNode",
+      "defaultTexture": "White"
+    },
+    {
+      "name": "heartwood",
+      "type": "Vec3",
+      "arrayLength": 0,
+      "offset": 16,
+      "size": 12,
+      "stride": 12,
+      "default": [
+        0.58,
+        0.37,
+        0.21
+      ],
+      "color": true,
+      "binding": -1,
+      "filter": "ParentNode",
+      "repeat": "ParentNode",
+      "defaultTexture": "White"
+    },
+    {
+      "name": "bark",
+      "type": "Vec3",
+      "arrayLength": 0,
+      "offset": 32,
+      "size": 12,
+      "stride": 12,
+      "default": [
+        0.33,
+        0.22,
+        0.15
+      ],
+      "color": true,
+      "binding": -1,
+      "filter": "ParentNode",
+      "repeat": "ParentNode",
+      "defaultTexture": "White"
+    },
+    {
+      "name": "bark_thickness",
+      "type": "Float",
+      "arrayLength": 0,
+      "offset": 44,
+      "size": 4,
+      "stride": 4,
+      "default": [
+        0.015
+      ],
+      "color": false,
+      "binding": -1,
+      "filter": "ParentNode",
+      "repeat": "ParentNode",
+      "defaultTexture": "White"
+    },
+    {
+      "name": "ring_width",
+      "type": "Float",
+      "arrayLength": 0,
+      "offset": 48,
+      "size": 4,
+      "stride": 4,
+      "default": [
+        0.0075
+      ],
+      "color": false,
+      "binding": -1,
+      "filter": "ParentNode",
+      "repeat": "ParentNode",
+      "defaultTexture": "White"
+    }
+  ],
+  "varyings": [
+    {
+      "name": "place",
+      "type": "float3",
+      "location": 12,
+      "locations": 1,
+      "flat": false
+    },
+    {
+      "name": "radius",
+      "type": "float",
+      "location": 13,
+      "locations": 1,
+      "flat": false
+    },
+    {
+      "name": "normal",
+      "type": "float3",
+      "location": 14,
+      "locations": 1,
+      "flat": false
+    }
+  ]
+}

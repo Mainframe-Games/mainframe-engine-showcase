@@ -23,7 +23,7 @@ just engine-init       # checks out engine/ and the parts of it a game needs; ag
 just test              # Forest.Tests + Neon.Tests (no GPU)
 just forest            # the Forest in Release (game flags after --)
 just neon              # Neon in Release
-just shaders-check     # Neon's surface shaders are current (slangc)
+just shaders-check     # the games' surface shaders are current (slangc)
 just docs              # the docs site
 ```
 

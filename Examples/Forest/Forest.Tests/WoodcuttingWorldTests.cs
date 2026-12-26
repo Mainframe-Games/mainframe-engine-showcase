@@ -1,0 +1,105 @@
+using System.Numerics;
+using MainframeEngine;
+using MainframeEngine.Ecs;
+using MainframeEngine.Trees;
+
+namespace Forest.Tests;
+
+/// <summary>The axe in the player's hands and a tree that is chopped down with it, on the real physics (docs/design/forest.md#woodcutting).</summary>
+public sealed class WoodcuttingWorldTests
+{
+    [Fact]
+    public void HoldingChopFellsTheTreeInFrontOfThePlayer()
+    {
+        using var harness = new ControllerHarness();
+        var trees = Plant(harness, new TreePlacement(new Vector3(0f, -0.15f, -2f), 0.7f, 0.5f, 0), new TreePlacement(new Vector3(9f, -0.15f, 9f), 0f, 0.5f, 0));
+        harness.AddPlayer(new Vector3(0f, 0f, -0.6f)).Walker.AddLook(0f, -18f);
+        harness.Run(5);
+        var cutting = harness.World.Resource<Woodcutting>();
+
+        harness.Hold("chop");
+        RunUntil(harness, () => cutting.Blows > 0);
+        var tree = Assert.Single(cutting.Trees);
+        Assert.True(trees.IsTaken(0));
+        Assert.False(trees.IsTaken(1));
+        Assert.Equal(CutTreeState.Standing, tree.State);
+        RunUntil(harness, () => cutting.Chips > 0);
+
+        RunUntil(harness, () => tree.State == CutTreeState.Falling, 120);
+        harness.Release("chop");
+        Assert.InRange(cutting.Blows, 4, 60);
+        Assert.True(tree.Falls.Z > 0.6f, $"cut from +Z, so it falls there: {tree.Falls} {Tell(harness)}"); // the notch faces the player
+        var top = tree.Crown.Max.Y;
+        RunUntil(harness, () => tree.State == CutTreeState.Down, 40);
+        var log = harness.World.Read<LocalTransform>(tree.Root);
+        Assert.InRange(CutTree.Lean(log), 1.2f, 1.9f); // it lies
+        var tip = tree.OnLog(harness.World, new Vector3(0f, top, 0f));
+        Assert.True(tip.Z - tree.Place.Z > top * 0.6f, $"tip {tip}");
+        Assert.True(tree.Crashes > 0);
+        Assert.True(harness.World.IsAlive(tree.Stump));
+    }
+
+    [Fact]
+    public void ASwingAtNothingCutsNothing()
+    {
+        using var harness = new ControllerHarness();
+        harness.AddPlayer();
+        harness.Run(3);
+        harness.Tap("chop");
+        harness.RunSeconds(1.5f);
+        var cutting = harness.World.Resource<Woodcutting>();
+        Assert.Equal((1, 0), (cutting.Swings, cutting.Blows));
+        Assert.False(cutting.IsSwinging);
+    }
+
+    [Fact]
+    public void AWallIsNotCut()
+    {
+        using var harness = new ControllerHarness();
+        harness.AddBox(new Vector3(0f, 1.5f, -1.5f), new Vector3(3f, 3f, 0.4f));
+        harness.AddPlayer();
+        harness.Run(3);
+        harness.Tap("chop");
+        harness.RunSeconds(1.5f);
+        var cutting = harness.World.Resource<Woodcutting>();
+        Assert.Equal(0, cutting.Blows);
+        Assert.Equal(WoodSound.Thud, cutting.Effects.LastSound);
+    }
+
+    [Fact]
+    public void HoldingTheAxeAllocatesNothing()
+    {
+        using var harness = new ControllerHarness();
+        Plant(harness, new TreePlacement(new Vector3(0f, -0.15f, -2f), 0f, 0.5f, 0));
+        harness.AddPlayer(new Vector3(0f, 0f, -0.6f));
+        harness.Hold("move_right", 0.3f);
+        harness.Run(240);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        harness.Run(120);
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
+    private static TreePlacements Plant(ControllerHarness harness, params TreePlacement[] trees)
+    {
+        var placements = new TreePlacements(ForestVegetation.CreateTreeSpecies(clusters: true), trees);
+        harness.World.Spawn(new LocalTransform(), new MainframeEngine.Ecs.Forest(ResourceHandle.Of(placements)));
+        return placements;
+    }
+
+    // The trees are cut on a worker, so a test has to give it real time.
+    private static void RunUntil(ControllerHarness harness, Func<bool> done, float seconds = 10f)
+    {
+        for (var frame = 0; !done(); frame++)
+        {
+            Assert.True(frame < seconds * 60f, $"It did not happen. {Tell(harness)}");
+            harness.Run(1);
+            Thread.Sleep(1);
+        }
+    }
+
+    private static string Tell(ControllerHarness harness)
+    {
+        var cutting = harness.World.Resource<Woodcutting>();
+        return $"{cutting.Swings} swings, {cutting.Blows} blows, {cutting.Effects.LastSound}, {string.Join("; ", cutting.Trees.Select(tree => $"{tree.State} at {tree.Place} {tree.Footing}, {tree.Falling:0.0} s, {harness.World.Read<LocalTransform>(tree.Root).Rotation}"))}";
+    }
+}

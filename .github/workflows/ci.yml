@@ -67,7 +67,7 @@ jobs:
         run: dotnet test Examples/Neon/Neon.Tests -c Release
 
   shaders:
-    # Neon's surface shaders: the committed SPIR-V and layouts match their sources.
+    # The games' surface shaders: the committed SPIR-V and layouts match their sources.
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -97,7 +97,10 @@ jobs:
           global-json-file: global.json
 
       - name: Surface shaders are current
-        run: dotnet msbuild Examples/Neon/Neon.Desktop -restore -nologo -v:m -t:MainframeShaders -p:MainframeShadersCommand=check
+        run: |
+          for project in Examples/Neon/Neon.Desktop Examples/Forest/Forest.Desktop; do
+            dotnet msbuild "$project" -restore -nologo -v:m -t:MainframeShaders -p:MainframeShadersCommand=check
+          done
 
   workflow:
     # The Mainframe workflow's check (.agents/workflow.md).

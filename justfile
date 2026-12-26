@@ -3,8 +3,8 @@
 
 set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 
-# The game executable whose Assets/ hold surface shaders with committed SPIR-V (.slang, engine ADR 0237)
-surface_shader_project := "Examples/Neon/Neon.Desktop"
+# The game executables whose Assets/ hold surface shaders with committed SPIR-V (.slang, engine ADR 0237)
+surface_shader_projects := "Examples/Neon/Neon.Desktop Examples/Forest/Forest.Desktop"
 
 # List recipes
 default:
@@ -19,13 +19,13 @@ engine-init:
 # Unit tests of both games (no GPU)
 test: forest-test neon-test
 
-# Rebuild Neon's surface shaders' SPIR-V and layouts with the engine's mf-shaders (needs slangc from the Vulkan SDK)
-canvas-shaders project=surface_shader_project:
-    dotnet msbuild {{project}} -restore -nologo -v:m -t:MainframeShaders
+# Rebuild the games' surface shaders' SPIR-V and layouts with the engine's mf-shaders (needs slangc from the Vulkan SDK)
+canvas-shaders projects=surface_shader_projects:
+    for project in {{projects}}; do dotnet msbuild $project -restore -nologo -v:m -t:MainframeShaders || exit 1; done
 
 # Fail when a surface shader's committed SPIR-V or layout is stale
-shaders-check project=surface_shader_project:
-    dotnet msbuild {{project}} -restore -nologo -v:m -t:MainframeShaders -p:MainframeShadersCommand=check
+shaders-check projects=surface_shader_projects:
+    for project in {{projects}}; do dotnet msbuild $project -restore -nologo -v:m -t:MainframeShaders -p:MainframeShadersCommand=check || exit 1; done
 
 # The Forest, a first-person walk, in Release (game flags after ++: --autowalk checks 0 B per frame, --no-capture)
 forest *args:
