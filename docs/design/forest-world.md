@@ -73,10 +73,10 @@ The nearest river, lake shore, surf and the fall (`LandWaterSounds`), and the va
 
 `just forest-world-bench` on an RTX 3070 Ti with an i7-11700K, 2560 × 1440 full screen, 3D at 0.75, 2026-12-26:
 
-| Flight | Frames | Average | p50 | p95 | p99 | Slowest | Over 16.7 ms |
-|---|---|---|---|---|---|---|---|
-| Short | 5,400 | 121 fps | 8.2 ms | 9.9 ms | 11.0 ms | 18.0 ms | 1 |
-| Long | 27,000 | 110 fps | 8.7 ms | 12.4 ms | 14.7 ms | 29.2 ms | 108 |
+| Flight | Frames | Average | p95 | p99 | Slowest | Over 16.7 ms |
+|---|---|---|---|---|---|---|
+| Short | 5,400 | 121 fps | 9.8 ms | 10.6 ms | 17.6 ms | 1 |
+| Long | 27,000 | 111 fps | 12.2 ms | 13.7 ms | 26.0 ms | 23 |
 
 The graphics card takes 13 ms in the dense forest and 14 ms at the campsite. The slow frames that are left are the processor's, when tiles come and go.
 
