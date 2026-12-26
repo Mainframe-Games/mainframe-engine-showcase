@@ -62,6 +62,7 @@ public sealed class ForestGame(SceneTree tree, IReadOnlyList<string> args)
         ForestAudioSystems.AddSystems(schedules);
         WindSoundSystems.AddSystems(schedules);
         BrookSoundSystems.AddSystems(schedules);
+        ShoreSoundSystems.AddSystems(schedules);
         BirdSongsSystems.AddSystems(schedules);
         FootstepSoundsSystems.AddSystems(schedules);
         WoodcuttingSystems.AddSystems(schedules);

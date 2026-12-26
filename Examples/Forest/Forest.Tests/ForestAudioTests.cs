@@ -365,7 +365,7 @@ public sealed class ForestAudioTests
         var birds = h.Birds;
         birds.Spawn(h.World);
         BirdSpecies? previous = null;
-        var counts = new int[BirdSynth.AllSpecies.Length];
+        var counts = new int[ForestSoundBank.AllSpecies.Length];
         var seen = 0;
         h.RunSeconds(240f, _ =>
         {
@@ -385,7 +385,7 @@ public sealed class ForestAudioTests
         Assert.InRange(birds.Triggered + birds.Skipped, 40, 85);
         Assert.True(birds.Skipped <= 2, $"{birds.Skipped} skipped");
         Assert.All(counts, c => Assert.True(c > 0, string.Join(", ", counts)));
-        Assert.True(counts[(int)BirdSpecies.Woodpecker] < counts[(int)BirdSpecies.Warbler]); // rare outside the pines
+        Assert.True(counts[(int)BirdSpecies.Jay] < counts[(int)BirdSpecies.Wren]); // rare outside the pines
     }
 
     [Fact]
@@ -416,22 +416,22 @@ public sealed class ForestAudioTests
     }
 
     [Fact]
-    public void DensePinesQuietenSongbirdsAndBringTheWoodpecker()
+    public void DensePinesQuietenSongbirdsAndBringTheJay()
     {
         using var h = new AudioHarness();
         var birds = h.Birds;
         (birds.PineDensity, birds.VolumeSpreadDb) = (static _ => 1f, 0f);
         birds.Spawn(h.World);
-        var woodpeckers = 0;
+        var jays = 0;
         for (var i = 0; i < 200; i++)
         {
             foreach (var p in birds.Pool)
                 h.Sound(p).Playing = false;
             birds.Trigger(Vector3.Zero, h.World.LookupMut<AudioEmitter3D>(), h.World.LookupMut<LocalTransform>());
             var player = birds.Pool.ToArray().First(p => h.Sound(p).Playing);
-            if (birds.LastSpecies == BirdSpecies.Woodpecker)
+            if (birds.LastSpecies == BirdSpecies.Jay)
             {
-                woodpeckers++;
+                jays++;
                 Assert.Equal(birds.VolumeDb, h.Sound(player).VolumeDb, 3);
             }
             else
@@ -440,8 +440,8 @@ public sealed class ForestAudioTests
             }
         }
 
-        // Weight 2 of 5 (it never follows itself): about a third of the birds.
-        Assert.InRange(woodpeckers, 40, 100);
+        // Weight 2 of 6 or 7 (it never follows itself): over a fifth of the birds.
+        Assert.InRange(jays, 35, 80);
     }
 
     [Fact]
@@ -454,7 +454,7 @@ public sealed class ForestAudioTests
         var steps = h.Footsteps;
         var bank = ForestSoundBank.Shared;
         AudioStream? last = null;
-        foreach (var surface in ForestSynth.FootstepSurfaces.Append("leaf_litter").Append("unknown"))
+        foreach (var surface in ForestSoundBank.FootstepSurfaces.Append("leaf_litter").Append("unknown"))
         {
             for (var i = 0; i < 12; i++)
             {
@@ -497,7 +497,7 @@ public sealed class ForestAudioTests
             if (tick % 90 == 0)
                 player.Walker.AddLook(25f, 0f);
             if (tick % 20 == 0)
-                h.Footsteps.Play(ref h.Sound(h.Footsteps.Next()), ForestSynth.FootstepSurfaces[tick / 20 % ForestSynth.FootstepSurfaces.Length]);
+                h.Footsteps.Play(ref h.Sound(h.Footsteps.Next()), ForestSoundBank.FootstepSurfaces[tick / 20 % ForestSoundBank.FootstepSurfaces.Length]);
             h.World.Get<CabinInterior>(room).HalfExtents = tick % 120 < 60 ? new Vector3(1000f) : Vector3.Zero; // through the door and out, again and again
             if (tick % 180 == 0)
                 h.World.Get<CabinDoor>(hinge).IsOpen ^= true;

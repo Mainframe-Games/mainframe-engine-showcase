@@ -53,7 +53,7 @@ forest-cabin *args:
 forest-test:
     dotnet test Examples/Forest/Forest.Tests
 
-# Render the Forest's procedural sounds to Examples/Forest/artifacts/audio/*.wav (to listen to) and check their levels
+# Render the Forest's sounds to Examples/Forest/artifacts/audio/*.wav (to listen to) and check their levels
 forest-audio:
     dotnet test Examples/Forest/Forest.Tests --filter "FullyQualifiedName~ForestAudioRenderTests"
 

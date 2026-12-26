@@ -5,8 +5,8 @@ using MainframeEngine.Ecs;
 namespace Forest;
 
 /// <summary>
-/// The player's steps: for each <see cref="Footstep"/> one of the surface's <see cref="ForestSoundBank.FootstepVariants"/> synthesised steps
-/// (<see cref="ForestSynth.Footstep"/>) at the feet, on the <see cref="ForestAudio.FoleyBus"/>. Never the same variation twice in a row; each step varies in pitch and level, crouching
+/// The player's steps: for each <see cref="Footstep"/> one of the surface's <see cref="ForestSoundBank.FootstepVariants"/> recorded steps
+/// at the feet, on the <see cref="ForestAudio.FoleyBus"/>. Never the same variation twice in a row; each step varies in pitch and level, crouching
 /// is quieter and sprinting louder. Two emitters take turns, so a step's tail is not cut by the next. A world resource; 0 B per step.
 /// </summary>
 public sealed class FootstepSounds
@@ -37,7 +37,7 @@ public sealed class FootstepSounds
     /// <summary>Puts the emitters at the feet of <paramref name="walker"/>.</summary>
     public void Spawn(World world, Entity walker)
     {
-        ForestSoundBank.Shared.Footsteps("default"); // synthesise the sets now, not at the first step
+        ForestSoundBank.Shared.Footsteps("default"); // load the sets now, not at the first step
         for (var i = 0; i < _emitters.Length; i++)
             _emitters[i] = world.Spawn(new LocalTransform(), default(GlobalTransform), new Parent(walker), new AudioEmitter3D
             {

@@ -5,7 +5,7 @@ using MainframeEngine.Ecs;
 namespace Forest;
 
 /// <summary>
-/// A babbling-brook loop (<see cref="ForestSoundBank.Brook"/>) that follows the listener along a river. Each frame it goes to the river's point closest to the listener,
+/// A mountain-stream loop (<see cref="ForestSoundBank.Brook"/>) that follows the listener along a river. Each frame it goes to the river's point closest to the listener,
 /// pushed towards them by up to half the river's width, so beside the stream the near bank is heard. A second one sits <see cref="Spread"/> metres further along (towards the longer
 /// side), quieter and started at another point of the loop, so the stream sounds like a line rather than a point. Its loudness follows the flow:
 /// <c>VolumeDb + clamp(20·log10(speed / 1 m/s), −6, +6)</c> dB.
@@ -65,12 +65,12 @@ public static partial class BrookSoundSystems
     {
         var bank = ForestSoundBank.Shared;
         for (var i = 0; i < falls.Length; i++)
-            world.Spawn(new LocalTransform(falls[i]), Water(bank.Falls, unitSize: 6f, maxDistance: 80f, from: i * 2.7f % ForestSynth.FallsSeconds), default(WithScene));
+            world.Spawn(new LocalTransform(falls[i]), Water(bank.Falls, unitSize: 6f, maxDistance: 80f, from: i * 2.7f), default(WithScene));
         if (!world.IsAlive(river))
             return default;
         return (
             world.Spawn(new LocalTransform(), new BrookSound { River = river }, Water(bank.Brook, 3f, 30f, 0f), default(WithScene)),
-            world.Spawn(new LocalTransform(), new BrookSound { River = river, Spread = 12f, VolumeDb = -5f }, Water(bank.Brook, 3f, 30f, ForestSynth.BrookSeconds * 0.5f), default(WithScene)));
+            world.Spawn(new LocalTransform(), new BrookSound { River = river, Spread = 12f, VolumeDb = -5f }, Water(bank.Brook, 3f, 30f, (float)bank.Brook.Length * 0.5f), default(WithScene)));
     }
 
     private static AudioEmitter3D Water(AudioStream stream, float unitSize, float maxDistance, float from) => new(ResourceHandle.Of(stream))

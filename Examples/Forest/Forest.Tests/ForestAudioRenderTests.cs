@@ -103,7 +103,7 @@ public sealed class ForestAudioRenderTests(ITestOutputHelper output)
         Assert.InRange(peak, -36f, -10f);
     }
 
-    public static TheoryData<string> Surfaces => [.. ForestSynth.FootstepSurfaces];
+    public static TheoryData<string> Surfaces => [.. ForestSoundBank.FootstepSurfaces];
 
     [Theory]
     [MemberData(nameof(Surfaces))]

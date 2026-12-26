@@ -13,7 +13,7 @@ It is a game of components and systems ([ECS](https://github.com/Mainframe-Games
  It lived in the engine repo until it moved here with its history (engine ADR 0289).
 
 **Current state: the playable valley.** The project, the first-person controller, the CC0 art ([Assets](#assets)), the
-procedural [audio](#audio) and [the valley](#the-valley): a generated 320 m terrain with a stream (a small fall, three
+recorded [audio](#audio) and [the valley](#the-valley): a generated 320 m terrain with a stream (a small fall, three
 pools, a log bridge) running into a pond, a sand beach on a lake at its south end, cliffs round the rest of its edge,
 [distant mountains](#the-edges-the-beach-and-the-mountains) beyond them, a [log cabin](#the-log-cabin) with a fire at the
 glade's edge, about 2 400 trees with an understorey of saplings, 180 bushes, grass, reeds,
@@ -276,7 +276,7 @@ east-south-east over the glade), on a pad cut and filled level with the ground u
   2.4 m and looks at it; `InteractPrompt` (`Assets/UI/prompt.rml`) shows "E Open"/"Close". `CabinInterior`: the probe
   volume keeps 85 % of the sky light under any roof, so while the active camera is in the room the sky ambient eases to
   22 % and the volumetric haze to 30 % (0.6 s), and back outside: the fire lights the room. The same blend muffles the
-  valley ([indoors](#indoors)). The hearth crackles (`ForestSynth.Fire`, [audio](#audio)). Per frame all of it is
+  valley ([indoors](#indoors)). The hearth crackles ([audio](#audio)). Per frame all of it is
   arithmetic (0 B).
 - `CabinTests`: the door's eased swing, `interact` in reach and out of it, the real model keeping a player out with the
   door shut and letting them in (onto the floor) with it open; the room following the camera, with or without an
@@ -858,31 +858,39 @@ blade first, sliding hand, no jumps between the parts, both hands on the haft).
 
 ## Audio
 
-`Forest/Src/Audio/`: the whole soundscape is **procedural** (no recorded or downloaded audio, so nothing to list in
-`NOTICE.md`): seeded noise, filters and ZzFX, synthesised once into in-memory `AudioStream`s (`AudioStream.FromSamples`;
-[ADR 0162](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0162-procedural-forest-audio.md)).
+`Forest/Src/Audio/`: every sound is a **recording**, all CC0 1.0, from two collections on the Internet Archive (film
+effects of the USC archive and Nicholas A. Judy's Designer's Choice collection; each recording is in `NOTICE.md`). Until
+2026-12-26 the soundscape was synthesised
+([ADR 0162](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0162-procedural-forest-audio.md)).
+
+`Tools/build_audio.py` makes the files: it downloads the recordings, cuts what is used (the tables of cuts are in the
+script), equalises, levels and fades it, folds loops into themselves and writes 117 OGG files (3 MB) to
+`Assets/Audio/{ambience,water,fire,birds,footsteps,wood}/`. To change a sound, change its cut and run it again; add the
+recording to `NOTICE.md`. The cuts were chosen by spectrogram and level, so ears may well find better ones. No CC0
+recording was found for steps on moss (quiet steps outdoors, low-passed), steps on sand (steps on snow or soft ground,
+low-passed), a whole tree that falls (layered from several) or a woodpecker (a blue jay took its place in the pines).
 
 ### Wiring
 
 The scene's `ForestAudio` component holds the indoor mix. When the valley is there, `ForestAudioSystems` spawns what sounds:
 the wind, the brook along the `Stream`'s river and at the falls, the birds, the hearth and the footsteps of the player.
-`BirdSongs.PineDensity` (0–1) makes songbirds quieter and the woodpecker more likely in the pines. The volumes are
+`BirdSongs.PineDensity` (0–1) makes songbirds quieter and the jay more likely in the pines. The volumes are
 `ForestSettings.Audio` (`settings.json`).
 
 ### Parts
 
 | Part | What | Bus |
 |---|---|---|
-| `WindSound` | two non-positional stereo loops: **wind roar** (24 s, 32 kHz: decorrelated noise per channel through a band-pass whose centre rises with the gusts, 180 → 700 Hz, plus a low rumble; the right channel lags 0.35 s so gusts sweep across) and **leaf rustle** (17 s: 2–8 kHz noise with a fast flutter under its own gusts squared). The gust envelopes are sums of sines at whole multiples of the loop frequency, so they repeat with the loop; the noise is folded into a seamless loop by an equal-power crossfade of a 1 s tail. `SceneEnvironment.WindStrength` (the trees' wind) sets the levels (calm: roar −6 dB, rustle −12 dB) and the roar's pitch (0.9–1.08), eased over 2 s | Ambience |
-| `BrookSound` | the **brook** (14 s mono: band-passed noise at 800 Hz and 2.5 kHz that undulates, a low rumble, ≈ 38 Minnaert bubbles per second — sines at 350 Hz – 2.4 kHz whose pitch rises 1.3–2.4× as they decay — and bursts of babble) on two `AudioEmitter3D`s: the near one at the river point closest to the listener (`Curve3D.GetClosestOffset`), pushed toward the listener by up to half the width; the far one 12 m further along, −5 dB, half a loop apart. Both move at most 30 m/s. Level `StreamVolumeDb + clamp(20·log10(flow / 1 m/s), −6, +6)` from `River3D.FlowSpeedAt`; `UnitSize` 3 m, `MaxDistance` 30 m, low-pass to 2.5 kHz at range. The **falls** loop (10 s: the brook's recipe, brighter and denser) plays at each of `FallPositions` (`MaxDistance` 80 m); the positions are parameters (`River3D.Falls` now lists the rendered falls, ADR 0173), and `StreamAudio.FindSteepPoints(river, minSlope 0.25, spacing 15 m)` finds candidates | Water |
-| `BirdSongs` | a pool of 6 `AudioEmitter3D`s (`UnitSize` 8 m, low-pass at range); Poisson-timed (mean 4 s, at least 0.8 s apart), 10–40 m away and 6–16 m above the listener; a species never twice in a row, nor a variant. Five ZzFX species (`BirdSynth`): Warbler (sliding whistles), Chickadee ("fee-bee"), Finch (a trill from ZzFX's repeat + tremolo, then a flourish), Thrush (flute phrases with pitch jumps, a soft trill), Woodpecker (a drum roll of `tan` knocks, slowing). Four songs and two calls each; pitch randomness 0.04. With `PineDensity`, songbirds are up to 8 dB quieter in dense pines and the woodpecker is likelier (weight 0.35 → 2) | Ambience |
-| `FootstepSounds` | a `Footstep` event → one of 6 variations of the surface's step, never the same twice in a row, `PitchRandomness` 0.08, ±1.5 dB, crouch −6 dB, sprint +2 dB; two alternating players at the feet. Each step is a heel and a softer toe impact 50–90 ms apart built from thumps, filtered noise bursts, grains (crunch), resonant modes and sweeps: `grass`, `leaves` (also `leaf_litter`), `moss`, `rock`, `dirt` (also `path`), `gravel`, `mud`, `water` (a splash with droplets), `wood` (the log bridge, the cabin), `sand` (a padded thump, low hiss and fine quiet grains) and `default` | Foley |
-| `WoodcuttingEffects` | [woodcutting](#woodcutting) (`ForestSynth.Woodcutting`): the chop (a dull knock, the trunk's short ring, a crack, chips that land), the swing, a thud on what the axe does not cut, the creak and the break (stick-slip jerks and single fibres that come faster and faster), the crown in the air and the crash; six `AudioEmitter3D`s take turns | Foley |
-| Hearth (`ForestAudio`) | the cabin's **fire** (`ForestSynth.Fire`, 12 s mono: a breathing roar of low-passed noise, a faint steam hiss, ≈ 16 fine crackles a second — 2–5 ms high-passed clicks, most quiet — and a pop about every 2 s with a short tail of settling embers) on an `AudioEmitter3D` in the hearth (`UnitSize` 1.5 m, `MaxDistance` 25 m, low-pass to 1.5 kHz at range) | Interior |
+| `WindSound` | two non-positional stereo loops: **wind** (31 s: a dull wind, below 5 kHz, at 24 kHz) and **leaves** (23 s: wind through trees, its rumble taken out). Both sides are the same mono recording at different times, so the bed is wide; slow swells of ±5 and ±6 dB that fit the loops are its gusts, and reach the right side a little later. `SceneEnvironment.WindStrength` (the trees' wind) sets the levels (calm: wind −6 dB, leaves −12 dB) and the wind's pitch (0.9–1.08), eased over 2 s | Ambience |
+| `BrookSound` | the **brook** (a mountain stream, 27 s mono) on two `AudioEmitter3D`s: the near one at the river point closest to the listener (`Curve3D.GetClosestOffset`), pushed toward the listener by up to half the width; the far one 12 m further along, −5 dB, half a loop apart. Both move at most 30 m/s. Level `StreamVolumeDb + clamp(20·log10(flow / 1 m/s), −6, +6)` from `River3D.FlowSpeedAt`; `UnitSize` 3 m, `MaxDistance` 30 m, low-pass to 2.5 kHz at range. The **falls** loop (17 s: a large flow) plays at each of `FallPositions` (`MaxDistance` 80 m); the positions are parameters (`River3D.Falls` now lists the rendered falls, ADR 0173), and `StreamAudio.FindSteepPoints(river, minSlope 0.25, spacing 15 m)` finds candidates | Water |
+| `ShoreSound` | still water that **laps** (25 s mono) at the pond and at the lake: one `AudioEmitter3D` each, at the point of the shoreline closest to the listener (the pond's ellipse, `ValleyGenerator.LakeShoreAt`); `UnitSize` 2.5 m, `MaxDistance` 25 m, low-pass to 2.5 kHz at range | Water |
+| `BirdSongs` | a pool of 6 `AudioEmitter3D`s (`UnitSize` 8 m, low-pass at range); Poisson-timed (mean 4 s, at least 0.8 s apart), 10–40 m away and 6–16 m above the listener; a species never twice in a row, nor a variant. Six kinds (`BirdSpecies`): Carolina wren, canyon wren, western meadowlark, small birds that whistle, small birds that trill, and a blue jay; 2–5 songs and calls each, everything below their range cut; pitch randomness 0.04. With `PineDensity`, songbirds are up to 8 dB quieter in dense pines and the jay is likelier (weight 0.35 → 2) | Ambience |
+| `FootstepSounds` | a `Footstep` event → one of 6 variations of the surface's step, never the same twice in a row, `PitchRandomness` 0.08, ±1.5 dB, crouch −6 dB, sprint +2 dB; two alternating players at the feet. Each is one recorded step, 0.4–0.6 s, whose attack comes 30 ms in: `grass`, `leaves` (also `leaf_litter` and needles), `moss`, `rock`, `dirt` (also `path`), `gravel`, `mud`, `water`, `wood` (boots on a wooden floor: the log bridge, the cabin), `sand` and `default` | Foley |
+| `WoodcuttingEffects` | [woodcutting](#woodcutting): the chop (an axe in a standing tree, a second axe for weight, a small branch for the splinters), the swing, a thud on what the axe does not cut, the creak, the break (creaks, then branches that snap faster and faster over timber that gives way), the crown in the air (leaves that rush louder and louder) and the crash (a slowed-down blow, breaking timber, leaves that settle); six `AudioEmitter3D`s take turns | Foley |
+| Hearth (`ForestAudio`) | the cabin's **fire** (kindling that burns, 26 s mono) on an `AudioEmitter3D` in the hearth (`UnitSize` 1.5 m, `MaxDistance` 25 m, low-pass to 1.5 kHz at range) | Interior |
 
-`ForestSoundBank.Shared` builds each group on first use (≈ 0.5 s in Debug for all of it, at scene load; about 17 MB of
-samples, mostly the stereo beds); `Preload()` builds everything now. All synthesis is deterministic for its seed
-(`ForestRandom`, SplitMix64).
+`ForestSoundBank.Shared` decodes each group into memory on first use; `Preload()` decodes all of it, side by side, while
+the valley is built (0.7 s on 4 cores; 56 MB of samples, most of it the loops).
 
 ### Mix
 
@@ -893,12 +901,12 @@ samples, mostly the stereo beds); `Preload()` builds everything now. All synthes
 
 | Scene | RMS | Peak |
 |---|---|---|
-| bed, calm / full wind | −42 / −35 dBFS | −25 / −19 dBFS |
-| brook 4 m from the bank / 25 m | −32 / −47 dBFS | −13 / −29 dBFS |
+| bed, calm / full wind | −37 / −30 dBFS | −22 / −15 dBFS |
+| brook 4 m from the bank / 25 m | −32 / −47 dBFS | −12 / −27 dBFS |
 | falls at 8 m | −30 dBFS | −14 dBFS |
-| birds (a song every 2 s) | −40 dBFS | −20 dBFS |
-| footsteps at a walk | −36 … −28 dBFS | −16 (moss) … −10 (wood) dBFS |
-| everything, walking by the stream | −26 dBFS | −9 dBFS |
+| birds (a song every 2 s) | −39 dBFS | −16 dBFS |
+| footsteps at a walk | −39 (moss) … −29 (wood) dBFS | −14 … −11 dBFS |
+| everything, walking by the stream | −28 dBFS | −10 dBFS |
 
 `ForestAudioSettings` (`MasterVolume`, `AmbienceVolume`, `WaterVolume`, `FoleyVolume`, linear 0–1, default 1) scale the
 buses over the layout's levels (`ForestMix.Apply`; 0 mutes). The Interior bus has no slider of its own: it
@@ -1167,9 +1175,9 @@ flyover|free|<1-8|name>` starts a camera, `--option key=value` sets an option fo
   maps have no metal; every prop imports through Assimp with one shared PBR override whose ORM is the ARM map (the
   fern's albedo has alpha) at its documented size; the sky is a 4096 × 2048 JPG under 10 MB; the gallery scene matches
   its builder and paints one layer per band. The LFS-dependent tests skip when the art is only pointers.
-- audio (`ForestSynthTests`, `ForestAudioTests`, `ForestAudioRenderTests` over `AudioHarness`: the controller harness
-  plus an `AudioServer` on the manual null device with the Forest's bus layout): every sound is deterministic per seed,
-  loops are seamless, levels and frequency bands are where they should be, birds sing in their register; the wiring, the
+- audio (`ForestSoundBankTests`, `ForestAudioTests`, `ForestAudioRenderTests` over `AudioHarness`: the controller harness
+  plus an `AudioServer` on the manual null device with the Forest's bus layout): every sound is used, read
+  and listed in `NOTICE.md`, loops are seamless, levels are where they should be, steps and blows are heard at once; the wiring, the
   wind following the environment, the brook's emitters (nearest point, half-width push, 30 m/s glide, louder with
   flow), steep-point detection, the Poisson bird schedule (count, spacing, no repeats, determinism, pines), footsteps
   per surface without repeats and from the controller's signal, settings on the buses, the cabin's muffling (eased both

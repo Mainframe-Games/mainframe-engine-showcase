@@ -4,15 +4,13 @@ using MainframeEngine.Ecs;
 namespace Forest;
 
 /// <summary>
-/// Every Forest sound as an in-memory <see cref="AudioStream"/> (<see cref="AudioStream.FromSamples"/>), synthesised
-/// once by <see cref="ForestSynth"/> and <see cref="BirdSynth"/>. Each group is built on first use (≈ 0.1 s for the
-/// loops); <see cref="Shared"/> is the process-wide bank the systems use, so a scene reload costs nothing. About 17 MB of
-/// samples in all, most of it the stereo wind and leaves.
+/// Every Forest sound: CC0 recordings (<c>Assets/Audio</c>, cut by <c>Tools/build_audio.py</c>, sources in <c>NOTICE.md</c>) decoded into memory. Each group is loaded
+/// on first use; <see cref="Shared"/> is the process-wide bank the systems use, so a scene reload costs nothing.
 /// </summary>
 public sealed class ForestSoundBank
 {
-    /// <summary>The seed of <see cref="Shared"/>.</summary>
-    public const ulong DefaultSeed = 0x466F72657374UL; // "Forest"
+    /// <summary>Where the recordings are.</summary>
+    public const string Folder = "Assets/Audio";
 
     /// <summary>Footstep variations per surface.</summary>
     public const int FootstepVariants = 6;
@@ -22,47 +20,65 @@ public sealed class ForestSoundBank
 
     public const float BirdPitchRandomness = 0.04f;
 
-    private static readonly Lazy<ForestSoundBank> s_shared = new(() => new ForestSoundBank(DefaultSeed));
+    /// <summary>The surfaces that have steps of their own.</summary>
+    public static readonly string[] FootstepSurfaces =
+        ["grass", "leaves", "moss", "rock", "dirt", "gravel", "mud", "water", "wood", "default", "sand"];
 
-    private readonly ulong _seed;
-    private readonly Lazy<(AudioStream Roar, AudioStream Rustle)> _wind;
-    private readonly Lazy<(AudioStream Brook, AudioStream Falls)> _water;
-    private readonly Lazy<AudioStream> _fire;
-    private readonly Lazy<Dictionary<string, AudioStream[]>> _footsteps;
-    private readonly Lazy<AudioStream[][]> _birds;
-    private readonly Lazy<AudioStream[][]> _woodcutting;
+    /// <summary>Every <see cref="BirdSpecies"/>.</summary>
+    public static readonly BirdSpecies[] AllSpecies = Enum.GetValues<BirdSpecies>();
 
-    public ForestSoundBank(ulong seed)
+    private static readonly Lazy<ForestSoundBank> s_shared = new(static () => new ForestSoundBank());
+
+    private readonly Lazy<(AudioStream Roar, AudioStream Rustle)> _wind = new(static () => (Loop("ambience/wind"), Loop("ambience/leaves")));
+
+    private readonly Lazy<(AudioStream Brook, AudioStream Falls, AudioStream Lapping)> _water =
+        new(static () => (Loop("water/brook"), Loop("water/falls"), Loop("water/lapping")));
+
+    private readonly Lazy<AudioStream> _fire = new(static () => Loop("fire/hearth"));
+
+    private readonly Lazy<Dictionary<string, AudioStream[]>> _footsteps = new(static () =>
+        FootstepSurfaces.ToDictionary(static it => it, static it => Set($"footsteps/{it}", FootstepVariants, FootstepPitchRandomness), StringComparer.Ordinal));
+
+    private readonly Lazy<AudioStream[][]> _birds = new(static () => Array.ConvertAll(AllSpecies, static it => it switch
     {
-        _seed = seed;
-        _wind = new Lazy<(AudioStream, AudioStream)>(() => (
-            Loop(ForestSynth.WindRoar(_seed + 1), 2, ForestSynth.WindRate, "Wind roar"),
-            Loop(ForestSynth.LeafRustle(_seed + 2), 2, ForestSynth.Rate, "Leaf rustle")));
-        _water = new Lazy<(AudioStream, AudioStream)>(() => (
-            Loop(ForestSynth.Brook(_seed + 3), 1, ForestSynth.Rate, "Brook"),
-            Loop(ForestSynth.Falls(_seed + 4), 1, ForestSynth.Rate, "Falls")));
-        _fire = new Lazy<AudioStream>(() => Loop(ForestSynth.Fire(_seed + 5), 1, ForestSynth.Rate, "Fire"));
-        _footsteps = new Lazy<Dictionary<string, AudioStream[]>>(BuildFootsteps);
-        _birds = new Lazy<AudioStream[][]>(BuildBirds);
-        _woodcutting = new Lazy<AudioStream[][]>(BuildWoodcutting);
-    }
+        BirdSpecies.Wren => Set("birds/wren", 5, BirdPitchRandomness),
+        BirdSpecies.CanyonWren => Set("birds/canyon-wren", 2, BirdPitchRandomness),
+        BirdSpecies.Meadowlark => Set("birds/meadowlark", 4, BirdPitchRandomness),
+        BirdSpecies.Songbird => Set("birds/songbird", 4, BirdPitchRandomness),
+        BirdSpecies.Trill => Set("birds/trill", 4, BirdPitchRandomness),
+        _ => Set("birds/jay", 5, BirdPitchRandomness),
+    }));
+
+    private readonly Lazy<AudioStream[][]> _woodcutting = new(static () => Array.ConvertAll(Enum.GetValues<WoodSound>(), static it => it switch
+    {
+        WoodSound.Chop => Set("wood/chop", 6, FootstepPitchRandomness),
+        WoodSound.Swish => Set("wood/swish", 3, FootstepPitchRandomness),
+        WoodSound.Thud => Set("wood/thud", 3, FootstepPitchRandomness),
+        WoodSound.Creak => Set("wood/creak", 3, FootstepPitchRandomness),
+        WoodSound.Break => Set("wood/break", 2, FootstepPitchRandomness),
+        WoodSound.Fall => Set("wood/fall", 2, FootstepPitchRandomness),
+        _ => Set("wood/crash", 2, FootstepPitchRandomness),
+    }));
 
     /// <summary>The bank the Forest's sounds come from.</summary>
     public static ForestSoundBank Shared => s_shared.Value;
 
-    /// <summary>Wind in the trees: a stereo 24 s loop (the Ambience bed's low layer).</summary>
+    /// <summary>Wind in the trees: a stereo 31 s loop (the Ambience bed's low layer).</summary>
     public AudioStream WindRoar => _wind.Value.Roar;
 
-    /// <summary>Leaves in the gusts: a stereo 17 s loop (the bed's high layer).</summary>
+    /// <summary>Leaves in the gusts: a stereo 23 s loop (the bed's high layer).</summary>
     public AudioStream LeafRustle => _wind.Value.Rustle;
 
-    /// <summary>The babbling brook: a mono 14 s loop.</summary>
+    /// <summary>A mountain stream: a mono 27 s loop.</summary>
     public AudioStream Brook => _water.Value.Brook;
 
-    /// <summary>Rushing falls: a mono 10 s loop.</summary>
+    /// <summary>Rushing falls: a mono 17 s loop.</summary>
     public AudioStream Falls => _water.Value.Falls;
 
-    /// <summary>The cabin's hearth fire: a mono 12 s loop of roar, crackles and pops.</summary>
+    /// <summary>Still water that laps at a shore: a mono 25 s loop.</summary>
+    public AudioStream Lapping => _water.Value.Lapping;
+
+    /// <summary>The cabin's hearth fire: a mono 26 s loop that crackles.</summary>
     public AudioStream Fire => _fire.Value;
 
     /// <summary>
@@ -75,22 +91,20 @@ public sealed class ForestSoundBank
         return sets.TryGetValue(surface ?? "default", out var set) ? set : sets[MapSurface(surface)];
     }
 
-    /// <summary>The <see cref="BirdSynth.Variants"/> songs and calls of <paramref name="species"/>.</summary>
+    /// <summary>The songs and calls of <paramref name="species"/>.</summary>
     public AudioStream[] Birds(BirdSpecies species) => _birds.Value[(int)species];
 
     /// <summary>The variations of what an axe and a falling tree sound like.</summary>
     public AudioStream[] Woodcutting(WoodSound sound) => _woodcutting.Value[(int)sound];
 
-    /// <summary>Builds every group now (a loading screen, or before an allocation window).</summary>
-    public void Preload()
-    {
-        _ = _wind.Value;
-        _ = _water.Value;
-        _ = _fire.Value;
-        _ = _footsteps.Value;
-        _ = _birds.Value;
-        _ = _woodcutting.Value;
-    }
+    /// <summary>Loads every group now, side by side (a loading screen, or before an allocation window).</summary>
+    public void Preload() => Parallel.Invoke(
+        () => _ = _wind.Value,
+        () => _ = _water.Value,
+        () => _ = _fire.Value,
+        () => _ = _footsteps.Value,
+        () => _ = _birds.Value,
+        () => _ = _woodcutting.Value);
 
     /// <summary>The set an unknown surface name uses.</summary>
     public static string MapSurface(string? surface) => surface switch
@@ -104,68 +118,30 @@ public sealed class ForestSoundBank
         _ => "default",
     };
 
-    private Dictionary<string, AudioStream[]> BuildFootsteps()
+    private static AudioStream[] Set(string name, int count, float pitchRandomness)
     {
-        var sets = new Dictionary<string, AudioStream[]>(StringComparer.Ordinal);
-        for (var s = 0; s < ForestSynth.FootstepSurfaces.Length; s++)
+        var set = new AudioStream[count];
+        for (var i = 0; i < count; i++)
         {
-            var surface = ForestSynth.FootstepSurfaces[s];
-            var set = new AudioStream[FootstepVariants];
-            for (var v = 0; v < set.Length; v++)
-            {
-                var samples = ForestSynth.Footstep(surface, _seed * 31 + (ulong)(s * 97 + v));
-                set[v] = AudioStream.FromSamples(samples, 1, ForestSynth.Rate, $"Footstep {surface} {v}");
-                set[v].PitchRandomness = FootstepPitchRandomness;
-                ResourceHandle.Of(set[v]); // made here: the first handle of a resource allocates, and steps must not
-            }
-
-            sets[surface] = set;
+            set[i] = Load($"{name}-{i + 1}");
+            set[i].PitchRandomness = pitchRandomness;
         }
 
-        return sets;
+        return set;
     }
 
-    private AudioStream[][] BuildWoodcutting()
+    private static AudioStream Loop(string name)
     {
-        var sounds = Enum.GetValues<WoodSound>();
-        var sets = new AudioStream[sounds.Length][];
-        foreach (var sound in sounds)
-        {
-            var set = sets[(int)sound] = new AudioStream[ForestSynth.VariantsOf(sound)];
-            for (var v = 0; v < set.Length; v++)
-            {
-                set[v] = AudioStream.FromSamples(ForestSynth.Woodcutting(sound, _seed * 17 + (ulong)((int)sound * 97 + v)), 1, ForestSynth.Rate, $"{sound} {v}");
-                set[v].PitchRandomness = FootstepPitchRandomness;
-                ResourceHandle.Of(set[v]);
-            }
-        }
-
-        return sets;
-    }
-
-    private AudioStream[][] BuildBirds()
-    {
-        var birds = new AudioStream[BirdSynth.AllSpecies.Length][];
-        foreach (var species in BirdSynth.AllSpecies)
-        {
-            var set = new AudioStream[BirdSynth.Variants];
-            for (var v = 0; v < set.Length; v++)
-            {
-                set[v] = AudioStream.FromSamples(BirdSynth.Build(species, v, _seed), 1, BirdSynth.Rate, $"{species} {v}");
-                set[v].PitchRandomness = BirdPitchRandomness;
-                ResourceHandle.Of(set[v]);
-            }
-
-            birds[(int)species] = set;
-        }
-
-        return birds;
-    }
-
-    private static AudioStream Loop(float[] samples, int channels, int rate, string name)
-    {
-        var stream = AudioStream.FromSamples(samples, channels, rate, name);
+        var stream = Load(name);
         stream.Loop = true;
+        return stream;
+    }
+
+    private static AudioStream Load(string name)
+    {
+        var stream = AudioStream.Load($"{Folder}/{name}.ogg");
+        stream.Preload(); // decoded here, not when it is first played
+        ResourceHandle.Of(stream); // made here: the first handle of a resource allocates, and playing must not
         return stream;
     }
 }

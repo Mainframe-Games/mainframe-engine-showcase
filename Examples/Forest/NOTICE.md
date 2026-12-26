@@ -8,11 +8,8 @@ release blocker.
 The colour-grading LUT (`Assets/Grading/forest-morning.cube`) is generated as well (`ForestGrade`, its numbers fitted to
 the reference shots by `Tools/grade_from_shots.py`, written by `--write-lut`): own work, CC0.
 
-The Forest's sounds are procedural (`Forest/Src/Audio`: seeded noise, filters and the engine's ZzFX port), synthesised
-at run time: there are no audio files to list.
-
 All third-party assets are **CC0 1.0** ([public domain dedication](https://creativecommons.org/publicdomain/zero/1.0/)):
-no attribution is required, and it is given here as a courtesy. They come only from
+no attribution is required, and it is given here as a courtesy. The sounds are [at the end](#sounds). The rest comes only from
 [ambientCG](https://ambientcg.com) ("All ambientCG assets are provided under the Creative Commons CC0 1.0 Universal
 License", [docs.ambientcg.com/license](https://docs.ambientcg.com/license/)) and [Poly Haven](https://polyhaven.com)
 ("Our assets are all licensed as CC0", [polyhaven.com/license](https://polyhaven.com/license)); neither site's API has a
@@ -89,6 +86,59 @@ in Blender (`just forest-cabin`), own work, CC0. Its furniture is the Poly Haven
 | Wool Boucle | `wool_boucle` | `Assets/Art/Cabin/Textures/` | [polyhaven.com/a/wool_boucle](https://polyhaven.com/a/wool_boucle) · [download](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wool_boucle/wool_boucle_diff_2k.jpg) | Poly Haven (colormass, Rico Cilliers) | CC0 1.0 |
 | Fabric 045 | `Fabric045` | `Assets/Art/Cabin/Textures/` | [ambientcg.com/a/Fabric045](https://ambientcg.com/a/Fabric045) · [download](https://ambientcg.com/get?file=Fabric045_2K-JPG.zip) | ambientCG (no author listed) | CC0 1.0 |
 | Fabric Leather 02 | `fabric_leather_02` | `Assets/Art/Cabin/Textures/` | [polyhaven.com/a/fabric_leather_02](https://polyhaven.com/a/fabric_leather_02) · [download](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/fabric_leather_02/fabric_leather_02_diff_2k.jpg) | Poly Haven (Rob Tuytel) | CC0 1.0 |
+
+## Sounds
+
+Every sound (`Assets/Audio/`) is cut from the recordings below, all on the [Internet Archive](https://archive.org) with
+the **CC0 1.0** licence in their item's metadata. `Tools/build_audio.py` downloads them (checked against the archive's
+SHA-1, and it stops when an item is not CC0), cuts, equalises, levels and layers them, and writes the OGG files; nothing
+is synthesised.
+
+- **USC archive**: the Red Library, the Gold Tapes and the Sunset Editorial library, film sound effects that Craig Smith
+  digitised for the University of Southern California
+  ([collection](https://archive.org/details/sound-effect-libraries-red-gold-sunset-editorial)).
+- **The Designer's Choice UCS Collection**: recorded by Nicholas A. Judy.
+
+| Recording | Heard in | Archive item | By | Licence |
+|---|---|---|---|---|
+| `WINDVege-Samsung Galaxy Smartphone, CU_Thru Trees, Rustling, Faint Crickets_Nicholas Judy_TDC.wav` | `ambience/leaves` | [Designers-Choice-Collection-Wind](https://archive.org/details/Designers-Choice-Collection-Wind) | Nicholas A. Judy | CC0 1.0 |
+| `R22-15-Noisy Dull Wind.wav` | `ambience/wind` | [Red_Library_Nature_Wind](https://archive.org/details/Red_Library_Nature_Wind) | USC archive (Craig Smith) | CC0 1.0 |
+| `WATRFlow_Mountain stream gurgling and splashing_CS_USC.wav` | `water/brook` | [SSE_Library_WATER](https://archive.org/details/SSE_Library_WATER) | USC archive (Craig Smith) | CC0 1.0 |
+| `WATRFlow_large water flowing movement_CS_USC.wav` | `water/falls` | [SSE_Library_WATER](https://archive.org/details/SSE_Library_WATER) | USC archive (Craig Smith) | CC0 1.0 |
+| `WATRFlow_Slow river; small water movement_CS_USC.wav` | `water/lapping` | [SSE_Library_WATER](https://archive.org/details/SSE_Library_WATER) | USC archive (Craig Smith) | CC0 1.0 |
+| `R09-65-Kindling Fire.wav` | `fire/hearth` | [Red_Library_Fire](https://archive.org/details/Red_Library_Fire) | USC archive (Craig Smith) | CC0 1.0 |
+| `R10-39-Outdoor Footsteps.wav` | `footsteps/grass` | [Red_Library_Footsteps_2](https://archive.org/details/Red_Library_Footsteps_2) | USC archive (Craig Smith) | CC0 1.0 |
+| `R10-44-Footsteps in Leaves.wav` | `footsteps/leaves` | [Red_Library_Footsteps_2](https://archive.org/details/Red_Library_Footsteps_2) | USC archive (Craig Smith) | CC0 1.0 |
+| `R11-01-Footsteps on Gravel.wav` | `footsteps/gravel` | [Red_Library_Footsteps_3](https://archive.org/details/Red_Library_Footsteps_3) | USC archive (Craig Smith) | CC0 1.0 |
+| `R19-19-Slow Footsteps Deep Dirt.wav` | `footsteps/dirt` | [Red_Library_Footsteps_4](https://archive.org/details/Red_Library_Footsteps_4) | USC archive (Craig Smith) | CC0 1.0 |
+| `R25-21-Muddy Footsteps with Bridle Rattles.wav` | `footsteps/mud` | [Red_Library_Footsteps_4](https://archive.org/details/Red_Library_Footsteps_4) | USC archive (Craig Smith) | CC0 1.0 |
+| `R10-31-Walking in Water.wav` | `footsteps/water` | [Red_Library_Footsteps_2](https://archive.org/details/Red_Library_Footsteps_2) | USC archive (Craig Smith) | CC0 1.0 |
+| `R10-09-Heavy Boots on Wooden Floor.wav` | `footsteps/wood` | [Red_Library_Footsteps_1](https://archive.org/details/Red_Library_Footsteps_1) | USC archive (Craig Smith) | CC0 1.0 |
+| `R10-50-Footsteps On Hard Stone.wav` | `footsteps/rock` | [Red_Library_Footsteps_2](https://archive.org/details/Red_Library_Footsteps_2) | USC archive (Craig Smith) | CC0 1.0 |
+| `R10-45-Footsteps in Snow or Outdoor Terrain.wav` | `footsteps/sand` | [Red_Library_Footsteps_2](https://archive.org/details/Red_Library_Footsteps_2) | USC archive (Craig Smith) | CC0 1.0 |
+| `R11-06-Walking Slowly Outside.wav` | `footsteps/moss` | [Red_Library_Footsteps_3](https://archive.org/details/Red_Library_Footsteps_3) | USC archive (Craig Smith) | CC0 1.0 |
+| `R11-07-Walking at a Medium Pace.wav` | `footsteps/default` | [Red_Library_Footsteps_3](https://archive.org/details/Red_Library_Footsteps_3) | USC archive (Craig Smith) | CC0 1.0 |
+| `WOODImpt_Two people chopping a tree with axes_CS_USC.wav` | `wood/chop` | [SSE_Library_WOOD](https://archive.org/details/SSE_Library_WOOD) | USC archive (Craig Smith) | CC0 1.0 |
+| `R15-10-Chopping Wood.wav` | `wood/chop` | [Red_Library_Tools](https://archive.org/details/Red_Library_Tools) | USC archive (Craig Smith) | CC0 1.0 |
+| `R15-09-Axe Hits.wav` | `wood/chop` | [Red_Library_Tools](https://archive.org/details/Red_Library_Tools) | USC archive (Craig Smith) | CC0 1.0 |
+| `R15-11-Axe Thuds.wav` | `wood/thud`, `wood/crash` | [Red_Library_Tools](https://archive.org/details/Red_Library_Tools) | USC archive (Craig Smith) | CC0 1.0 |
+| `SWSH-Blue Snowball Microphone, CU_Swishes, Big, Low_Nicholas Judy_TDC.wav` | `wood/swish` | [Designers-Choice-Collection-Swooshes](https://archive.org/details/Designers-Choice-Collection-Swooshes) | Nicholas A. Judy | CC0 1.0 |
+| `G27-10-General Wooden Creak.wav` | `wood/creak`, `wood/break` | [GOLD_TAPE_27_Creaks](https://archive.org/details/GOLD_TAPE_27_Creaks) | USC archive (Craig Smith) | CC0 1.0 |
+| `WOODBrk-Blue Snowball Microphone, CU_Branch, Snaps, Crackles_Nicholas Judy_TDC.wav` | `wood/chop`, `wood/break`, `wood/fall`, `wood/crash` | [Designers-Choice-Collection-Wood](https://archive.org/details/Designers-Choice-Collection-Wood) | Nicholas A. Judy | CC0 1.0 |
+| `WOODImpt-Blue Snowball Microphone, CU_Twig, Medium, Snaps_Nicholas Judy_TDC.wav` | `wood/chop`, `wood/break`, `wood/fall`, `wood/crash` | [Designers-Choice-Collection-Wood](https://archive.org/details/Designers-Choice-Collection-Wood) | Nicholas A. Judy | CC0 1.0 |
+| `R29-04-Crashing Collapse of Wood Building.wav` | `wood/break`, `wood/crash` | [Red_Library_Crashes](https://archive.org/details/Red_Library_Crashes) | USC archive (Craig Smith) | CC0 1.0 |
+| `DESTRClpse_Wooden building collapses quickly_CS_USC.wav` | `wood/crash` | [SSE_Library_DESTRUCTION](https://archive.org/details/SSE_Library_DESTRUCTION) | USC archive (Craig Smith) | CC0 1.0 |
+| `DESTRClpse_Wall falls down from fire damage_CS_USC.wav` | `wood/crash` | [SSE_Library_DESTRUCTION](https://archive.org/details/SSE_Library_DESTRUCTION) | USC archive (Craig Smith) | CC0 1.0 |
+| `VEGETree-Samsung Galaxy Smartphone, CU_Drag, Also For Body_Nicholas Judy_TDC.wav` | `wood/fall`, `wood/crash` | [Designers-Choice-Collection-Vegetation](https://archive.org/details/Designers-Choice-Collection-Vegetation) | Nicholas A. Judy | CC0 1.0 |
+| `BIRDSong-Samsung Galaxy Smartphone, CU_Carolina Wren, Chirping_The Designer's Choice_GNRL1.wav` | `birds/wren` | [Designers-Choice-Collection-Birds](https://archive.org/details/Designers-Choice-Collection-Birds) | Nicholas A. Judy | CC0 1.0 |
+| `R30-39-Canyon Wren Sings.wav` | `birds/canyon-wren` | [Red_Library_Animals_Birds](https://archive.org/details/Red_Library_Animals_Birds) | USC archive (Craig Smith) | CC0 1.0 |
+| `R30-40-Western Meadow Lark Calls.wav` | `birds/meadowlark` | [Red_Library_Animals_Birds](https://archive.org/details/Red_Library_Animals_Birds) | USC archive (Craig Smith) | CC0 1.0 |
+| `R04-34-Bird Songs.wav` | `birds/songbird` | [Red_Library_Animals_Birds](https://archive.org/details/Red_Library_Animals_Birds) | USC archive (Craig Smith) | CC0 1.0 |
+| `R01-32-Small Bird Echoes in Forest.wav` | `birds/songbird` | [Red_Library_Animals_Birds](https://archive.org/details/Red_Library_Animals_Birds) | USC archive (Craig Smith) | CC0 1.0 |
+| `R30-38-Small Bird Calling.wav` | `birds/trill` | [Red_Library_Animals_Birds](https://archive.org/details/Red_Library_Animals_Birds) | USC archive (Craig Smith) | CC0 1.0 |
+| `R30-35-Small Bird Singing.wav` | `birds/trill` | [Red_Library_Animals_Birds](https://archive.org/details/Red_Library_Animals_Birds) | USC archive (Craig Smith) | CC0 1.0 |
+| `R30-33-Bird Chirps near Stream.wav` | `birds/trill` | [Red_Library_Animals_Birds](https://archive.org/details/Red_Library_Animals_Birds) | USC archive (Craig Smith) | CC0 1.0 |
+| `BIRDCrow-Samsung Galaxy Smartphone, CU_Blue Jay, Calling, Crying, Some Birds_The Designer's Choice_GNRL1.wav` | `birds/jay` | [Designers-Choice-Collection-Birds](https://archive.org/details/Designers-Choice-Collection-Birds) | Nicholas A. Judy | CC0 1.0 |
 
 The complete list of third-party components the engine itself uses, with their licences, is the engine repository's
 [THIRD_PARTY_NOTICES.md](https://github.com/Mainframe-Games/mainframe-engine/blob/main/THIRD_PARTY_NOTICES.md).

@@ -5,12 +5,12 @@ using MainframeEngine.Ecs;
 namespace Forest;
 
 /// <summary>
-/// Birds in the canopy: songs and calls of five species (<see cref="BirdSynth"/>) played at Poisson-timed
+/// Birds in the canopy: songs and calls of the <see cref="BirdSpecies"/> played at Poisson-timed
 /// intervals (mean <see cref="MeanInterval"/>) from random points <see cref="MinDistance"/>–<see cref="MaxDistance"/>
 /// from the listener and <see cref="MinHeight"/>–<see cref="MaxHeight"/> above it, through a pool of
 /// <see cref="PoolSize"/> <see cref="AudioEmitter3D"/>s on the <see cref="ForestAudio.AmbienceBus"/>. A species never
 /// sings twice in a row. When <see cref="PineDensity"/> is set, dense pines quieten the songbirds (by up to
-/// <see cref="PineQuietDb"/>) and make the woodpecker likelier. The schedule is seeded (<see cref="Seed"/>), and a
+/// <see cref="PineQuietDb"/>) and make the jay likelier. The schedule is seeded (<see cref="Seed"/>), and a
 /// trigger only sets fields of a free emitter: 0 B per trigger. A world resource.
 /// </summary>
 public sealed class BirdSongs
@@ -19,7 +19,7 @@ public sealed class BirdSongs
     private ForestRandom _rng;
     private float _untilNext;
     private int _lastSpecies = -1;
-    private readonly int[] _lastVariant = new int[BirdSynth.AllSpecies.Length];
+    private readonly int[] _lastVariant = new int[ForestSoundBank.AllSpecies.Length];
 
     public int PoolSize { get; set; } = 6;
 
@@ -68,7 +68,7 @@ public sealed class BirdSongs
     public void Spawn(World world)
     {
         _rng = new ForestRandom((ulong)Seed);
-        ForestSoundBank.Shared.Birds(BirdSpecies.Warbler); // synthesise the songs now, not at the first trigger
+        ForestSoundBank.Shared.Birds(BirdSpecies.Wren); // load the songs now, not at the first trigger
         _pool = new Entity[Math.Max(1, PoolSize)];
         foreach (ref var bird in _pool.AsSpan())
             bird = world.Spawn(new LocalTransform(), new AudioEmitter3D
@@ -114,8 +114,7 @@ public sealed class BirdSongs
 
         var species = PickSpecies(pines);
         var variants = ForestSoundBank.Shared.Birds(species);
-        // Mostly songs, sometimes a call; never the same variant twice in a row for a species.
-        var variant = _rng.NextFloat() < 0.7f ? _rng.Range(0, BirdSynth.SongVariants) : _rng.Range(BirdSynth.SongVariants, variants.Length);
+        var variant = _rng.Range(0, variants.Length); // never the same twice in a row for a species
         if (variant == _lastVariant[(int)species])
             variant = (variant + 1) % variants.Length;
         _lastVariant[(int)species] = variant;
@@ -126,19 +125,19 @@ public sealed class BirdSongs
         ref var sound = ref sounds[bird];
         sound.Stream = ResourceHandle.Of(variants[variant]);
         sound.VolumeDb = VolumeDb + _rng.Range(-VolumeSpreadDb, VolumeSpreadDb)
-                         - (species == BirdSpecies.Woodpecker ? 0f : PineQuietDb * pines);
+                         - (species == BirdSpecies.Jay ? 0f : PineQuietDb * pines);
         sound.Play();
         Triggered++;
     }
 
     private BirdSpecies PickSpecies(float pines)
     {
-        // Songbirds weigh 1 each; the woodpecker 0.35, up to 2 in dense pines. The last species is left out.
-        Span<float> weights = stackalloc float[BirdSynth.AllSpecies.Length];
+        // Songbirds weigh 1 each; the jay 0.35, up to 2 in dense pines. The last species is left out.
+        Span<float> weights = stackalloc float[ForestSoundBank.AllSpecies.Length];
         var total = 0f;
         for (var i = 0; i < weights.Length; i++)
         {
-            weights[i] = i == _lastSpecies ? 0f : (BirdSpecies)i == BirdSpecies.Woodpecker ? 0.35f + 1.65f * pines : 1f;
+            weights[i] = i == _lastSpecies ? 0f : (BirdSpecies)i == BirdSpecies.Jay ? 0.35f + 1.65f * pines : 1f;
             total += weights[i];
         }
 
@@ -150,7 +149,7 @@ public sealed class BirdSongs
                 return (BirdSpecies)i;
         }
 
-        return _lastSpecies == 0 ? BirdSpecies.Chickadee : BirdSpecies.Warbler;
+        return _lastSpecies == 0 ? BirdSpecies.Songbird : BirdSpecies.Wren;
     }
 
     private Entity FreeEmitter(LookupMut<AudioEmitter3D> sounds)

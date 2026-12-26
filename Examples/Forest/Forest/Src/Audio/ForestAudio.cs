@@ -5,7 +5,7 @@ using MainframeEngine.Ecs;
 namespace Forest;
 
 /// <summary>
-/// The Forest's soundscape, all procedural (no recorded audio): wind and leaves (<see cref="WindSound"/>), the brook and its fall (<see cref="BrookSound"/>), birds
+/// The Forest's soundscape, of CC0 recordings (<see cref="ForestSoundBank"/>): wind and leaves (<see cref="WindSound"/>), the brook and its fall (<see cref="BrookSound"/>), the pond and the lake (<see cref="ShoreSound"/>), birds
 /// (<see cref="BirdSongs"/>), the player's steps (<see cref="FootstepSounds"/>) and the cabin's hearth. The scene file holds this and its knobs only:
 /// <see cref="ForestAudioSystems"/> spawns the sounds once the <see cref="Valley"/> is there. Their buses are those of <c>Assets/Settings/AudioBusLayout.mfres</c>, and
 /// <see cref="ForestMix"/> sets the player's volumes on top of its levels.
@@ -16,7 +16,7 @@ public struct ForestAudio()
     /// <summary>Wind, leaves and birds.</summary>
     public const string AmbienceBus = "Ambience";
 
-    /// <summary>The brook and the falls.</summary>
+    /// <summary>The brook, the falls, the pond and the lake.</summary>
     public const string WaterBus = "Water";
 
     /// <summary>Footsteps (a light reverb).</summary>
@@ -114,6 +114,7 @@ public static partial class ForestAudioSystems
         world.Add(audio, default(Started));
         world.Resource<BirdSongs>().PineDensity = valley.PinesAt;
         Spawn(world, valley.Find("Stream"), valley.Find(ForestCabin.Fire), [ValleyGround.FallPosition]);
+        ShoreSoundSystems.Spawn(world);
     }
 
     /// <summary>Spawns everything that sounds.</summary>

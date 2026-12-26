@@ -5,7 +5,7 @@ namespace Forest;
 
 /// <summary>
 /// One layer of the ambient bed: a stereo loop from nowhere (<see cref="AudioEmitter"/>) that follows the wind of the <see cref="SceneEnvironment"/>, the same that sways
-/// the trees. The gusts are baked into the loops (24 s and 17 s, so the pair repeats only every 408 s); the wind's strength sets their level and pitch, eased over a
+/// the trees. The gusts are in the loops (31 s and 23 s, so the pair repeats only every 12 minutes); the wind's strength sets their level and pitch, eased over a
 /// couple of seconds.
 /// </summary>
 public struct WindSound()
@@ -48,7 +48,7 @@ public static partial class WindSoundSystems
         var bus = AudioBusName.Of(ForestAudio.AmbienceBus);
         return (
             world.Spawn(new AudioEmitter(ResourceHandle.Of(bank.WindRoar)) { Bus = bus, Loop = true },
-                new WindSound { VolumeDb = -2f, CalmDropDb = 6f, CalmPitch = 0.9f, FullPitch = 1.08f }, default(WithScene)),
+                new WindSound { VolumeDb = -5f, CalmDropDb = 6f, CalmPitch = 0.9f, FullPitch = 1.08f }, default(WithScene)),
             world.Spawn(new AudioEmitter(ResourceHandle.Of(bank.LeafRustle)) { Bus = bus, Loop = true, From = 6.5f }, // apart, so their first gusts do not line up
                 new WindSound { VolumeDb = -5f, CalmDropDb = 12f }, default(WithScene)));
     }

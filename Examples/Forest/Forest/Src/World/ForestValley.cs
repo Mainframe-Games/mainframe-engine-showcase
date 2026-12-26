@@ -214,7 +214,7 @@ public sealed class Valley(SceneTree tree, IReadOnlyList<string> args)
         Load = tree.AddToSceneAsync("valley", progress =>
         {
             var (scene, ground) = ValleyBuilder.Build(look, progress);
-            ForestSoundBank.Shared.Preload(); // synthesised here, not when the first of them plays
+            ForestSoundBank.Shared.Preload(); // decoded here, not when the first of them plays
             Ground = ground; // before the entities: they are what tells that it is there
             return scene;
         }, new SceneLoadOptions { WarmUpFrames = WarmUpFrames });

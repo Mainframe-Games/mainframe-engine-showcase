@@ -9,7 +9,7 @@ built against this checkout's engine, and **not** part of `MainframeEngine.slnx`
 and under a fallen-log bridge into a pond; an oak and ash glade, aspen banks, a dense pine slope; a sand beach on a lake
 past the pond; cliffs round the rest of the map and distant mountains beyond; a log cabin at the glade's edge (a fire, a
 bed, a table and chairs; E opens its door); a ≈ 3 minute walking loop from the trailhead. Physical morning sky, volumetric fog, baked light probes, histogram auto exposure, TAA
-upscaling, procedural audio, and a pause menu (Esc) with live graphics, audio and control settings and cameras (a
+upscaling, recorded CC0 sound, and a pause menu (Esc) with live graphics, audio and control settings and cameras (a
 fly-over, the reference shots, a free camera). Not yet: the release build.
 
 ![The glade](../../docs/images/forest/readme-glade.jpg)
@@ -36,7 +36,8 @@ Run it with `dotnet run --project Examples/Forest/Forest.Desktop -c Release`. Ga
 `--autowalk-lap`, `--shot <n>`, `--view x,y,z,tx,ty,tz`, `--benchmark`, `--resolution WxH`, `--set Name.Field=value`
 (tune the look for a run), `--menu <page>`, `--camera flyover|free|<shot>`, `--option key=value` (a menu option for
 the run), `--no-capture` (do not capture the mouse), `--fullscreen`, `--show-fps`
-(the frame rate, also in a benchmark). `just forest-audio` renders the procedural soundscape to WAV files.
+(the frame rate, also in a benchmark). `just forest-audio` renders the soundscape to WAV files; `Tools/build_audio.py` makes the sounds in
+`Assets/Audio` from CC0 recordings.
 
 The art (CC0, from ambientCG and Poly Haven, listed in [NOTICE.md](NOTICE.md)) is in `Assets/Art`, stored with Git LFS:
 run `git lfs pull` once. `just forest --scene Assets/Scenes/asset_gallery.mfscene ++ --view props` (or `terrain`,
@@ -75,9 +76,10 @@ Examples/Forest/
 │                         Src/Menu (PauseMenu, ForestOptions, ForestWorld, ForestCameras, FreeFlyCamera)
 ├── Forest.Desktop/       GameHost.Run(args, ForestGame.Setup, …)
 ├── Forest.Tests/         xUnit v3; no GPU (the asset tests skip without the LFS content)
-├── Tools/                fetch_assets.py: downloads and imports Assets/Art; cabin/build_cabin.py: the log cabin (Blender)
+├── Tools/                fetch_assets.py: downloads and imports Assets/Art; cabin/build_cabin.py: the log cabin (Blender);
+│                         build_audio.py: cuts Assets/Audio from CC0 recordings
 └── Assets/              Scenes/forest.mfscene, Scenes/asset_gallery.mfscene, Settings/AudioBusLayout.mfres,
-                          Art/ (CC0 terrain layers, props, sky)
+                          Art/ (CC0 terrain layers, props, sky), Audio/ (CC0 recordings)
 ```
 
 The scene files are the source: edit them by hand or in edit mode (F9). The valley is generated when the scene opens.
