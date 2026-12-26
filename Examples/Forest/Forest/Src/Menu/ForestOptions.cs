@@ -332,6 +332,7 @@ public static class ForestOptions
                 w.Trees.Lod1Distance = w.BaseTreeLod1 * v;
                 w.Trees.Lod2Distance = w.BaseTreeLod2 * v;
                 w.Trees.VoxelDistance = w.BaseTreeVoxels * v;
+                w.Trees.ShadowLod1Distance = w.BaseTreeShadowLod1 * v;
             },
         },
         new()

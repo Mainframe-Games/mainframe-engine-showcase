@@ -68,6 +68,9 @@ public struct ForestValley()
     /// <summary>The finest-to-coarsest tree level that still casts sun shadows (<see cref="MainframeEngine.Ecs.Forest.ShadowMaxLod"/>).</summary>
     public int TreeShadowMaxLod = 1;
 
+    /// <summary>From where level 1 casts the sun's shadows, much nearer than it is drawn (<see cref="MainframeEngine.Ecs.Forest.ShadowLod1Distance"/>).</summary>
+    public float TreeShadowLod1Distance = 22f;
+
     /// <summary>
     /// The tree level the sun's coarse cascades and far shadow draw for every tree, from any distance
     /// (<see cref="MainframeEngine.Ecs.Forest.ShadowCoarseLod"/>, ADR 0167); −1: none. 3 (default) is the impostor (ADR 0172): one quad per

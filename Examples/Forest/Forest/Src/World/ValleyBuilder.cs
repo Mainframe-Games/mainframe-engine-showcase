@@ -139,6 +139,7 @@ public sealed class ValleyBuilder
             LodSelection = _look.TreeLodFadeMargin > 0f ? TreeLodSelection.PerInstance : TreeLodSelection.PerChunk,
             LodFadeMargin = _look.TreeLodFadeMargin,
             ShadowMaxLod = _look.TreeShadowMaxLod,
+            ShadowLod1Distance = _look.TreeShadowLod1Distance,
             ValueJitter = _look.TreeValueJitter,
             HueJitter = _look.TreeHueJitter,
             // The impostor level is 3: without impostors, fall back to level 1.

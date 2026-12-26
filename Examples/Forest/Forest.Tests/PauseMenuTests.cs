@@ -56,7 +56,7 @@ internal static class MenuScene
         var names = new Dictionary<string, Entity>
         {
             ["Terrain"] = parts.Spawn(new Terrain()),
-            ["Trees"] = parts.Spawn(new MainframeEngine.Ecs.Forest { Lod1Distance = 50f, Lod2Distance = 55f, MaxDistance = 400f, VoxelDistance = 50f, ImpostorDistance = 85f, ImpostorShadowDensity = 0.8f }),
+            ["Trees"] = parts.Spawn(new MainframeEngine.Ecs.Forest { Lod1Distance = 50f, Lod2Distance = 55f, MaxDistance = 400f, VoxelDistance = 50f, ShadowLod1Distance = 22f, ImpostorDistance = 85f, ImpostorShadowDensity = 0.8f }),
             ["Bushes"] = parts.Spawn(new MainframeEngine.Ecs.Forest { Lod1Distance = 18f, Lod2Distance = 40f, MaxDistance = 75f }),
         };
         world.Resource<Valley>().Entities = EntityScene.FromWorld(parts, names).Spawn(world);
@@ -306,6 +306,7 @@ public sealed class ForestOptionsTests
         Assert.Equal(250f, world.Trees.ImpostorDistance);
         Assert.Equal(100f, world.Trees.Lod1Distance, 3);
         Assert.Equal(100f, world.Trees.VoxelDistance, 3);
+        Assert.Equal(44f, world.Trees.ShadowLod1Distance, 3);
         Assert.Equal(110f, world.Trees.Lod2Distance, 3);
         Assert.Equal(225f, world.Bushes.MaxDistance);
         Assert.Equal(120f, world.Bushes.Lod2Distance, 3);
