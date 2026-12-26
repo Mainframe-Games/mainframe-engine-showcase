@@ -212,7 +212,7 @@ public static class ForestClutter
             ResourceName = "Leaf litter",
             AlbedoTexture = ResourceLoader.Load<Texture2D>(litter.AlbedoPath),
             NormalTexture = ResourceLoader.Load<Texture2D>(litter.NormalPath),
-            OrmTexture = ResourceLoader.Load<Texture2D>(litter.OrmPath),
+            OrmTexture = ValleyBuilder.RoughenOrm(ResourceLoader.Load<Texture2D>(litter.OrmPath)), // or the low sun glares white on it
             AlbedoColor = DrawingColor.FromArgb(255, 205, 190, 165), // the scan's dry autumn leaves, a little darker
             AlphaCutout = true,
             AlphaCutoff = 0.5f,
