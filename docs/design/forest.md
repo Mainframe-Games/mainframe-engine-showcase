@@ -799,7 +799,7 @@ vertices on the old surface exactly onto the bark, with its texture coordinates,
 in slabs of 14 layers; a blow makes two or three new. `cut_wood.slang` finds rings, heartwood, bark edge and fibres from the
 place in the trunk that each vertex carries, so a chip shows the pattern of its hole.
 
-**A blow** (`AxeCut`) is a wedge 8 to 10 cm deep and 23 cm wide with splintered sides, a little from the right, downwards and level in turn, so that the
+**A blow** (`AxeCut`) is a wedge 8 to 10 cm deep and 23 cm wide with splintered sides, straight ahead, downwards and level in turn, so that the
 cut opens into a notch. Wood that no longer hangs on anything comes out with it. Where the cut already goes through, the axe goes for the
 wood beside it. Trunks can be cut up to 2 m above the root. `CutWood` becomes up to three `Woodchips`: bodies with the mesh of
 the missing wood; the last 120 stay where they land.
@@ -811,6 +811,7 @@ that bending is the way it falls. So:
 
 - a notch from one side takes the tree towards that side once it is past the middle;
 - a back cut opposite the notch leaves a strip that works as a hinge, and the tree falls across it, over the notch;
+- a splinter that the last blow leaves somewhere does not steer a tree that already leans;
 - cut evenly all round, the tree's own lean decides (counted at 40 %, so the axe has the say).
 
 The stress of real green wood at breaking is several times higher; 3 MPa makes trees go with 5 to 20 % of the wood left, as they do under
@@ -845,7 +846,7 @@ breaks when it hits the ground. Cut trees are back after a restart.
 
 The blade lands where the player looks, on the way there it follows the aim. The nearer the trunk, the more the haft lies across the view.
 
-`Arms` bends two arms to the haft: the glove turns about the haft until the wrist looks at the elbow (two bones; if an arm is too short, the shoulder gives).
+`Arms` bends two arms to the haft: the glove turns about the haft until the wrist looks at the elbow (two bones; an arm that is too short gets up to a quarter longer, then the shoulder gives).
 `ArmModel` makes the gloves from a distance function (fingers, thumb, palm and cuff that flow into each other, meshed with surface nets) and
 the flannel sleeves; `axe.slang` draws them. No assets, no licences.
 

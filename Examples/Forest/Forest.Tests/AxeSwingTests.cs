@@ -97,7 +97,7 @@ public sealed class AxeSwingTests
             {
                 var bent = Arms.Reach(grasp, arm == 1, ref rolls[arm], 1f);
                 Assert.True(Vector3.Distance(bent.Glove.Translation, grasp.At(arm == 1 ? AxeSwing.LowerHand : grasp.Slide)) < 1e-3f);
-                Assert.Equal(ArmModel.Forearm, Vector3.Distance(bent.Forearm.Translation, bent.UpperArm.Translation), 2);
+                Assert.InRange(Vector3.Distance(bent.Forearm.Translation, bent.UpperArm.Translation), ArmModel.Forearm - 0.01f, ArmModel.Forearm * 1.26f);
             }
         }
     }

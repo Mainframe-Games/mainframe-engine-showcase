@@ -60,7 +60,7 @@ internal static class AxeSwing
         var way = new Vector3(-ahead, 0f, -aside) * level - Vector3.UnitY * fall;
 
         // The hands are where arms hang, whatever the height of the cut.
-        var drop = Math.Clamp(edge.Y, -0.82f, -0.42f);
+        var drop = Math.Clamp(edge.Y, -0.74f, -0.42f);
         haft = Vector3.Normalize(haft + Vector3.UnitY * Math.Clamp((edge.Y - drop) / Length, -0.6f, 0.6f));
         return (haft, Vector3.Normalize(way - haft * Vector3.Dot(way, haft)));
     }
@@ -125,7 +125,8 @@ internal static class Arms
         var hold = grasp.At(left ? AxeSwing.LowerHand : grasp.Slide);
 
         // The hand turns about the haft until the wrist looks at the elbow.
-        var elbow = Elbow(ref shoulder, hold, pole);
+        var stretch = 1f;
+        var elbow = Elbow(ref shoulder, hold, pole, ref stretch);
         var back = elbow - hold;
         back -= haft * Vector3.Dot(back, haft);
         var wanted = back.LengthSquared() > 1e-4f ? Vector3.Transform(Vector3.Normalize(back), Quaternion.Conjugate(grasp.Turn)) : roll;
@@ -134,16 +135,18 @@ internal static class Arms
         back = Vector3.Transform(roll, grasp.Turn);
         var hand = new Basis(Vector3.Cross(haft, back), haft, back).GetRotation();
         var wrist = hold + Vector3.Transform(new Vector3(side * 0.010f, 0f, ArmModel.ToWrist), hand);
-        elbow = Elbow(ref shoulder, wrist, pole);
-        return new Arm(new LocalTransform(hold, hand), Bone(wrist, elbow, haft), Bone(elbow, shoulder, haft));
+        elbow = Elbow(ref shoulder, wrist, pole, ref stretch);
+        return new Arm(new LocalTransform(hold, hand), Bone(wrist, elbow, haft, stretch), Bone(elbow, shoulder, haft, stretch));
     }
 
-    // The elbow between a shoulder and a wrist. What the arm is too short for, the shoulder gives.
-    private static Vector3 Elbow(ref Vector3 shoulder, Vector3 wrist, Vector3 pole)
+    // The elbow between a shoulder and a wrist. For a cut that is far down the arm gets up to a quarter longer, which nobody sees from above; the rest the shoulder gives.
+    private static Vector3 Elbow(ref Vector3 shoulder, Vector3 wrist, Vector3 pole, ref float stretch)
     {
-        const float longest = (ArmModel.Forearm + ArmModel.UpperArm) * 0.985f;
+        const float length = (ArmModel.Forearm + ArmModel.UpperArm) * 0.985f;
         var way = wrist - shoulder;
         var distance = way.Length();
+        stretch = Math.Clamp(distance / length, 1f, 1.25f);
+        var (longest, upper, fore) = (length * stretch, ArmModel.UpperArm * stretch, ArmModel.Forearm * stretch);
         if (distance > longest)
         {
             shoulder = wrist - way * (longest / distance);
@@ -152,16 +155,16 @@ internal static class Arms
 
         distance = MathF.Max(distance, 0.08f);
         way = Vector3.Normalize(way);
-        var along = (ArmModel.UpperArm * ArmModel.UpperArm - ArmModel.Forearm * ArmModel.Forearm + distance * distance) / (2f * distance);
-        var aside = MathF.Sqrt(MathF.Max(ArmModel.UpperArm * ArmModel.UpperArm - along * along, 0f));
+        var along = (upper * upper - fore * fore + distance * distance) / (2f * distance);
+        var aside = MathF.Sqrt(MathF.Max(upper * upper - along * along, 0f));
         return shoulder + way * along + Vector3.Normalize(pole - way * Vector3.Dot(pole, way)) * aside;
     }
 
-    private static LocalTransform Bone(Vector3 from, Vector3 to, Vector3 up)
+    private static LocalTransform Bone(Vector3 from, Vector3 to, Vector3 up, float stretch)
     {
         var z = Vector3.Normalize(to - from);
         var x = Vector3.Cross(up, z);
         x = x.LengthSquared() > 1e-4f ? Vector3.Normalize(x) : Vector3.Normalize(Vector3.Cross(Vector3.UnitX, z));
-        return new LocalTransform(from, new Basis(x, Vector3.Cross(z, x), z).GetRotation());
+        return new LocalTransform(from, new Basis(x, Vector3.Cross(z, x), z).GetRotation(), new Vector3(1f, 1f, stretch));
     }
 }

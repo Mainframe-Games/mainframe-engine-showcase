@@ -28,8 +28,9 @@ internal static class ArmModel
     public static ArrayMesh Sleeve(bool upper, Material material)
     {
         const int around = 28;
-        const int rows = 30;
-        var (length, from, to) = upper ? (UpperArm, 0.058f, 0.075f) : (Forearm, 0.044f, 0.058f);
+        var rows = upper ? 56 : 30;
+        // The upper one goes on past the shoulder, out of the view, for there is no body to join it to.
+        var (length, from, to) = upper ? (UpperArm + 0.40f, 0.058f, 0.092f) : (Forearm, 0.044f, 0.058f);
         var mesh = new ArrayMesh();
         var (positions, normals, uvs, places, indices) = (new List<Vector3>(), new List<Vector3>(), new List<Vector2>(), new List<Vector4>(), new List<int>());
         for (var row = 0; row <= rows; row++)
@@ -39,7 +40,7 @@ internal static class ArmModel
                 var p = Cloth(at, angle);
                 positions.Add(p);
                 var (before, behind) = (MathF.Max(at - 0.004f, 0f), MathF.Min(at + 0.004f, 1f));
-                normals.Add(row is 0 or rows ? new Vector3(0f, 0f, row == 0 ? -1f : 1f) : Vector3.Normalize(Vector3.Cross(Cloth(at, angle + 0.02f) - Cloth(at, angle - 0.02f), Cloth(behind, angle) - Cloth(before, angle))));
+                normals.Add(row == 0 || row == rows ? new Vector3(0f, 0f, row == 0 ? -1f : 1f) : Vector3.Normalize(Vector3.Cross(Cloth(at, angle + 0.02f) - Cloth(at, angle - 0.02f), Cloth(behind, angle) - Cloth(before, angle))));
                 uvs.Add(new Vector2(step / (float)around, at));
                 places.Add(new Vector4(angle * 0.05f, at * length + (upper ? 0.27f : 0f), 0f, 3f));
                 if (row == rows || step == around)

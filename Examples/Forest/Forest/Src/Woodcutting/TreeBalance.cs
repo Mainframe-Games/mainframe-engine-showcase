@@ -92,6 +92,14 @@ internal sealed class TreeBalance
             if (bend.LengthSquared() < 1e-6f)
                 continue;
             var falls = Vector2.Normalize(bend);
+            if (before.Load > 0.1f)
+            {
+                // The last blow may leave a splinter anywhere. That does not steer a tree that already leans.
+                var steers = Math.Clamp((section.Area / wood.WholeAreaOf(layer) - 0.03f) / 0.12f, 0f, 1f);
+                var both = Vector2.Lerp(before.Falls, falls, steers);
+                falls = both.LengthSquared() > 1e-3f ? Vector2.Normalize(both) : before.Falls;
+            }
+
             var (edge, hinge) = Edge(wood, layer, section.Centre, falls);
             var sway = Solve(section, falls * (weight * Sway * (centre.Y - wood.HeightOf(layer))));
             var load = (weight / section.Area + (bend.Length() + sway.Length()) * edge) / Strength;

@@ -39,6 +39,9 @@ public sealed class Woodcutting
     private Quaternion _sway = Quaternion.Identity;
     private bool _landed, _missed;
 
+    /// <summary>Other splinters and other chances for the blows to come.</summary>
+    internal void Seed(ulong seed) => _random = new ForestRandom(seed);
+
     /// <summary>Swings so far, and those that cut wood.</summary>
     public int Swings { get; private set; }
 
@@ -231,13 +234,12 @@ public sealed class Woodcutting
             return;
         }
 
-        // The edge comes from the right, downwards and level in turn, so that the cut opens. The wedge goes in straighter than the blade does, for the cut has to be where the player looks.
+        // The edge comes from the right, downwards and level in turn, so that the cut opens. The wedge goes in straight ahead all the same: a slanted notch would send the tree to the side.
         var flat = Vector3.Normalize(new Vector3(forward.X, 0f, forward.Z));
         var side = Vector3.Cross(flat, Vector3.UnitY);
-        var way = flat * 0.985f - side * 0.174f;
         var pitch = (down ? -0.62f : 0.07f) + MathF.Asin(Math.Clamp(forward.Y, -1f, 1f)) * 0.45f;
-        var direction = way * MathF.Cos(pitch) + Vector3.UnitY * MathF.Sin(pitch);
-        var haft = Vector3.Normalize(flat * 0.174f + side * 0.985f + Vector3.UnitY * _random.Range(-0.09f, 0.05f));
+        var direction = flat * MathF.Cos(pitch) + Vector3.UnitY * MathF.Sin(pitch);
+        var haft = Vector3.Normalize(side + Vector3.UnitY * _random.Range(-0.09f, 0.05f));
         haft = Vector3.Normalize(haft - direction * Vector3.Dot(haft, direction));
         _hit = AxeSwing.Hit(ToBody(at - view.Origin, view), down);
         var blade = Vector3.Transform(-Vector3.UnitZ, _hit.Turn);
@@ -253,8 +255,8 @@ public sealed class Woodcutting
 
         Blows++;
         _effects.Play(world, WoodSound.Chop, at);
-        var back = Vector3.Normalize(-way + Vector3.UnitY * 0.35f);
-        _effects.Splinter(world, at - way * 0.02f, back);
+        var back = Vector3.Normalize(-flat + Vector3.UnitY * 0.35f);
+        _effects.Splinter(world, at - flat * 0.02f, back);
         var wobble = Vector3.Cross(direction, haft) * _random.Range(-0.008f, 0.008f);
         var cut = new AxeCut(local, tree.ToTree(tree.Place + direction), tree.ToTree(tree.Place + haft), _random.Range(0.08f, 0.105f), 0.23f, 0.066f, Blows)
         {
@@ -400,7 +402,7 @@ public sealed class Woodcutting
             if (look.Visible != shown)
                 look.Visible = shown;
             ref var transform = ref world.Get<LocalTransform>(part);
-            (transform.Translation, transform.Rotation) = (Vector3.Transform(place.Translation, toHead), toHead * place.Rotation);
+            (transform.Translation, transform.Rotation, transform.Scale) = (Vector3.Transform(place.Translation, toHead), toHead * place.Rotation, place.Scale);
         }
     }
 

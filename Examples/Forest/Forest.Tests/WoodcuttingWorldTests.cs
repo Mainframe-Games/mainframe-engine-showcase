@@ -40,6 +40,23 @@ public sealed class WoodcuttingWorldTests
     }
 
     [Fact]
+    public void WhateverTheSplintersTheTreeFallsTowardsTheNotch()
+    {
+        for (var seed = 1UL; seed <= 6UL; seed++)
+        {
+            using var harness = new ControllerHarness();
+            Plant(harness, new TreePlacement(new Vector3(0f, -0.15f, -2f), 0.7f, 0.5f, 0));
+            harness.AddPlayer(new Vector3(0f, 0f, -0.6f)).Walker.AddLook(0f, -18f);
+            harness.Run(5);
+            var cutting = harness.World.Resource<Woodcutting>();
+            cutting.Seed(seed * 7919UL);
+            harness.Hold("chop");
+            RunUntil(harness, () => cutting.Trees is [{ State: not CutTreeState.Standing }], 120);
+            Assert.True(cutting.Trees[0].Falls.Z > 0.85f, $"seed {seed}: {cutting.Trees[0].Falls} {Tell(harness)}");
+        }
+    }
+
+    [Fact]
     public void ASwingAtNothingCutsNothing()
     {
         using var harness = new ControllerHarness();
