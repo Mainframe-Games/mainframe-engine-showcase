@@ -153,7 +153,7 @@ public sealed class PauseMenu
     /// <summary>One frame: the buttons that open and close it, and what was pressed on it.</summary>
     internal void Update(InputState input)
     {
-        if (input.IsActionJustPressed("pause"))
+        if (input.IsActionJustPressed("pause") && !(_world.Resource<WorldMap>()?.IsOpen ?? false)) // the map closes on it
             Toggle();
         var back = false;
         for (var pad = 0; pad < InputState.MaxGamepads; pad++)
@@ -227,6 +227,7 @@ public sealed class PauseMenu
         var values = _world.Resource<UiPages>()[Entity];
         values.Set("page", Page);
         values.Set("state", StateOf(Cameras));
+        values.Set("land", _world.Resource<Valley>().Ground is LandGround);
         values.Set("cam", (int)Cameras.Mode);
         values.Set("shot", Cameras.Mode == ForestCameraMode.Shot ? Cameras.ShotIndex : -1);
         for (var i = 0; i < ForestOptions.All.Length; i++)
@@ -276,6 +277,10 @@ public sealed class PauseMenu
         ("C", "Crouch"),
         ("Space", "Jump"),
         ("E", "Open a door"),
+        ("Left button", "Chop, or cast and reel in"),
+        ("R", "Fishing rod"),
+        ("F", "Torch"),
+        ("M", "Map"),
         ("Esc", "Menu"),
         ("F3", "Frame rate"),
         ("F12", "Developer overlay"),
@@ -319,7 +324,7 @@ public sealed class PauseMenu
         // Audio.
         b.Append("<div class=\"page\" data-class-hidden=\"page != 'audio'\"><div class=\"columns\"><div class=\"col\">");
         AppendGroups(b, ForestOptions.OnPage(ForestOptions.Audio));
-        b.Append("<div class=\"note\">Everything you hear is synthesised when the Forest loads: no recordings.</div>")
+        b.Append("<div class=\"note\">Everything you hear is a recording in the public domain. The sources are in docs/design/forest.md.</div>")
             .Append("</div><div class=\"col-gap\"></div><div class=\"col\"></div></div></div>");
 
         // Controls, with the keys for reference.
@@ -329,18 +334,19 @@ public sealed class PauseMenu
         foreach (var (keys, what) in KeyReference)
             b.Append("<div class=\"opt\"><div class=\"opt-label\">").Append(what).Append("</div><div class=\"opt-val keys\">")
                 .Append(keys).Append("</div></div>");
-        b.Append("</div><div class=\"note\">Gamepad: left stick to move, right stick to look, A to jump, B to crouch, X to open a door, Start for this menu.</div>")
+        b.Append("</div><div class=\"note\">Gamepad: left stick to move, right stick to look, A to jump, B to crouch, X to open a door, left on the D-pad for the fishing rod, Start for this menu.</div>")
             .Append("</div></div></div>");
 
         // Cameras.
         b.Append("<div class=\"page\" data-class-hidden=\"page != 'cameras'\"><div class=\"heroes\">")
             .Append("<button id=\"cam-player\" class=\"hero\" data-class-on=\"cam == 0\" action=\"player\"><div class=\"hero-title\">Return to player</div>")
-            .Append("<div class=\"hero-sub\">Walk the valley.</div></button>")
+            .Append("<div class=\"hero-sub\">Walk the forest.</div></button>")
             .Append("<button id=\"cam-flyover\" class=\"hero\" data-class-on=\"cam == 1\" action=\"flyover\"><div class=\"hero-title\">Fly-over</div>")
-            .Append("<div class=\"hero-sub\">A slow loop over the glade, the fall, the pines and the pond.</div></button>")
+            .Append("<div class=\"hero-sub\">A loop over the woods and the water.</div></button>")
             .Append("<button id=\"cam-free\" class=\"hero last\" data-class-on=\"cam == 3\" action=\"freefly\"><div class=\"hero-title\">Free camera</div>")
             .Append("<div class=\"hero-sub\">Fly anywhere: WASD, Space up, C down, Shift faster.</div></button></div>")
-            .Append("<div class=\"group-title\">Reference shots</div><div class=\"shots\">");
+            .Append("<div class=\"note\" data-class-hidden=\"!land\">Press M for the map: it takes you to every place.</div>")
+            .Append("<div data-class-hidden=\"land\"><div class=\"group-title\">Reference shots</div><div class=\"shots\">");
         for (var i = 0; i < ValleyLayout.Shots.Length; i++)
         {
             var shot = ValleyLayout.Shots[i];
@@ -352,7 +358,7 @@ public sealed class PauseMenu
         }
 
         b.Append("</div><div class=\"note\">In a shot, A and D (or left and right) step through the shots. ")
-            .Append("The photo shots R4 and R5 add their own depth of field.</div></div>");
+            .Append("The photo shots R4 and R5 add their own depth of field.</div></div></div>");
 
         b.Append("</div></div><div id=\"tooltip\"></div></body></rml>");
         return b.ToString();

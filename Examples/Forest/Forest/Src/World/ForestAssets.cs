@@ -224,10 +224,16 @@ public static class ForestAssets
     /// <summary>The file on disk for a project-relative path (<see cref="ContentPaths.Resolve(string)"/>).</summary>
     public static string Resolve(string path) => ContentPaths.Resolve(path);
 
+    /// <summary>What the 8 km land has besides: the models of its places (<c>Tools/places/build_places.py</c>) with the rock of the caves, and the fish (<c>Tools/fish</c>).</summary>
+    public static IEnumerable<string> LandFiles =>
+        ((string[])["tower", "jetty", "camp", "shack", "stones", "cave_sea", "cave_fall", "cave_deep", "mine"]).SelectMany(static name => (string[])[$"{ArtFolder}/Places/{name}.gltf", $"{ArtFolder}/Places/{name}.bin"])
+            .Append(ArtFolder + "/Places/Textures/CaveRock_Color.jpg")
+            .Concat(((string[])["bass", "perch", "pike", "trout"]).SelectMany(static name => (string[])[$"{ArtFolder}/Fish/{name}.gltf", $"{ArtFolder}/Fish/{name}.bin", $"{ArtFolder}/Fish/{name}_Color.jpg"]));
+
     /// <summary>Every committed art file, project-relative (terrain, props, sky).</summary>
     public static IEnumerable<string> AllFiles =>
         TerrainLayers.SelectMany(l => l.Files).Concat(Props.SelectMany(p => p.Files)).Concat(Debris.SelectMany(d => d.Files)).Append(SkyPanorama)
-            .Concat(Furniture.SelectMany(p => p.Files)).Concat(CabinTextures.SelectMany(t => t.Files)).Append(CabinModel).Append(CabinBuffer);
+            .Concat(Furniture.SelectMany(p => p.Files)).Concat(CabinTextures.SelectMany(t => t.Files)).Append(CabinModel).Append(CabinBuffer).Concat(LandFiles);
 
     /// <summary>The prop or furniture with Poly Haven id <paramref name="assetId"/> (the cabin's sockets name them), or null.</summary>
     public static ForestPropAsset? FindProp(string assetId)

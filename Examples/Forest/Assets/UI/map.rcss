@@ -1,0 +1,100 @@
+/*
+ * The map (WorldMap.cs), in the colours of the pause menu (menu.rcss). Sizes in dp; the picture is WorldMap.Side wide, and 1 km of the land is 1/8.192 of it.
+ */
+
+body {
+    font-family: LatoLatin;
+    font-size: 15dp;
+    color: #eef1e8;
+    width: 100%;
+    height: 100%;
+}
+
+div { display: block; }
+
+#scrim {
+    position: absolute;
+    left: 0; top: 0; right: 0; bottom: 0;
+    background-color: #060a07d8;
+}
+
+/* ── The places (left) ────────────────────────────────────────────────────── */
+
+#side {
+    position: absolute;
+    left: 50%;
+    top: 80dp;
+    width: 330dp;
+    height: 920dp;
+    margin-left: -660dp;
+}
+
+.kicker { font-size: 12dp; font-weight: bold; letter-spacing: 3dp; color: #f0c76e; padding-left: 12dp; }
+.title { font-size: 46dp; font-weight: bold; color: #ffffff; line-height: 54dp; margin-bottom: 18dp; padding-left: 12dp; }
+
+#side button.place {
+    display: block;
+    position: relative;
+    width: 100%;
+    height: 46dp;
+    padding: 0dp;
+    margin: 0dp 0dp 3dp 0dp;
+    text-align: left;
+    background-color: transparent;
+    border-width: 0dp;
+    border-radius: 8dp;
+}
+
+#side button.place:hover { background-color: #ffffff14; }
+#side button.place:focus-visible { background-color: #f0c76e2e; }
+#side button.place img { position: absolute; left: 12dp; top: 7dp; width: 32dp; height: 32dp; }
+#side button.place .name { position: absolute; left: 58dp; top: 0dp; line-height: 46dp; font-size: 18dp; color: #eef1e8; }
+#side button.place .far { position: absolute; right: 14dp; top: 0dp; line-height: 46dp; font-size: 14dp; color: #a3ad9c; }
+
+#foot { position: absolute; left: 12dp; bottom: 0dp; font-size: 14dp; line-height: 26dp; color: #a3ad9c; }
+.key { padding: 1dp 6dp; margin-right: 6dp; border: 1dp #ffffff33; border-radius: 4dp; color: #dfe5d8; font-size: 12dp; }
+
+/* ── The picture (right) ──────────────────────────────────────────────────── */
+
+#map {
+    position: absolute;
+    left: 50%;
+    top: 80dp;
+    width: 920dp;
+    height: 920dp;
+    margin-left: -280dp;
+}
+
+#land { position: absolute; left: 0; top: 0; width: 920dp; height: 920dp; }
+
+.mark { position: absolute; width: 34dp; height: 34dp; margin-left: -17dp; margin-top: -17dp; pointer-events: auto; cursor: pointer; }
+.mark img { display: block; width: 34dp; height: 34dp; }
+.mark .label {
+    position: absolute;
+    left: 38dp; top: 6dp;
+    font-size: 15dp;
+    font-weight: bold;
+    line-height: 22dp;
+    white-space: nowrap;
+    color: #ffffff;
+    font-effect: outline(2dp #18201acc);
+}
+.mark.flip .label { left: -164dp; width: 160dp; text-align: right; }
+.mark:hover .label { color: #ffd98a; }
+.mark:hover img { transform: scale(1.18); }
+
+#you { position: absolute; width: 38dp; height: 38dp; margin-left: -19dp; margin-top: -19dp; pointer-events: none; }
+
+#north, #scale { position: absolute; color: #ffffff; font-weight: bold; pointer-events: none; font-effect: outline(2dp #18201acc); }
+#north { right: 18dp; top: 12dp; font-size: 22dp; }
+#scale { left: 18dp; bottom: 14dp; font-size: 14dp; }
+#bar { width: 112.3dp; height: 5dp; margin-bottom: 4dp; background-color: #ffffff; border: 1dp #18201a; }
+
+#going {
+    position: absolute;
+    left: 0; right: 0; top: 420dp;
+    padding: 22dp 0dp;
+    text-align: center;
+    font-size: 26dp;
+    background-color: #060a07d0;
+}

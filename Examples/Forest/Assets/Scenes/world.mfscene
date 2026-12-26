@@ -1,0 +1,223 @@
+{
+  "format": 3,
+  "uid": "scn_8a3c0ff2e7d1",
+  "resources": {
+    "SceneEnvironment_jlofm": {
+      "type": "SceneEnvironment",
+      "props": {
+        "Sky": {
+          "res": "Sky_5kj71"
+        },
+        "AmbientSource": "Sky",
+        "AmbientEnergy": 1.8,
+        "ReflectedLightSource": "Sky",
+        "PostProcess": {
+          "res": "PostProcessProfile_yiey8"
+        },
+        "CameraAttributes": {
+          "res": "CameraAttributesPractical_npu9u"
+        },
+        "WindDirection": [
+          1,
+          0,
+          -0.25
+        ],
+        "WindStrength": 0.35,
+        "WindFrequency": 0.45,
+        "WindGusts": 0.4,
+        "FogEnabled": true,
+        "FogLightColor": [
+          0.78,
+          0.8,
+          0.77
+        ],
+        "FogDensity": 0.00012,
+        "FogHeight": 0,
+        "FogHeightDensity": 0.002,
+        "FogSunScatter": 0.06,
+        "VolumetricFogEnabled": true,
+        "VolumetricFogDensity": 0.0025,
+        "VolumetricFogAlbedo": [
+          1,
+          1,
+          0.95
+        ],
+        "VolumetricFogAnisotropy": 0.65,
+        "VolumetricFogAmbientInject": 0.08,
+        "VolumetricFogSkyAffect": 0.15,
+        "VolumetricFogNoiseStrength": 0.7
+      }
+    },
+    "CapsuleShape3D_ak3q9": {
+      "type": "CapsuleShape3D",
+      "props": {
+        "Radius": 0.3,
+        "Height": 1.75
+      }
+    },
+    "Sky_5kj71": {
+      "type": "Sky",
+      "props": {
+        "Mode": "Physical",
+        "GroundColor": [
+          0.28,
+          0.27,
+          0.2
+        ],
+        "Turbidity": 3
+      }
+    },
+    "PostProcessProfile_yiey8": {
+      "ref": "res_4b1c77e09a52",
+      "path": "Assets/PostProcess/world.mfres"
+    },
+    "CameraAttributesPractical_npu9u": {
+      "type": "CameraAttributesPractical",
+      "props": {
+        "VignetteIntensity": 0.15
+      }
+    }
+  },
+  "environment": {
+    "res": "SceneEnvironment_jlofm"
+  },
+  "entities": [
+    {
+      "id": "forest",
+      "components": {
+        "LocalTransform": {}
+      }
+    },
+    {
+      "id": "Sun",
+      "parent": "forest",
+      "components": {
+        "DirectionalLightSource": {
+          "Color": [
+            1,
+            0.955,
+            0.88
+          ],
+          "Energy": 3.0,
+          "Shadow": {
+            "Casts": true,
+            "Resolution": 1024
+          },
+          "ShadowSplitLambda": 0.8,
+          "ShadowMaxDistance": 140,
+          "ShadowCacheMode": "Alternating",
+          "LightAngularDistance": 0.5,
+          "ContactShadows": true,
+          "ContactShadowLength": 0.4,
+          "FarShadowEnabled": true
+        },
+        "LocalTransform": {
+          "Rotation": [
+            -0.3182164,
+            -0.3391588,
+            -0.1231086,
+            0.876672
+          ]
+        }
+      }
+    },
+    {
+      "id": "Land",
+      "parent": "forest",
+      "components": {
+        "ForestLandscape": {},
+        "LocalTransform": {}
+      }
+    },
+    {
+      "id": "Lighting",
+      "parent": "forest",
+      "components": {
+        "LocalTransform": {},
+        "VoxelGi": {
+          "Energy": 6,
+          "SkyOcclusion": 0.35,
+          "OcclusionTint": [
+            0.78431374,
+            0.88235295,
+            0.6666667,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "id": "Player",
+      "components": {
+        "Body3D": {
+          "Mode": "Kinematic"
+        },
+        "BodyVelocity3D": {},
+        "Character3D": {
+          "FloorSnapLength": 0.35
+        },
+        "Collider3D": {
+          "Shape": {
+            "res": "CapsuleShape3D_ak3q9"
+          },
+          "Offset": [
+            0,
+            0.875,
+            0
+          ]
+        },
+        "FirstPersonController": {},
+        "LocalTransform": {
+          "Translation": [
+            -1139,
+            60,
+            -55
+          ]
+        }
+      }
+    },
+    {
+      "id": "Head",
+      "parent": "Player",
+      "components": {
+        "LocalTransform": {
+          "Translation": [
+            0,
+            1.63,
+            0
+          ],
+          "Rotation": [
+            0,
+            0.069756486,
+            0,
+            0.9975641
+          ],
+          "Scale": [
+            0.99999994,
+            1,
+            0.99999994
+          ]
+        }
+      }
+    },
+    {
+      "id": "Camera",
+      "parent": "Head",
+      "components": {
+        "CameraView": {
+          "Fov": 58.71551,
+          "Near": 0.05,
+          "Far": 12000,
+          "Priority": 1
+        },
+        "LocalTransform": {}
+      }
+    },
+    {
+      "id": "Audio",
+      "components": {
+        "ForestAudio": {}
+      }
+    }
+  ]
+}

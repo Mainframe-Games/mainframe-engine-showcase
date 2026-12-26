@@ -146,13 +146,32 @@ public struct ForestValley()
     public float PropTerrainBlendHeight = 0.35f;
 }
 
-/// <summary>The valley's shape, for what stands on it.</summary>
-/// <param name="Generator">What it was generated from.</param>
-/// <param name="Data">The terrain, carved and painted.</param>
-public sealed record ValleyGround(ValleyGenerator Generator, TerrainData Data)
+/// <summary>The ground of what the player is in, for what stands on it.</summary>
+public abstract record ForestGround
 {
     /// <summary>The ground's height at world (x, z).</summary>
-    public float HeightAt(float x, float z) => Data.Grid.HeightAt(Data.BedHeights, x, z);
+    public abstract float HeightAt(float x, float z);
+
+    /// <summary>How dense the pines are at a place (0–1).</summary>
+    public virtual float PinesAt(float x, float z) => 0f;
+
+    /// <summary>The trail that a scripted walk follows; empty without one.</summary>
+    public virtual ReadOnlySpan<Vector2> Trail => default;
+}
+
+/// <summary>The valley's shape.</summary>
+/// <param name="Generator">What it was generated from.</param>
+/// <param name="Data">The terrain, carved and painted.</param>
+public sealed record ValleyGround(ValleyGenerator Generator, TerrainData Data) : ForestGround
+{
+    /// <inheritdoc/>
+    public override float HeightAt(float x, float z) => Data.Grid.HeightAt(Data.BedHeights, x, z);
+
+    /// <inheritdoc/>
+    public override float PinesAt(float x, float z) => Generator.PineMask(x, z);
+
+    /// <inheritdoc/>
+    public override ReadOnlySpan<Vector2> Trail => Generator.PathPolyline;
 
     /// <summary>The fall's position (the middle of the drop) for the audio.</summary>
     public static Vector3 FallPosition => (ValleyLayout.StreamPoints[2].Position + ValleyLayout.StreamPoints[3].Position) * 0.5f;
@@ -179,7 +198,7 @@ public sealed class Valley(SceneTree tree, IReadOnlyList<string> args)
     public SceneLoad? Load { get; internal set; }
 
     /// <summary>Its ground, once it is there.</summary>
-    public ValleyGround? Ground { get; internal set; }
+    public ForestGround? Ground { get; internal set; }
 
     /// <summary>Its entities by name (<c>Terrain</c>, <c>Stream</c>, <c>Trees</c>, <see cref="ForestCabin.Door"/>, …), once they are there.</summary>
     public SceneEntities? Entities { get; internal set; }
@@ -196,24 +215,49 @@ public sealed class Valley(SceneTree tree, IReadOnlyList<string> args)
     /// </summary>
     internal bool BakesProbes => ProbesPath is not null;
 
+    private LandPlace? _start;
+
+    /// <summary>Where the player goes once the land is there (<c>--at</c>); none: where the scene has them.</summary>
+    internal LandPlace? StartsAt => _start;
+
     internal string? ProbesPath { get; } = ForestDev.Argument(args, "--bake-probes");
 
     /// <summary>The tag of the terrain's layer at a place, or null outside.</summary>
-    public string? LayerAt(Vector3 place) => tree.World.Resource<Terrains>().Of(Find("Terrain"))?.SurfaceTagAt(place.X, place.Z);
+    public string? LayerAt(Vector3 place) => tree.World.Resource<Terrains>().At(place.X, place.Z)?.SurfaceTagAt(place.X, place.Z);
 
     /// <summary>How dense the pines are at a place (0–1).</summary>
-    public float PinesAt(Vector3 place) => Ground?.Generator.PineMask(place.X, place.Z) ?? 0f;
+    public float PinesAt(Vector3 place) => Ground?.PinesAt(place.X, place.Z) ?? 0f;
 
     /// <summary>Starts to build it, behind a loading screen when there is a UI.</summary>
     internal void Start(Entity source, ForestValley look)
     {
-        Source = source;
         look = ForestDev.ApplyTo(look, args);
-        Ground = null;
-        Entities = null;
-        Load = tree.AddToSceneAsync("valley", progress =>
+        Start(source, "valley", progress =>
         {
             var (scene, ground) = ValleyBuilder.Build(look, progress);
+            return (scene, ground);
+        });
+    }
+
+    /// <summary>Starts to load the 8 km land.</summary>
+    internal void Start(Entity source, ForestLandscape look)
+    {
+        var player = tree.World.Resource<SceneEntities>().Find("Player");
+        var at = player.IsNull ? default : tree.World.Read<LocalTransform>(player).Translation;
+        _start = ForestDev.StartPlace(args);
+        var eye = ForestDev.ViewPlace(args) ?? _start?.ToWorld(_start.Arrival) ?? new Vector2(at.X, at.Z);
+        look = ForestDev.ApplyTo(look, args);
+        Start(source, "land", progress => LandBuilder.Build(look, () => tree.World.Resource<Terrains>(), eye, progress));
+    }
+
+    private void Start(Entity source, string name, Func<SceneBuildProgress, (EntityScene Scene, ForestGround Ground)> build)
+    {
+        Source = source;
+        Ground = null;
+        Entities = null;
+        Load = tree.AddToSceneAsync(name, progress =>
+        {
+            var (scene, ground) = build(progress);
             ForestSoundBank.Shared.Preload(); // decoded here, not when the first of them plays
             Ground = ground; // before the entities: they are what tells that it is there
             return scene;
@@ -233,9 +277,17 @@ public static partial class ForestValleySystems
             valley.Value.Start(entity, look);
     }
 
+    [System]
+    private static void BuildLand(Entity entity, in ForestLandscape look, ResMut<Valley> valley)
+    {
+        if (valley.Value.Source != entity)
+            valley.Value.Start(entity, look);
+    }
+
     /// <summary>Once its entities are there: the player stands on the ground, and the light probes follow its terrain.</summary>
     [System]
     [After(typeof(ForestValleySystems), nameof(Build))]
+    [After(typeof(ForestValleySystems), nameof(BuildLand))]
     private static void Connect(World world)
     {
         var valley = world.Resource<Valley>();
@@ -255,6 +307,8 @@ public static partial class ForestValleySystems
         foreach (var chunk in world.Query<LocalTransform, FirstPersonController>())
             foreach (ref var place in chunk.Column<LocalTransform>())
                 place.Translation.Y = ground.HeightAt(place.Translation.X, place.Translation.Z) + 0.02f;
+        if (valley.StartsAt is { } start)
+            WorldMap.Stand(world, start);
         Log.Info($"[Forest] The valley is there after {valley.Load.Elapsed.TotalSeconds:0.0} s.");
     }
 

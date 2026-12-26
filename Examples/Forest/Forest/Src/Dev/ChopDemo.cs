@@ -43,7 +43,7 @@ public sealed class ChopDemo
     }
 
     /// <summary>One frame.</summary>
-    public void Update(World world, ValleyGround ground, float delta)
+    public void Update(World world, ForestGround ground, float delta)
     {
         Entity player = default;
         foreach (var chunk in world.Query<FirstPersonController, Walker>())
@@ -134,24 +134,36 @@ public sealed class ChopDemo
 
     private void Go(Step step) => (_step, _time) = (step, 0f);
 
+    // In the large land each tile has its own trees.
     private void Find(World world)
     {
-        var (best, found) = (float.MaxValue, -1);
-        if (world.Read<MainframeEngine.Ecs.Forest>(world.Resource<Valley>().Find("Trees")).Trees.Value is not { } trees)
-            return;
+        var best = float.MaxValue;
+        foreach (var chunk in world.Query<MainframeEngine.Ecs.Forest, LocalTransform>())
+        {
+            var forests = chunk.ReadColumn<MainframeEngine.Ecs.Forest>();
+            var places = chunk.ReadColumn<LocalTransform>();
+            for (var n = 0; n < chunk.Count; n++)
+                if (forests[n].Collision && forests[n].Trees.Value is { } trees)
+                    Nearest(trees, places[n].Translation, ref best);
+        }
+
+        if (best < float.MaxValue)
+            Log.Info($"[Forest] --chop: trunk {_radius:0.00} m at {_tree}.");
+    }
+
+    private void Nearest(TreePlacements trees, Vector3 origin, ref float best)
+    {
         for (var i = 0; i < trees.Count; i++)
         {
             var tree = trees[i];
-            var away = Vector2.Distance(_near, new Vector2(tree.Position.X, tree.Position.Z));
+            var at = origin + tree.Position;
+            var away = Vector2.Distance(_near, new Vector2(at.X, at.Z));
             if (tree.Species < 0 || tree.Scale < 0.45f || away >= best)
                 continue;
-            (best, found, _tree) = (away, i, tree.Position);
+            (best, _tree) = (away, at);
             var mesh = trees.Species[tree.Species].GetVariant(TreePlacements.VariantOf(tree.Position, trees.Species[tree.Species].VariantCount))!;
             _radius = mesh.TrunkRadius * tree.Scale;
         }
-
-        if (found >= 0)
-            Log.Info($"[Forest] --chop: tree {found}, species {trees[found].Species}, scale {trees[found].Scale:0.00}, trunk {_radius:0.00} m at {_tree}.");
     }
 
     private static float Left(CutTree tree)
@@ -168,7 +180,7 @@ public sealed class ChopDemo
         input.ActionPress("move_back", Math.Clamp(-off * 2f, 0f, 1f));
     }
 
-    private Vector3 Beside(float angle, float distance, ValleyGround ground)
+    private Vector3 Beside(float angle, float distance, ForestGround ground)
     {
         var at = _tree + new Vector3(MathF.Sin(angle), 0f, MathF.Cos(angle)) * distance;
         return at with { Y = ground.HeightAt(at.X, at.Z) + 0.05f };

@@ -6,13 +6,28 @@ Every image is the engine rendering in real time.
 
 ## Forest
 
-The [Forest](Examples/Forest) is a first-person walk through a generated 320 m valley: a stream over a fall, through
-three pools and under a log bridge into a pond, a sand beach on a lake, cliffs and distant mountains round the rest, a
-log cabin with a crackling fire and a door that opens, about 2 400 Ez Tree trees and dense ground cover, all generated
-at load. The
-player carries an axe: every blow takes a chunk out of a voxel trunk, and the tree falls the way it was cut. PBR
-materials lit by a physical sky and its image-based light, baked light probes, volumetric fog, histogram auto exposure,
-AgX and a colour-grading LUT, at 2560 × 1440 with 3D at 75 % and TAA upscaling, or [NVIDIA DLSS](docs/design/forest.md#pause-menu) on an RTX card under Linux
+The [Forest](Examples/Forest) is 8 × 8 km of coast, woods and mountains that you walk or fly through without a loading
+screen ([design](docs/design/forest-world.md)). The engine makes the land itself: water wears the slopes, rivers run to
+the sea, and tiles with all their detail and trees are made around you as you go. There are caves and an old mine to
+walk into, a lookout tower, a waterfall, a campsite, a log cabin with a crackling fire, and a beach where simulated
+waves break and wet the sand. **M** opens a map that takes you to any of them. Take the rod to a lake, a river or the
+sea and catch a fish, or the axe to a tree: it falls the way it was cut.
+
+<table>
+  <tr>
+    <td align="center" valign="top"><img src="docs/images/forest/world-beach.jpg" width="380" alt="Beach of the large Forest world"><br><b>The bay</b> — simulated surf, wet sand, the sea to the horizon</td>
+    <td align="center" valign="top"><img src="docs/images/forest/world-lake.jpg" width="380" alt="Jetty on the lake"><br><b>Mirror Lake</b> — fishing from the jetty</td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><img src="docs/images/forest/world-cave.jpg" width="380" alt="Crystal cave"><br><b>Crystal Cave</b> — rock behind a hole in the terrain</td>
+    <td align="center" valign="top"><img src="docs/images/forest/world-map.jpg" width="380" alt="Map of the land"><br><b>The map</b> — made from the land itself</td>
+  </tr>
+</table>
+
+It began as a generated 320 m valley, which is still there and is the engine's benchmark: a stream over a fall and under
+a log bridge into a pond, about 2 400 Ez Tree trees and dense ground cover. PBR materials lit by a physical sky and its
+image-based light, volumetric fog, histogram auto exposure, AgX and a colour-grading LUT, at 2560 × 1440 with 3D at 75 %
+and TAA upscaling, or [NVIDIA DLSS](docs/design/forest.md#pause-menu) on an RTX card under Linux
 ([design](docs/design/forest.md)).
 
 <table>
@@ -64,7 +79,7 @@ The showcase is not released: it dogfoods the engine. Build both games from sour
 git clone https://github.com/Mainframe-Games/mainframe-engine-showcase.git
 cd mainframe-engine-showcase
 just engine-init       # the engine, in engine/ (again after every pull that moves it)
-just forest
+just forest            # the large world; just forest-valley for the 320 m valley
 just neon
 ```
 

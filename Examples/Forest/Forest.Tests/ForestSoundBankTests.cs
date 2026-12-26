@@ -19,10 +19,11 @@ public sealed class ForestSoundBankTests
     /// <summary>Every stream of the bank, by its file.</summary>
     private static IEnumerable<AudioStream> All() =>
     [
-        Bank.WindRoar, Bank.LeafRustle, Bank.Brook, Bank.Falls, Bank.Lapping, Bank.Fire,
+        Bank.WindRoar, Bank.LeafRustle, Bank.Brook, Bank.Falls, Bank.Lapping, Bank.Fire, Bank.Surf, Bank.Reel,
         .. ForestSoundBank.FootstepSurfaces.SelectMany(static it => Bank.Footsteps(it)),
         .. ForestSoundBank.AllSpecies.SelectMany(static it => Bank.Birds(it)),
         .. Enum.GetValues<WoodSound>().SelectMany(static it => Bank.Woodcutting(it)),
+        .. Enum.GetValues<FishingSound>().SelectMany(static it => Bank.Fishing(it)),
     ];
 
     [Fact]
@@ -32,9 +33,7 @@ public sealed class ForestSoundBankTests
         var files = Directory.EnumerateFiles(folder, "*.ogg", SearchOption.AllDirectories)
             .Select(it => $"{ForestSoundBank.Folder}/{Path.GetRelativePath(folder, it).Replace('\\', '/')}").Order(StringComparer.Ordinal).ToArray();
         var used = All().Select(static it => it.File!).ToHashSet(StringComparer.Ordinal);
-        Assert.Subset(files.ToHashSet(StringComparer.Ordinal), used);
-        // The large world's sounds, until the bank has them: then this list goes.
-        Assert.All(files.Where(it => !used.Contains(it)), static it => Assert.True(it.Contains("/fishing/") || it.EndsWith("/surf.ogg", StringComparison.Ordinal), $"never heard: {it}"));
+        Assert.Equal(files, used.Order(StringComparer.Ordinal));
         Assert.All(files, it => Assert.True(File.Exists(AssetDatabase.Current.ToAbsolutePath(it) + ".mfmeta"), it));
         Assert.All(All(), static it => Assert.True(it.Preload(), $"{it.File}: {it.LoadError}"));
 

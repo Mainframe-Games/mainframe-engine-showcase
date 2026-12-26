@@ -1,4 +1,7 @@
-# Forest
+# The Forest's valley
+
+The Forest starts in its [large world](forest-world.md) of 8 × 8 km. This page is about the 320 m valley it began with, and about what both share: the player, the
+axe, the cabin, the trees, the sound, the menu. `just forest-valley` runs it.
 
 ## Purpose
 
@@ -34,7 +37,7 @@ white haze, muted greens, flowers, dust motes). Also the [reference shots](#refe
 Examples/Forest/
 ├── Forest.slnx, Directory.Build.props, global.json, .gitignore, .gitattributes (the Demo's + *.hdr, *.exr, *.cube),
 │   NOTICE.md (every third-party asset), README.md
-├── project.mfproj        "Forest Demo" (also the window title), window.icon Assets/Brand/icon.png, main scene forest,
+├── project.mfproj        "Forest Demo" (also the window title), window.icon Assets/Brand/icon.png, main scene world,
 │                         1920 × 1080 px (contentScale 1), shadows High, TAA, 3D at 0.75 with TAAU (ADR 0174), UI
 │                         scaled from 1920 × 1080 (ADR 0181), the input map, autoload Dev
 ├── Brand/                the app icon (ADR 0182): icon.svg, icon-small.svg, icon-macos.svg → png/, forest.ico,
@@ -1033,7 +1036,8 @@ the screen has faded (`SceneTree.IsLoading`); `--screenshot` captures and `--max
   takes its last value, so `just forest-bench --resolution 2560x1440 --scale 1` overrides the script's defaults.
 - `--chop x,z[,degrees]`: `ChopDemo`, a scripted player, walks up to the tree nearest to (x, z) from the side that
   `degrees` names (0: from +Z, 90: from +X), cuts a notch past the middle, goes round for the back cut and watches the tree
-  fall. For films: `-- --fixed-fps 30 --record chop.mp4 ++ --chop 63.2,165,120 --no-capture`.
+  fall. For films: `-- --fixed-fps 30 --record chop.mp4 ++ --chop 63.2,165,120 --no-capture` in the valley. In the large world start
+  near the tree: `++ --at Campsite --chop 70,400,120`.
 - `--no-capture` leaves the mouse free; `--fullscreen` opens in full screen at the desktop's resolution, also for a
   benchmark (`just forest-bench --fullscreen --show-fps`).
 - `--bake-probes <file.mfres>`: [Light probes](#light-probes).

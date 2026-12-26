@@ -1,0 +1,33 @@
+<rml>
+<head>
+    <title>Map</title>
+    <link type="text/rcss" href="/Assets/UI/widgets/widgets.rcss"/>
+    <link type="text/rcss" href="/Assets/UI/map.rcss"/>
+</head>
+<body data-model="page">
+    <div id="scrim"></div>
+    <div id="side">
+        <div class="kicker">MAINFRAME ENGINE</div>
+        <div class="title">Map</div>
+        <div id="list">
+            <button class="place" data-for="p : places" action="travel" data-attr-value="p.name">
+                <img data-attr-src="p.icon"/><span class="name">{{p.name}}</span><span class="far">{{p.far}}</span>
+            </button>
+        </div>
+        <div id="foot">
+            <div>Pick a place to go there.</div>
+            <div><span class="key">M</span>Close</div>
+        </div>
+    </div>
+    <div id="map">
+        <img id="land" src="/Assets/UI/map/land.jpg"/>
+        <div class="mark" data-for="p : places" data-class-flip="p.flip" data-style-left="p.x + 'dp'" data-style-top="p.y + 'dp'" action="travel" data-attr-value="p.name">
+            <img data-attr-src="p.icon"/><div class="label">{{p.name}}</div>
+        </div>
+        <img id="you" src="/Assets/UI/map/you.png" data-style-left="x + 'dp'" data-style-top="y + 'dp'" data-style-transform="'rotate(' + turn + 'deg)'"/>
+        <div id="north">N</div>
+        <div id="scale"><div id="bar"></div>1 km</div>
+        <div id="going" data-if="to != ''">On the way: {{to}}</div>
+    </div>
+</body>
+</rml>

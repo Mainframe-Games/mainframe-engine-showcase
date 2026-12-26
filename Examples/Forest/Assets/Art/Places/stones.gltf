@@ -1,0 +1,121 @@
+{
+ "asset": {
+  "generator": "Examples/Forest/Tools/places/build_places.py (Blender glTF exporter)",
+  "version": "2.0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "Stones"
+  }
+ ],
+ "materials": [
+  {
+   "doubleSided": true,
+   "name": "rock",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.25,
+     0.25,
+     0.23000000417232513,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.5
+   }
+  }
+ ],
+ "meshes": [
+  {
+   "name": "Stones",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 9886,
+   "max": [
+    9.18036937713623,
+    4.650773048400879,
+    10.589275360107422
+   ],
+   "min": [
+    -8.373529434204102,
+    -0.8063222765922546,
+    -8.799201011657715
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 9886,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 9886,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 38400,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 118632,
+   "byteOffset": 0,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 118632,
+   "byteOffset": 118632,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 79088,
+   "byteOffset": 237264,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 76800,
+   "byteOffset": 316352,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 393152,
+   "uri": "stones.bin"
+  }
+ ]
+}

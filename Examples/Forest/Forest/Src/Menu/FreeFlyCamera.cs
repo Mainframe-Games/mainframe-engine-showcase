@@ -6,15 +6,18 @@ namespace Forest;
 
 /// <summary>
 /// The Cameras page's free camera (ADR 0180): mouse or right-stick look, <c>move_*</c> to fly in the view's frame,
-/// <c>jump</c> up, <c>crouch</c> down, <c>sprint</c> four times faster. No collision. A click recaptures the mouse.
+/// <c>jump</c> up, <c>crouch</c> down, <c>sprint</c> faster. No collision. A click recaptures the mouse.
 /// </summary>
 public struct FreeFlyCamera()
 {
     /// <summary>It listens to the player.</summary>
     public bool Enabled = true;
 
-    /// <summary>Metres per second (× 4 with <c>sprint</c>).</summary>
+    /// <summary>Metres per second.</summary>
     public float Speed = 6f;
+
+    /// <summary>That many times faster with <c>sprint</c>.</summary>
+    public float Sprint = 4f;
 
     /// <summary>Degrees per mouse count.</summary>
     public float MouseSensitivity = 0.1f;
@@ -71,6 +74,6 @@ public static partial class FreeFlyCameraSystems
         var velocity = right * move.X - forward * move.Y + Vector3.UnitY * rise;
         if (velocity.LengthSquared() > 1f)
             velocity = Vector3.Normalize(velocity);
-        place.Translation += velocity * (camera.Speed * (keys.IsActionPressed("sprint") ? 4f : 1f) * delta);
+        place.Translation += velocity * (camera.Speed * (keys.IsActionPressed("sprint") ? camera.Sprint : 1f) * delta);
     }
 }

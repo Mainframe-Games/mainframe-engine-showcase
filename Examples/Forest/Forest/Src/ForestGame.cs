@@ -40,14 +40,18 @@ public sealed class ForestGame(SceneTree tree, IReadOnlyList<string> args)
         tree.Servers.Register(motion);
         world.SetResource(motion);
         world.SetResource<PauseMenu>(null!); // ForestDev adds it once the valley is there
+        world.SetResource<WorldMap>(null!); // WorldMapSystems adds it in a land
         world.SetResource(new ForestMix(tree.Servers));
         world.SetResource(new BirdSongs());
         world.SetResource(new FootstepSounds());
         world.SetResource(new Woodcutting());
+        world.SetResource(new Fishing());
 
         var schedules = tree.Schedules;
         MouseLookSystems.AddSystems(schedules);
         ForestValleySystems.AddSystems(schedules);
+        LandSystems.AddSystems(schedules);
+        UndergroundSystems.AddSystems(schedules);
         ForestAssetGallerySystems.AddSystems(schedules);
         ForestDevSystems.AddSystems(schedules);
         FirstPersonControllerSystems.AddSystems(schedules);
@@ -59,12 +63,15 @@ public sealed class ForestGame(SceneTree tree, IReadOnlyList<string> args)
         FreeFlyCameraSystems.AddSystems(schedules);
         FpsHudSystems.AddSystems(schedules);
         PauseMenuSystems.AddSystems(schedules);
+        WorldMapSystems.AddSystems(schedules);
         ForestAudioSystems.AddSystems(schedules);
         WindSoundSystems.AddSystems(schedules);
         BrookSoundSystems.AddSystems(schedules);
         ShoreSoundSystems.AddSystems(schedules);
+        LandWaterSoundSystems.AddSystems(schedules);
         BirdSongsSystems.AddSystems(schedules);
         FootstepSoundsSystems.AddSystems(schedules);
         WoodcuttingSystems.AddSystems(schedules);
+        FishingSystems.AddSystems(schedules);
     }
 }

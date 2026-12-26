@@ -79,7 +79,7 @@ public sealed class ForestBenchmark
     public bool Done { get; private set; }
 
     /// <summary>Called once per frame; returns true when the run is over (the caller quits).</summary>
-    public bool Update(SceneTree tree, ValleyGround ground)
+    public bool Update(SceneTree tree, ForestGround ground)
     {
         if (_camera.IsNull)
         {
@@ -128,7 +128,7 @@ public sealed class ForestBenchmark
         return true;
     }
 
-    private void Setup(SceneTree tree, ValleyGround ground)
+    private void Setup(SceneTree tree, ForestGround ground)
     {
         _rail = new FlightRail(ground.HeightAt, tree.World.Resource<WaterQueries>(), closed: false);
         _camera = tree.World.Spawn(new LocalTransform(), new CameraView { Near = 0.05f, Far = 1200f, Fov = 55f, Priority = ForestCameras.DevPriority }, default(WithScene));

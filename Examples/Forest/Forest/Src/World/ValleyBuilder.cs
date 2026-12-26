@@ -173,7 +173,7 @@ public sealed class ValleyBuilder
     /// The terrain's look: <see cref="ForestAssets.CreateTerrainMaterial"/> with every layer's roughness lifted
     /// (<see cref="RoughenOrm"/>) and the grass and leaf photos tinted for a shaded morning forest.
     /// </summary>
-    private static TerrainSplatMaterial3D CreateTerrainMaterial()
+    internal static TerrainSplatMaterial3D CreateTerrainMaterial()
     {
         var material = CreateLayeredMaterial();
         material.DetailDistance = 45f;
@@ -291,6 +291,9 @@ public sealed class ValleyBuilder
         WindDrift = 0.08f,
         FoamStrength = 0.4f,
     };
+
+    /// <summary>The valley's ground cover, for the tiles of the land.</summary>
+    internal static FoliageType[] CreateGroundCover(in ForestValley look, World world) => new ValleyBuilder(look, world).CreateGroundCover();
 
     // ── Ground cover ────────────────────────────────────────────────────────
 

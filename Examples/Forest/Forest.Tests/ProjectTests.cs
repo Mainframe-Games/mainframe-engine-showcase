@@ -15,7 +15,7 @@ public sealed class ProjectTests
     {
         var settings = Load();
         Assert.Equal("Forest Demo", settings.Name);
-        Assert.Equal(ForestScene.Path, settings.MainScene);
+        Assert.Equal("Assets/Scenes/world.mfscene", settings.MainScene);
         Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, settings.MainScene!)));
         Assert.Equal((1920, 1080), (settings.Window.Width, settings.Window.Height));
     }

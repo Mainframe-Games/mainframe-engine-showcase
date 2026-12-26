@@ -61,6 +61,15 @@ public sealed class Woodcutting
 
     internal Entity Axe => _axe;
 
+    /// <summary>What the arms hold instead of the axe, as they would without a step or a turn; null: the axe.</summary>
+    internal Grasp? Other { get; set; }
+
+    /// <summary>How the arms hold it in this frame, in the space of the upright body.</summary>
+    internal Grasp Held => _held;
+
+    /// <summary>Whether the arms are seen: the player has the view.</summary>
+    internal bool IsShown { get; private set; }
+
     /// <summary>A contact of a falling tree.</summary>
     internal void Hear(in ContactBegan contact)
     {
@@ -90,7 +99,7 @@ public sealed class Woodcutting
 
         var view = world.Read<GlobalTransform>(walker.Head).ToTransform3D();
         var may = world.Resource<PlayerControl>() is { Enabled: true } control && (!control.MayCapture || !world.Read<FirstPersonController>(player).CaptureMouse || world.Resource<MouseLook>().Captured);
-        if ((_time < 0f || _time >= Contact + After) && may && world.Resource<InputState>().IsActionPressed("chop"))
+        if ((_time < 0f || _time >= Contact + After) && may && Other is null && world.Resource<InputState>().IsActionPressed("chop"))
         {
             _time = 0f;
             (_landed, _missed) = (false, false);
@@ -359,7 +368,8 @@ public sealed class Woodcutting
     // Where the hands hold the axe in this moment, and how the arms go with it. The view stays where the player looks.
     private void Hold(World world, Entity player, in Walker walker, in Transform3D view, float delta)
     {
-        var shown = IsPlayersView(world, walker.Camera);
+        var shown = IsShown = IsPlayersView(world, walker.Camera);
+        var carry = Other ?? AxeSwing.Carry;
 
         // It follows the view a little late, and sways with the steps.
         var ease = 1f - MathF.Exp(-delta * 14f);
@@ -370,10 +380,10 @@ public sealed class Woodcutting
         var sway = walker.BobAmplitude * 0.45f;
         var pitch = Quaternion.CreateFromAxisAngle(Vector3.UnitX, walker.Pitch);
         var bob = world.Read<LocalTransform>(walker.Camera).Translation; // set anew every frame, before this
-        var rest = AxeSwing.Carry with
+        var rest = carry with
         {
-            Hand = Vector3.Transform(AxeSwing.Carry.Hand + bob * 0.7f + new Vector3(MathF.Sin(phase) * sway + _lagYaw * 0.7f, MathF.Cos(phase * 2f) * sway * 0.6f - _lagPitch * 0.7f, 0f), pitch),
-            Turn = pitch * Quaternion.CreateFromYawPitchRoll(-_lagYaw, -_lagPitch, MathF.Sin(phase) * sway * 0.8f) * AxeSwing.Carry.Turn,
+            Hand = Vector3.Transform(carry.Hand + bob * 0.7f + new Vector3(MathF.Sin(phase) * sway + _lagYaw * 0.7f, MathF.Cos(phase * 2f) * sway * 0.6f - _lagPitch * 0.7f, 0f), pitch),
+            Turn = pitch * Quaternion.CreateFromYawPitchRoll(-_lagYaw, -_lagPitch, MathF.Sin(phase) * sway * 0.8f) * carry.Turn,
         };
 
         var time = _time;
@@ -411,7 +421,7 @@ public sealed class Woodcutting
 
         _held = grasp;
         var toHead = Quaternion.Conjugate(pitch);
-        Place(world, _axe, new LocalTransform(grasp.Axe, grasp.Turn), shown);
+        Place(world, _axe, new LocalTransform(grasp.Axe, grasp.Turn), shown && Other is null);
         for (var arm = 0; arm < 2; arm++)
         {
             var bent = Arms.Reach(grasp, arm == 1, ref _rolls[arm], 1f - MathF.Exp(-delta * 30f));

@@ -12,7 +12,8 @@ namespace Forest;
 /// <item><c>--autowalk</c>: walks the loop with synthetic input (<see cref="PathWalker"/>), fails when a measured frame allocates; <c>--autowalk-lap</c>: one whole lap,
 /// fails when it gets stuck. <c>--warmup n</c>: the autowalk's warm-up frames.</item>
 /// <item><c>--shot &lt;1-9|name&gt;</c>: a fixed camera at a reference shot (<see cref="ValleyLayout.Shots"/>);
-/// <c>--view x,y,z,tx,ty,tz[,fov]</c>: a camera at a world position looking at a point (a y of 0: eye height above the ground; −h: h above it).</item>
+/// <c>--view x,y,z,tx,ty,tz[,fov]</c>: a camera at a world position looking at a point (a y of 0: eye height above the ground; −h: h above it). Several with a <c>;</c> between them
+/// are shown one after the other, <c>--view-frames n</c> each.</item>
 /// <item><c>--benchmark [--frames n] [--out file.json] [--baseline file.json [--write-baseline]] [--frames-csv file.csv] [--trace file.json]</c>: <see cref="ForestBenchmark"/>
 /// (exit code 1 when it allocated or is more than 10 % slower than the baseline).</item>
 /// <item><c>--chop x,z[,degrees]</c>: a scripted player fells the tree nearest to a place (<see cref="ChopDemo"/>).</item>
@@ -43,9 +44,14 @@ public sealed class ForestDev(SceneTree tree, IReadOnlyList<string> args)
     private readonly long[] _frameAllocations = new long[WindowFrames];
     private readonly int _warmUp = int.TryParse(Argument(args, "--warmup"), CultureInfo.InvariantCulture, out var frames) && frames > 0 ? frames : DefaultWarmUpFrames;
     private readonly ChopDemo? _chop = ChopDemo.From(args);
+    private readonly FishDemo? _fish = FishDemo.From(args);
     private PathWalker? _walker;
     private ForestBenchmark? _benchmark;
-    private bool _opened, _connected;
+    private bool _opened, _connected, _mapped = !args.Contains("--map");
+    private readonly string[] _tour = Argument(args, "--view")?.Split(';') ?? [];
+    private readonly int _tourFrames = int.TryParse(Argument(args, "--view-frames"), CultureInfo.InvariantCulture, out var each) && each > 0 ? each : 60;
+    private Entity _view;
+    private int _tourFrame;
     private int _frame, _collectionsBefore, _footstepsBefore;
     private long _allocatedBefore, _lastAllocated;
 
@@ -80,6 +86,24 @@ public sealed class ForestDev(SceneTree tree, IReadOnlyList<string> args)
         if (AutoWalk)
             Walk(ground, delta);
         _chop?.Update(tree.World, ground, delta);
+        _fish?.Update(tree.World, delta);
+        if (!_mapped && tree.World.Resource<WorldMap>() is { } map) // --map: it is open from the start
+        {
+            _mapped = true;
+            map.Show(true);
+        }
+
+        Tour(ground);
+    }
+
+    // The next view of --tour, every so many frames.
+    private void Tour(ForestGround ground)
+    {
+        if (_tour.Length < 2 || _view.IsNull || ++_tourFrame % _tourFrames != 0 || _tourFrame / _tourFrames >= _tour.Length)
+            return;
+        var (eye, target, fov) = Pose(ground, _tour[_tourFrame / _tourFrames]);
+        tree.World.Get<LocalTransform>(_view) = new LocalTransform(eye, ForestCameras.LookingAt(eye, target));
+        tree.World.Get<CameraView>(_view).Fov = fov;
     }
 
     /// <summary>The window, the render scale and the benchmark, on the first frame.</summary>
@@ -127,7 +151,7 @@ public sealed class ForestDev(SceneTree tree, IReadOnlyList<string> args)
     /// </summary>
     public static bool UsesPlayerSettings(IReadOnlyCollection<string> args) =>
         !args.Contains("--shot") && !args.Contains("--view") && !args.Contains("--benchmark") && !args.Contains("--autowalk") &&
-        !args.Contains("--autowalk-lap") && !args.Contains("--menu") && !args.Contains("--camera") && !args.Contains("--chop");
+        !args.Contains("--autowalk-lap") && !args.Contains("--menu") && !args.Contains("--camera") && !args.Contains("--chop") && !args.Contains("--fish") && !args.Contains("--map") && !args.Contains("--at");
 
     /// <summary>
     /// Whether the frame-rate readout is shown: in normal play, not in screenshot, benchmark or autowalk runs (clean
@@ -135,7 +159,7 @@ public sealed class ForestDev(SceneTree tree, IReadOnlyList<string> args)
     /// </summary>
     public static bool ShowsFps(IReadOnlyCollection<string> args) => args.Contains("--show-fps") ||
         (!args.Contains("--no-fps") && !args.Contains("--shot") && !args.Contains("--view") && !args.Contains("--benchmark") &&
-         !args.Contains("--autowalk") && !args.Contains("--autowalk-lap") && !args.Contains("--chop"));
+         !args.Contains("--autowalk") && !args.Contains("--autowalk-lap") && !args.Contains("--chop") && !args.Contains("--fish") && !args.Contains("--map") && !args.Contains("--at"));
 
     /// <summary>
     /// Adds the pause menu (ADR 0180) where there is a UI and a player. In normal play the player's saved graphics settings are applied and changes are saved; capture,
@@ -186,14 +210,14 @@ public sealed class ForestDev(SceneTree tree, IReadOnlyList<string> args)
             Log.Error($"[Forest] --camera {view}: expected flyover, free or a shot.");
     }
 
-    private void Walk(ValleyGround ground, float delta)
+    private void Walk(ForestGround ground, float delta)
     {
         var world = tree.World;
         var player = world.Resource<SceneEntities>().Find("Player");
         if (player.IsNull || !world.Has<Walker>(player))
             return;
         var position = world.Read<LocalTransform>(player).Translation;
-        _walker ??= new PathWalker(ground.Generator.PathPolyline, new Vector2(position.X, position.Z));
+        _walker ??= new PathWalker(ground.Trail.ToArray(), new Vector2(position.X, position.Z));
         _walker.Drive(tree.Input, ref world.Get<Walker>(player), world.Read<Character3D>(player), world.Read<BodyVelocity3D>(player), position, delta);
         ref readonly var walker = ref world.Read<Walker>(player);
         _frame++;
@@ -253,10 +277,10 @@ public sealed class ForestDev(SceneTree tree, IReadOnlyList<string> args)
     }
 
     /// <summary>Puts a camera at the <c>--shot</c> or <c>--view</c> pose.</summary>
-    private void PlaceCamera(ValleyGround ground)
+    private void PlaceCamera(ForestGround ground)
     {
         Vector3 eye, target;
-        var view = new CameraView { Near = 0.05f, Far = 1200f, Fov = 55f, Priority = ForestCameras.DevPriority };
+        var view = new CameraView { Near = 0.05f, Far = 12_000f, Fov = 55f, Priority = ForestCameras.DevPriority };
         if (Argument(args, "--shot") is { } name)
         {
             if (FindShot(name) is not { } shot)
@@ -273,25 +297,24 @@ public sealed class ForestDev(SceneTree tree, IReadOnlyList<string> args)
         }
         else if (Argument(args, "--view") is { } text)
         {
-            var v = text.Split(',').Select(s => float.Parse(s, CultureInfo.InvariantCulture)).ToArray();
-            if (v.Length < 6)
-            {
-                Log.Error("[Forest] --view needs x,y,z,tx,ty,tz.");
-                return;
-            }
-
-            // A y of 0 means eye height above the ground (1.65 m; 1.4 m for the target), a negative y that height above it.
-            eye = new Vector3(v[0], v[1] > 0f ? v[1] : ground.HeightAt(v[0], v[2]) + (v[1] < 0f ? -v[1] : 1.65f), v[2]);
-            target = new Vector3(v[3], v[4] > 0f ? v[4] : ground.HeightAt(v[3], v[5]) + (v[4] < 0f ? -v[4] : 1.4f), v[5]);
-            if (v.Length > 6)
-                view.Fov = v[6];
+            (eye, target, view.Fov) = Pose(ground, text.Split(';')[0]);
         }
         else
         {
             return;
         }
 
-        tree.World.Spawn(new LocalTransform(eye, ForestCameras.LookingAt(eye, target)), view, default(WithScene));
+        _view = tree.World.Spawn(new LocalTransform(eye, ForestCameras.LookingAt(eye, target)), view, default(WithScene));
+    }
+
+    // x,y,z,tx,ty,tz[,fov]. A y of 0 means eye height above the ground (1.65 m; 1.4 m for the target), a negative y that height above it.
+    private static (Vector3 Eye, Vector3 Target, float Fov) Pose(ForestGround ground, string text)
+    {
+        var v = text.Split(',').Select(s => float.Parse(s, CultureInfo.InvariantCulture)).ToArray();
+        if (v.Length < 6)
+            throw new FormatException($"--view {text}: it needs x,y,z,tx,ty,tz.");
+        return (new Vector3(v[0], v[1] > 0f ? v[1] : ground.HeightAt(v[0], v[2]) + (v[1] < 0f ? -v[1] : 1.65f), v[2]),
+            new Vector3(v[3], v[4] > 0f ? v[4] : ground.HeightAt(v[3], v[5]) + (v[4] < 0f ? -v[4] : 1.4f), v[5]), v.Length > 6 ? v[6] : 55f);
     }
 
     /// <summary>A reference shot's camera position and look-at point over the ground (<paramref name="groundHeight"/>).</summary>
@@ -358,13 +381,30 @@ public sealed class ForestDev(SceneTree tree, IReadOnlyList<string> args)
     }
 
     /// <summary>The <c>--set Valley.*</c> of <paramref name="args"/>, applied to its knobs.</summary>
-    public static ForestValley ApplyTo(ForestValley valley, IReadOnlyList<string> args)
+    public static T ApplyTo<T>(T valley, IReadOnlyList<string> args) where T : struct
     {
         object knobs = valley;
         foreach (var (name, members, text) in Overrides(args))
             if (name == "Valley")
                 Told(Set(knobs, members, text), name, members, text);
-        return (ForestValley)knobs;
+        return (T)knobs;
+    }
+
+    /// <summary>Where the camera of <c>--view</c> will be, along X and Z: the land loads around it.</summary>
+    internal static Vector2? ViewPlace(IReadOnlyList<string> args) =>
+        Argument(args, "--view")?.Split(';')[0].Split(',') is { Length: >= 6 } view ? new Vector2(float.Parse(view[0], CultureInfo.InvariantCulture), float.Parse(view[2], CultureInfo.InvariantCulture)) : null;
+
+    /// <summary>Where the player starts in the land when not where the scene has them: <c>--at &lt;place&gt;</c> (<see cref="LandPlaces"/>), or the jetty for <c>--fish</c>.</summary>
+    internal static LandPlace? StartPlace(IReadOnlyList<string> args)
+    {
+        if (args.Contains("--fish"))
+            return Array.Find(LandPlaces.All, static it => it.Kind == PlaceKind.Fishing);
+        if (Argument(args, "--at") is not { } name)
+            return null;
+        var place = Array.Find(LandPlaces.All, it => it.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        if (place is null)
+            Log.Error($"[Forest] --at {name}: expected one of {string.Join(", ", LandPlaces.All.Select(static it => it.Name))}.");
+        return place;
     }
 
     private static void Told(bool ok, string name, string[] members, string text)

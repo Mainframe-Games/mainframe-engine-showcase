@@ -1,0 +1,122 @@
+{
+  "format": 1,
+  "kind": "spatial",
+  "vertex": true,
+  "fragment": true,
+  "blockSize": 32,
+  "modes": {
+    "blend": 0,
+    "cull": "Disabled",
+    "depthDraw": "Opaque",
+    "alpha": "Opaque",
+    "noDepthTest": false,
+    "unshaded": false,
+    "lightOnly": false,
+    "worldVertexCoords": false,
+    "noFog": false,
+    "blinnPhong": false
+  },
+  "uniforms": [
+    {
+      "name": "tint",
+      "type": "Vec3",
+      "arrayLength": 0,
+      "offset": 0,
+      "size": 12,
+      "stride": 12,
+      "default": [
+        0.88,
+        0.88,
+        0.88
+      ],
+      "color": true,
+      "binding": -1,
+      "filter": "ParentNode",
+      "repeat": "ParentNode",
+      "defaultTexture": "White"
+    },
+    {
+      "name": "albedo_map",
+      "type": "Sampler2D",
+      "arrayLength": 0,
+      "offset": 0,
+      "size": 0,
+      "stride": 0,
+      "color": true,
+      "binding": 1,
+      "filter": "ParentNode",
+      "repeat": "ParentNode",
+      "defaultTexture": "White"
+    },
+    {
+      "name": "normal_map",
+      "type": "Sampler2D",
+      "arrayLength": 0,
+      "offset": 0,
+      "size": 0,
+      "stride": 0,
+      "color": false,
+      "binding": 2,
+      "filter": "ParentNode",
+      "repeat": "ParentNode",
+      "defaultTexture": "Normal"
+    },
+    {
+      "name": "roughness",
+      "type": "Float",
+      "arrayLength": 0,
+      "offset": 12,
+      "size": 4,
+      "stride": 4,
+      "default": [
+        0.82
+      ],
+      "color": false,
+      "binding": -1,
+      "filter": "ParentNode",
+      "repeat": "ParentNode",
+      "defaultTexture": "White"
+    },
+    {
+      "name": "dark_after",
+      "type": "Float",
+      "arrayLength": 0,
+      "offset": 16,
+      "size": 4,
+      "stride": 4,
+      "default": [
+        9
+      ],
+      "color": false,
+      "binding": -1,
+      "filter": "ParentNode",
+      "repeat": "ParentNode",
+      "defaultTexture": "White"
+    },
+    {
+      "name": "light_left",
+      "type": "Float",
+      "arrayLength": 0,
+      "offset": 20,
+      "size": 4,
+      "stride": 4,
+      "default": [
+        0.06
+      ],
+      "color": false,
+      "binding": -1,
+      "filter": "ParentNode",
+      "repeat": "ParentNode",
+      "defaultTexture": "White"
+    }
+  ],
+  "varyings": [
+    {
+      "name": "inside",
+      "type": "float",
+      "location": 12,
+      "locations": 1,
+      "flat": false
+    }
+  ]
+}

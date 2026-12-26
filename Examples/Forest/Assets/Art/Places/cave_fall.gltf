@@ -1,0 +1,284 @@
+{
+ "asset": {
+  "generator": "Examples/Forest/Tools/places/build_places.py (Blender glTF exporter)",
+  "version": "2.0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    0,
+    1,
+    2,
+    3
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "Rock"
+  },
+  {
+   "mesh": 1,
+   "name": "Mouth"
+  },
+  {
+   "mesh": 2,
+   "name": "Vis_Drips"
+  },
+  {
+   "name": "At_End",
+   "translation": [
+    0.5,
+    1.5,
+    -9.5
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "doubleSided": true,
+   "name": "rock",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.25,
+     0.25,
+     0.23000000417232513,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.5
+   }
+  }
+ ],
+ "meshes": [
+  {
+   "name": "Rock",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  },
+  {
+   "name": "Mouth",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "TEXCOORD_0": 6
+     },
+     "indices": 7,
+     "material": 0
+    }
+   ]
+  },
+  {
+   "name": "Vis_Drips",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 8,
+      "NORMAL": 9,
+      "TEXCOORD_0": 10
+     },
+     "indices": 11,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 18003,
+   "max": [
+    5.832762718200684,
+    6.242035865783691,
+    2.3283064365386963e-10
+   ],
+   "min": [
+    -3.437486171722412,
+    -0.05430857837200165,
+    -16.181276321411133
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 18003,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 18003,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 86520,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 72888,
+   "max": [
+    6.604460716247559,
+    14.759584426879883,
+    3.151280164718628
+   ],
+   "min": [
+    -6.3540730476379395,
+    -3.002375841140747,
+    -8.412758827209473
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 72888,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "count": 72888,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5125,
+   "count": 264960,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 1788,
+   "max": [
+    3.7145326137542725,
+    6.021916389465332,
+    -5.92940616607666
+   ],
+   "min": [
+    -2.6165449619293213,
+    3.1406922340393066,
+    -12.11594295501709
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5126,
+   "count": 1788,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5126,
+   "count": 1788,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5123,
+   "count": 6342,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 216036,
+   "byteOffset": 0,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 216036,
+   "byteOffset": 216036,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 144024,
+   "byteOffset": 432072,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 173040,
+   "byteOffset": 576096,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 874656,
+   "byteOffset": 749136,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 874656,
+   "byteOffset": 1623792,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 583104,
+   "byteOffset": 2498448,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 1059840,
+   "byteOffset": 3081552,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 21456,
+   "byteOffset": 4141392,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 21456,
+   "byteOffset": 4162848,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 14304,
+   "byteOffset": 4184304,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 12684,
+   "byteOffset": 4198608,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 4211292,
+   "uri": "cave_fall.bin"
+  }
+ ]
+}

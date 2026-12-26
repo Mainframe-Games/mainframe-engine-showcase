@@ -2,7 +2,7 @@
   "format": 9,
   "name": "Forest Demo",
   "engineVersion": "0.0.0-dev",
-  "mainScene": "Assets/Scenes/forest.mfscene",
+  "mainScene": "Assets/Scenes/world.mfscene",
   "assemblies": [
     "Forest"
   ],
@@ -132,6 +132,24 @@
       "bindings": [
         "key:F2",
         "pad:Back"
+      ]
+    },
+    "torch": {
+      "bindings": [
+        "key:F",
+        "pad:DPadUp"
+      ]
+    },
+    "rod": {
+      "bindings": [
+        "key:R",
+        "pad:DPadLeft"
+      ]
+    },
+    "map": {
+      "bindings": [
+        "key:M",
+        "pad:DPadDown"
       ]
     }
   },

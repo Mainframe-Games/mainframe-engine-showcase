@@ -34,6 +34,18 @@ public sealed class ForestSoundBank
     private readonly Lazy<(AudioStream Brook, AudioStream Falls, AudioStream Lapping)> _water =
         new(static () => (Loop("water/brook"), Loop("water/falls"), Loop("water/lapping")));
 
+    private readonly Lazy<AudioStream> _surf = new(static () => Loop("water/surf"));
+
+    private readonly Lazy<AudioStream[][]> _fishing = new(static () => Array.ConvertAll(Enum.GetValues<FishingSound>(), static it => it switch
+    {
+        FishingSound.Cast => Set("wood/swish", 3, FootstepPitchRandomness),
+        FishingSound.Plop => Set("fishing/plop", 3, FootstepPitchRandomness),
+        FishingSound.Splash => Set("fishing/splash", 3, FootstepPitchRandomness),
+        _ => Set("fishing/snap", 1, FootstepPitchRandomness),
+    }));
+
+    private readonly Lazy<AudioStream> _reel = new(static () => Loop("fishing/reel"));
+
     private readonly Lazy<AudioStream> _fire = new(static () => Loop("fire/hearth"));
 
     private readonly Lazy<Dictionary<string, AudioStream[]>> _footsteps = new(static () =>
@@ -79,6 +91,12 @@ public sealed class ForestSoundBank
     /// <summary>Still water that laps at a shore: a mono 25 s loop.</summary>
     public AudioStream Lapping => _water.Value.Lapping;
 
+    /// <summary>Waves that roll in on a flat beach: a mono loop.</summary>
+    public AudioStream Surf => _surf.Value;
+
+    /// <summary>The clicks of a fishing reel: a mono loop.</summary>
+    public AudioStream Reel => _reel.Value;
+
     /// <summary>The cabin's hearth fire: a mono 26 s loop that crackles.</summary>
     public AudioStream Fire => _fire.Value;
 
@@ -98,10 +116,16 @@ public sealed class ForestSoundBank
     /// <summary>The variations of what an axe and a falling tree sound like.</summary>
     public AudioStream[] Woodcutting(WoodSound sound) => _woodcutting.Value[(int)sound];
 
+    /// <summary>The variations of what is heard while fishing.</summary>
+    public AudioStream[] Fishing(FishingSound sound) => _fishing.Value[(int)sound];
+
     /// <summary>Loads every group now, side by side (a loading screen, or before an allocation window).</summary>
     public void Preload() => Parallel.Invoke(
         () => _ = _wind.Value,
         () => _ = _water.Value,
+        () => _ = _surf.Value,
+        () => _ = _fishing.Value,
+        () => _ = _reel.Value,
         () => _ = _fire.Value,
         () => _ = _footsteps.Value,
         () => _ = _birds.Value,

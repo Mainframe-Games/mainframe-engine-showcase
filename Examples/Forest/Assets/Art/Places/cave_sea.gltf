@@ -1,0 +1,470 @@
+{
+ "asset": {
+  "generator": "Examples/Forest/Tools/places/build_places.py (Blender glTF exporter)",
+  "version": "2.0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "Rock"
+  },
+  {
+   "mesh": 1,
+   "name": "Mouth"
+  },
+  {
+   "mesh": 2,
+   "name": "Vis_Drips"
+  },
+  {
+   "mesh": 3,
+   "name": "Fallen"
+  },
+  {
+   "name": "At_Light1",
+   "translation": [
+    -18.5,
+    3.200000047683716,
+    -28
+   ]
+  },
+  {
+   "name": "At_Light2",
+   "translation": [
+    0,
+    4.5,
+    -21
+   ]
+  },
+  {
+   "name": "At_End",
+   "translation": [
+    -19,
+    2.5,
+    -28
+   ]
+  },
+  {
+   "mesh": 4,
+   "name": "Vis_Crystals"
+  }
+ ],
+ "materials": [
+  {
+   "doubleSided": true,
+   "name": "rock",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.25,
+     0.25,
+     0.23000000417232513,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.5
+   }
+  },
+  {
+   "doubleSided": true,
+   "name": "crystal",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.20000000298023224,
+     0.6000000238418579,
+     0.800000011920929,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.5
+   }
+  }
+ ],
+ "meshes": [
+  {
+   "name": "Rock",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  },
+  {
+   "name": "Mouth",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "TEXCOORD_0": 6
+     },
+     "indices": 7,
+     "material": 0
+    }
+   ]
+  },
+  {
+   "name": "Vis_Drips",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 8,
+      "NORMAL": 9,
+      "TEXCOORD_0": 10
+     },
+     "indices": 11,
+     "material": 0
+    }
+   ]
+  },
+  {
+   "name": "Fallen",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 12,
+      "NORMAL": 13,
+      "TEXCOORD_0": 14
+     },
+     "indices": 15,
+     "material": 0
+    }
+   ]
+  },
+  {
+   "name": "Vis_Crystals",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 16,
+      "NORMAL": 17,
+      "TEXCOORD_0": 18
+     },
+     "indices": 19,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 53597,
+   "max": [
+    6.6629509925842285,
+    10.132408142089844,
+    1.862645149230957e-09
+   ],
+   "min": [
+    -24.048934936523438,
+    -0.024160491302609444,
+    -34.848567962646484
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 53597,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 53597,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 248934,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 51643,
+   "max": [
+    6.904792785644531,
+    7.612616539001465,
+    4.229490756988525
+   ],
+   "min": [
+    -7.103142261505127,
+    -2.7077038288116455,
+    -5.698370933532715
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 51643,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "count": 51643,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 188160,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 3304,
+   "max": [
+    5.3045830726623535,
+    9.940910339355469,
+    -10.982946395874023
+   ],
+   "min": [
+    -3.2331383228302,
+    4.7215681076049805,
+    -24.86790657043457
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5126,
+   "count": 3304,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5126,
+   "count": 3304,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5123,
+   "count": 11778,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5126,
+   "count": 12425,
+   "max": [
+    4.618569374084473,
+    1.0790175199508667,
+    -10.408304214477539
+   ],
+   "min": [
+    -5.281835556030273,
+    -0.45044803619384766,
+    -26.029443740844727
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 13,
+   "componentType": 5126,
+   "count": 12425,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 14,
+   "componentType": 5126,
+   "count": 12425,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 15,
+   "componentType": 5123,
+   "count": 46080,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 16,
+   "componentType": 5126,
+   "count": 882,
+   "max": [
+    -18.675735473632812,
+    2.2510194778442383,
+    -26.00764274597168
+   ],
+   "min": [
+    -22.875455856323242,
+    1.1448287963867188,
+    -31.775156021118164
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 17,
+   "componentType": 5126,
+   "count": 882,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 18,
+   "componentType": 5126,
+   "count": 882,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 19,
+   "componentType": 5123,
+   "count": 1134,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 643164,
+   "byteOffset": 0,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 643164,
+   "byteOffset": 643164,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 428776,
+   "byteOffset": 1286328,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 497868,
+   "byteOffset": 1715104,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 619716,
+   "byteOffset": 2212972,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 619716,
+   "byteOffset": 2832688,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 413144,
+   "byteOffset": 3452404,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 376320,
+   "byteOffset": 3865548,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 39648,
+   "byteOffset": 4241868,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 39648,
+   "byteOffset": 4281516,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 26432,
+   "byteOffset": 4321164,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 23556,
+   "byteOffset": 4347596,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 149100,
+   "byteOffset": 4371152,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 149100,
+   "byteOffset": 4520252,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 99400,
+   "byteOffset": 4669352,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 92160,
+   "byteOffset": 4768752,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 10584,
+   "byteOffset": 4860912,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 10584,
+   "byteOffset": 4871496,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 7056,
+   "byteOffset": 4882080,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 2268,
+   "byteOffset": 4889136,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 4891404,
+   "uri": "cave_sea.bin"
+  }
+ ]
+}

@@ -27,9 +27,13 @@ canvas-shaders projects=surface_shader_projects:
 shaders-check projects=surface_shader_projects:
     for project in {{projects}}; do dotnet msbuild $project -restore -nologo -v:m -t:MainframeShaders -p:MainframeShadersCommand=check || exit 1; done
 
-# The Forest, a first-person walk, in Release (game flags after ++: --autowalk checks 0 B per frame, --no-capture)
+# The Forest, 8 x 8 km to walk and fly through, in Release (game flags after ++: --at "Sea Cave", --fish, --no-capture)
 forest *args:
     dotnet run --project Examples/Forest/Forest.Desktop -c Release -- {{args}}
+
+# The Forest's 320 m valley (game flags after ++: --autowalk checks 0 B per frame, --shot 3)
+forest-valley *args:
+    dotnet run --project Examples/Forest/Forest.Desktop -c Release -- --scene Assets/Scenes/forest.mfscene {{args}}
 
 # The Forest's eight reference shots (R1–R8) into docs/images/forest at 2560x1440 → 1600 px wide; display awake (caffeinate -u)
 forest-screenshots frames="300":
@@ -47,6 +51,18 @@ forest-brand:
 # Build the Forest's log cabin (Assets/Art/Cabin/cabin.gltf) headless in Blender from Tools/cabin/build_cabin.py, then its .mfmeta sidecars (BLENDER=<path> overrides; args: --preview DIR, --verify DIR)
 forest-cabin *args:
     "${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}" -b --factory-startup --python Examples/Forest/Tools/cabin/build_cabin.py -- {{args}}
+    python3 Examples/Forest/Tools/fetch_assets.py --only metas
+
+# Make the 8 km land's files after a change of its recipe, its sketch or a place: the sketch (Tools/world/sketch.py), Assets/Worlds and Assets/Scenes/world.mfscene (Release, about a minute), the map's picture and icons
+forest-land:
+    python3 Examples/Forest/Tools/world/sketch.py
+    dotnet run --project Examples/Forest/Forest.Desktop -c Release -- --write-land
+    python3 Examples/Forest/Tools/world/map_picture.py
+
+# Build the models of the land's places (Assets/Art/Places) and the fish (Assets/Art/Fish) headless in Blender from Tools/places and Tools/fish, then their .mfmeta sidecars (args: --only NAME)
+forest-places *args:
+    "${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}" -b --factory-startup --python Examples/Forest/Tools/places/build_places.py -- {{args}}
+    "${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}" -b --factory-startup --python Examples/Forest/Tools/fish/build_fish.py
     python3 Examples/Forest/Tools/fetch_assets.py --only metas
 
 # Forest unit tests: the controller, the project file and the scene contract (no GPU, no LFS content)

@@ -36,6 +36,10 @@ public sealed class ForestCameras(SceneTree tree)
     /// <summary>How far ahead on the spline the fly-over looks.</summary>
     public const float LookAhead = 14f;
 
+    // Over the land: a flight above the trees.
+    private const float LandSpeed = 26f;
+    private const float LandClearance = 24f;
+
     private FlightRail? _rail;
     private Entity _cinematic, _free;
     private float _distance;
@@ -43,6 +47,8 @@ public sealed class ForestCameras(SceneTree tree)
     private bool _menuOpen;
 
     private World World => tree.World;
+
+    private bool IsLand => World.Resource<Valley>().Ground is LandGround;
 
     /// <summary>Loop the fly-over (default); otherwise it hands the view back to the player at the end.</summary>
     public bool Loop { get; set; } = true;
@@ -105,7 +111,7 @@ public sealed class ForestCameras(SceneTree tree)
     public void StartFreeFly()
     {
         SetView(ref _free, 60f);
-        var free = new FreeFlyCamera();
+        var free = IsLand ? new FreeFlyCamera { Speed = 14f, Sprint = 10f } : new FreeFlyCamera();
         if (World.Resource<SceneView>() is { HasCamera: true } from)
         {
             World.Get<LocalTransform>(_free).Translation = from.Position;
@@ -135,7 +141,7 @@ public sealed class ForestCameras(SceneTree tree)
         switch (Mode)
         {
             case ForestCameraMode.FlyOver when FlyOverLength > 0f:
-                _distance += FlyOverSpeed * delta;
+                _distance += (IsLand ? LandSpeed : FlyOverSpeed) * delta;
                 if (_distance >= FlyOverLength)
                 {
                     if (!Loop)
@@ -194,7 +200,7 @@ public sealed class ForestCameras(SceneTree tree)
 
     private void SetView(ref Entity camera, float fov, CameraAttributesPractical? lens = null)
     {
-        var view = new CameraView { Near = 0.05f, Far = 1200f, Fov = fov, Priority = ViewPriority };
+        var view = new CameraView { Near = 0.05f, Far = IsLand ? 12_000f : 1200f, Fov = fov, Priority = ViewPriority };
         if (lens is not null)
             view.Attributes = ResourceHandle.Of(lens);
         if (World.IsAlive(camera))
@@ -206,7 +212,9 @@ public sealed class ForestCameras(SceneTree tree)
     private float Height(float x, float z) => World.Resource<Valley>().Ground?.HeightAt(x, z) ?? 0f;
 
     // Made when the fly-over is first shown: the ground and the water are there then.
-    private FlightRail Rail => _rail ??= new FlightRail(Height, World.Resource<WaterQueries>(), closed: true);
+    private FlightRail Rail => _rail ??= IsLand
+        ? new FlightRail(Height, World.Resource<WaterQueries>(), closed: true, LandPlaces.Flight, LandClearance, interval: 6f)
+        : new FlightRail(Height, World.Resource<WaterQueries>(), closed: true);
 
     /// <summary>The fly-over's camera position at <paramref name="distance"/> metres along it.</summary>
     public Vector3 FlyOverPosition(float distance) => Rail.PointAt(distance);
@@ -214,7 +222,8 @@ public sealed class ForestCameras(SceneTree tree)
     private void Place(float delta, bool snap)
     {
         var position = Rail.PointAt(_distance);
-        var target = Rail.PointAt(_distance + LookAhead) + new Vector3(0f, -0.15f * LookAhead, 0f);
+        var ahead = IsLand ? 6f * LookAhead : LookAhead;
+        var target = Rail.PointAt(_distance + ahead) + new Vector3(0f, -0.15f * ahead, 0f);
         // Ease the look so the turns at the spline's points stay smooth.
         _lookTarget = snap ? target : Vector3.Lerp(_lookTarget, target, 1f - MathF.Exp(-2.5f * delta));
         ref var place = ref World.Get<LocalTransform>(_cinematic);

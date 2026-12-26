@@ -2,7 +2,7 @@
 namespace Forest;
 
 /// <summary>
-/// The Forest's main scene, <c>Assets/Scenes/forest.mfscene</c>: the morning sun, the environment (physical sky, sky lighting, valley fog, wind), the
+/// The valley's scene, <c>Assets/Scenes/forest.mfscene</c>: the morning sun, the environment (physical sky, sky lighting, valley fog, wind), the
 /// <see cref="ForestValley"/> (made when it is opened), its light probes, the <see cref="FirstPersonController"/> at the trailhead and <see cref="ForestAudio"/>. The file is
 /// the source: edit it, by hand or in edit mode. Why its numbers are what they are is in docs/design/forest.md.
 /// </summary>

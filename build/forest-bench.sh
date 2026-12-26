@@ -14,6 +14,6 @@ bin="$repo/Examples/Forest/Forest.Desktop/bin/Release/net11.0"
 mkdir -p "$repo/artifacts/forest-bench"
 out="$repo/artifacts/forest-bench/forest-bench-$(date +%Y%m%d-%H%M%S).json"
 cd "$bin"
-dotnet Forest.Desktop.dll --fixed-fps 60 --no-vsync --no-log-file \
+dotnet Forest.Desktop.dll --scene Assets/Scenes/forest.mfscene --fixed-fps 60 --no-vsync --no-log-file \
   ++ --benchmark --resolution 1920x1080 --no-capture --out "$out" \
   --baseline "$repo/Examples/Forest/benchmark-baseline.json" "$@"

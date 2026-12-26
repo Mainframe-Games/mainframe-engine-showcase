@@ -32,6 +32,10 @@ the official APIs and download hosts, Poly Haven files checked against their MD5
 The log cabin itself (`Assets/Art/Cabin/cabin.gltf` and `cabin.bin`) is original: modelled by `Tools/cabin/build_cabin.py`
 in Blender (`just forest-cabin`), own work, CC0. Its furniture is the Poly Haven models below, placed at its sockets.
 
+The models of the places and the fish of the 8 km land (`Assets/Art/Places/`, `Assets/Art/Fish/`) are built by
+`Tools/places/build_places.py` and `Tools/fish/build_fish.py` in Blender, own work, CC0. The rock of the caves
+(`CaveRock_Color.jpg`) is `Rock063` below with other colours (`Tools/places/cave_rock.py`).
+
 | Asset | ID | Where | Source | Author | Licence |
 |---|---|---|---|---|---|
 | Ground 037 | `Ground037` | `Assets/Art/Terrain/Grass/` | [ambientcg.com/a/Ground037](https://ambientcg.com/a/Ground037) · [download](https://ambientcg.com/get?file=Ground037_2K-JPG.zip) | ambientCG (no author listed) | CC0 1.0 |

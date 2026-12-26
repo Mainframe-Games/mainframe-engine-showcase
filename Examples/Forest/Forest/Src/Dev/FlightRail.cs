@@ -4,7 +4,7 @@ using MainframeEngine;
 namespace Forest;
 
 /// <summary>
-/// The path of a flight over the valley, along <see cref="ForestBenchmark.Spline"/> by arc length (<see cref="Curve3D"/>, G13.8): the menu's fly-over
+/// The path of a flight, along <see cref="ForestBenchmark.Spline"/> over the valley or <see cref="LandPlaces.Flight"/> over the land, by arc length (<see cref="Curve3D"/>, G13.8): the menu's fly-over
 /// (a closed loop) and the benchmark's (open). The spline's points stand above the ground, but between them the curve can sag into rising ground (the first
 /// leg, north from the trailhead) or skim the pond: there the path is lifted to <see cref="MinClearance"/>, eased over ±half a segment. Sampling it allocates nothing.
 /// </summary>
@@ -13,23 +13,28 @@ public sealed class FlightRail
     /// <summary>The least height above the ground or the water (the meadow's grass and the pond's reeds reach about a metre).</summary>
     public const float MinClearance = 1.5f;
 
-    /// <summary>Distance between the baked points (and lift samples), metres.</summary>
-    private const float Interval = 0.25f;
-
-    private readonly Curve3D _curve = new() { BakeInterval = Interval };
+    private readonly Curve3D _curve;
+    private readonly float _interval; // between the baked points (and lift samples), metres
+    private readonly float _clearance;
     private readonly bool _closed;
     private readonly float[] _lift;
 
     /// <param name="groundHeight">The ground's height at world (x, z).</param>
     /// <param name="water">The water to stay above, too.</param>
     /// <param name="closed">Whether it ends where it starts.</param>
-    public FlightRail(Func<float, float, float> groundHeight, WaterQueries? water, bool closed)
+    /// <param name="spline">X and Z in the world, and Y above the ground or the water there; null for <see cref="ForestBenchmark.Spline"/>.</param>
+    /// <param name="clearance">The least height above the ground or the water.</param>
+    /// <param name="interval">Metres between the places where the height is looked at.</param>
+    public FlightRail(Func<float, float, float> groundHeight, WaterQueries? water, bool closed, Vector3[]? spline = null, float clearance = MinClearance, float interval = 0.25f)
     {
+        spline ??= ForestBenchmark.Spline;
+        (_interval, _clearance) = (interval, clearance);
+        _curve = new Curve3D { BakeInterval = interval };
         _closed = closed;
-        var points = new Vector3[ForestBenchmark.Spline.Length];
+        var points = new Vector3[spline.Length];
         for (var i = 0; i < points.Length; i++)
         {
-            var s = ForestBenchmark.Spline[i];
+            var s = spline[i];
             points[i] = new Vector3(s.X, Floor(s.X, s.Z, groundHeight, water) + s.Y, s.Z);
         }
 
@@ -76,8 +81,8 @@ public sealed class FlightRail
 
         var need = new float[samples];
         for (var i = 0; i < samples; i++)
-            need[i] = MathF.Max(0f, Floor(baked[i].X, baked[i].Z, groundHeight, water) + MinClearance - baked[i].Y);
-        var window = Math.Max(1, (int)(Length / Segments / 2f / Interval));
+            need[i] = MathF.Max(0f, Floor(baked[i].X, baked[i].Z, groundHeight, water) + _clearance - baked[i].Y);
+        var window = Math.Max(1, (int)(Length / Segments / 2f / _interval));
         var widened = new float[samples];
         for (var i = 0; i < samples; i++)
             for (var k = -window; k <= window; k++)

@@ -1,0 +1,420 @@
+{
+ "asset": {
+  "generator": "Examples/Forest/Tools/places/build_places.py (Blender glTF exporter)",
+  "version": "2.0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "Rock"
+  },
+  {
+   "mesh": 1,
+   "name": "Mouth"
+  },
+  {
+   "mesh": 2,
+   "name": "Vis_Drips"
+  },
+  {
+   "mesh": 3,
+   "name": "Vis_Crystals"
+  },
+  {
+   "name": "At_Light1",
+   "translation": [
+    -30,
+    -10.199999809265137,
+    -55
+   ]
+  },
+  {
+   "name": "At_Light2",
+   "translation": [
+    -22,
+    -10.399999618530273,
+    -62
+   ]
+  },
+  {
+   "name": "At_Light3",
+   "translation": [
+    18.600000381469727,
+    1.600000023841858,
+    -17.600000381469727
+   ]
+  },
+  {
+   "name": "At_Light4",
+   "translation": [
+    0,
+    -9,
+    -70
+   ]
+  },
+  {
+   "name": "At_Pool",
+   "translation": [
+    -26,
+    -13.25,
+    -57
+   ]
+  },
+  {
+   "name": "At_End",
+   "translation": [
+    -25,
+    -11.800000190734863,
+    -50
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "doubleSided": true,
+   "name": "rock",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.25,
+     0.25,
+     0.23000000417232513,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.5
+   }
+  },
+  {
+   "doubleSided": true,
+   "name": "crystal",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.20000000298023224,
+     0.6000000238418579,
+     0.800000011920929,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.5
+   }
+  }
+ ],
+ "meshes": [
+  {
+   "name": "Rock",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  },
+  {
+   "name": "Mouth",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "TEXCOORD_0": 6
+     },
+     "indices": 7,
+     "material": 0
+    }
+   ]
+  },
+  {
+   "name": "Vis_Drips",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 8,
+      "NORMAL": 9,
+      "TEXCOORD_0": 10
+     },
+     "indices": 11,
+     "material": 0
+    }
+   ]
+  },
+  {
+   "name": "Vis_Crystals",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 12,
+      "NORMAL": 13,
+      "TEXCOORD_0": 14
+     },
+     "indices": 15,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 90288,
+   "max": [
+    21.14449119567871,
+    4.112211227416992,
+    9.313225746154785e-10
+   ],
+   "min": [
+    -32.90029525756836,
+    -13.659156799316406,
+    -76.43770599365234
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 90288,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 90288,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5125,
+   "count": 416616,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 50853,
+   "max": [
+    6.172074794769287,
+    6.536764144897461,
+    3.0929830074310303
+   ],
+   "min": [
+    -5.9937663078308105,
+    -2.6687257289886475,
+    -6.338377475738525
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 50853,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "count": 50853,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 188160,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 8254,
+   "max": [
+    20.765905380249023,
+    3.971590757369995,
+    -16.317901611328125
+   ],
+   "min": [
+    -31.73058319091797,
+    -13.723589897155762,
+    -67.8682861328125
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5126,
+   "count": 8254,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5126,
+   "count": 8254,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5123,
+   "count": 29445,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5126,
+   "count": 1764,
+   "max": [
+    20.705154418945312,
+    0.7341958284378052,
+    -17.095338821411133
+   ],
+   "min": [
+    -32.69060134887695,
+    -13.258000373840332,
+    -69.83654022216797
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 13,
+   "componentType": 5126,
+   "count": 1764,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 14,
+   "componentType": 5126,
+   "count": 1764,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 15,
+   "componentType": 5123,
+   "count": 2268,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 1083456,
+   "byteOffset": 0,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 1083456,
+   "byteOffset": 1083456,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 722304,
+   "byteOffset": 2166912,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 1666464,
+   "byteOffset": 2889216,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 610236,
+   "byteOffset": 4555680,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 610236,
+   "byteOffset": 5165916,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 406824,
+   "byteOffset": 5776152,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 376320,
+   "byteOffset": 6182976,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 99048,
+   "byteOffset": 6559296,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 99048,
+   "byteOffset": 6658344,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 66032,
+   "byteOffset": 6757392,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 58890,
+   "byteOffset": 6823424,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 21168,
+   "byteOffset": 6882316,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 21168,
+   "byteOffset": 6903484,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 14112,
+   "byteOffset": 6924652,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 4536,
+   "byteOffset": 6938764,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 6943300,
+   "uri": "cave_deep.bin"
+  }
+ ]
+}

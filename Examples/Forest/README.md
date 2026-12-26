@@ -1,26 +1,33 @@
 # Forest Demo
 
-A first-person walk through a small forest with a stream: the engine's showcase scene
-([docs/design/forest.md](../../docs/design/forest.md), proposal
-[docs/design/forest.md](../../docs/design/forest.md)). It is a game project of its own,
-built against this checkout's engine, and **not** part of `MainframeEngine.slnx`.
+The engine's showcase: 8 × 8 km of coast, forest and mountains to walk and fly through
+([docs/design/forest-world.md](../../docs/design/forest-world.md)), and the 320 m valley it began with
+([docs/design/forest.md](../../docs/design/forest.md)). It is a game project of its own, built against this checkout's
+engine, and **not** part of `MainframeEngine.slnx`.
 
-**Status: playable.** A generated 320 m valley: a stream from a rocky outcrop over a small fall, through three pools
-and under a fallen-log bridge into a pond; an oak and ash glade, aspen banks, a dense pine slope; a sand beach on a lake
-past the pond; cliffs round the rest of the map and distant mountains beyond; a log cabin at the glade's edge (a fire, a
-bed, a table and chairs; E opens its door); a ≈ 3 minute walking loop from the trailhead. Physical morning sky, volumetric fog, baked light probes, histogram auto exposure, TAA
-upscaling, recorded CC0 sound, and a pause menu (Esc) with live graphics, audio and control settings and cameras (a
-fly-over, the reference shots, a free camera). Not yet: the release build.
+**Status: playable.** The large world (`Assets/Scenes/world.mfscene`, what starts) has a beach with simulated surf, a
+lake, rivers and a waterfall, three caves and a mine, a lookout tower, a campsite, a ruined shack, standing stones, a
+snowy summit and the log cabin; a map of all of it on M; an axe and a fishing rod. The valley
+(`Assets/Scenes/forest.mfscene`) has a stream from a rocky outcrop over a small fall into a pond, a sand beach on a lake,
+a ≈ 3 minute walking loop, and the benchmark. Both have a physical morning sky, volumetric fog, histogram auto exposure,
+TAA upscaling, recorded CC0 sound, and a pause menu (Esc) with live graphics, audio and control settings and cameras
+(a fly-over, a free camera). Not yet: the release build.
+
+![The bay](../../docs/images/forest/world-beach.jpg)
 
 ![The glade](../../docs/images/forest/readme-glade.jpg)
 
 ## Run
 
 ```bash
-just forest                                  # Release; Esc opens the pause menu (settings, cameras, quit)
-just forest --fixed-fps 60 ++ --autowalk     # walk the path and check a 600-frame window allocates 0 B
-just forest --fixed-fps 60 ++ --autowalk-lap # walk the whole loop back to the trailhead
-just forest ++ --shot 3                      # a fixed camera at reference shot R3 (1–9)
+just forest                                  # the large world, Release; Esc opens the pause menu, M the map
+just forest ++ --at "Sea Cave"               # start at a place (LandPlaces); --fish: a scripted angler
+just forest-land                             # make the large world's files after a change of its recipe or a place
+just forest-places                           # rebuild the places' models and the fish in Blender
+just forest-valley                           # the 320 m valley
+just forest-valley --fixed-fps 60 ++ --autowalk     # walk the path and check a 600-frame window allocates 0 B
+just forest-valley --fixed-fps 60 ++ --autowalk-lap # walk the whole loop back to the trailhead
+just forest-valley ++ --shot 3                      # a fixed camera at reference shot R3 (1–9)
 just forest ++ --menu graphics               # open the pause menu on a page (graphics, audio, controls, cameras)
 just forest-test                             # Forest.Tests: controller, valley generator, project file (no GPU)
 just forest-screenshots                      # the reference shots R1–R9 into docs/images/forest (display awake)
@@ -53,6 +60,10 @@ run `git lfs pull` once. `just forest --scene Assets/Scenes/asset_gallery.mfscen
 | Crouch | C or Ctrl (held) | B / Circle (toggle) |
 | Jump | Space | A / Cross |
 | Open / close a door | E | X / Square |
+| Map | M | D-pad down |
+| Fishing rod: take it, cast, strike, reel in | R, then the left button | D-pad left, then right trigger |
+| Axe | left button (held) | right trigger |
+| Torch | F | D-pad up |
 | Pause menu | Escape | Start (B closes it) |
 | Frame rate readout | F3 | |
 

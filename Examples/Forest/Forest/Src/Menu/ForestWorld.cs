@@ -58,7 +58,7 @@ public sealed class ForestWorld(World? world, IForestDisplay? display, ForestSet
     private readonly SceneEnvironment _noEnvironment = new();
     private readonly PostProcessProfile _noProfile = new();
     private readonly CameraAttributesPractical _noLens = new();
-    private Entity _sun, _probes, _terrain, _trees, _bushes, _player, _fps;
+    private Entity _sun, _probes, _terrain, _trees, _bushes, _player, _fps, _land;
     private DirectionalLightSource _noSun = new();
     private LocalTransform _noPlace = new();
     private LightProbeBake _noProbes;
@@ -81,14 +81,17 @@ public sealed class ForestWorld(World? world, IForestDisplay? display, ForestSet
 
     public ref DirectionalLightSource Sun => ref Of(_sun, ref _noSun);
 
-    public ref Terrain Terrain => ref Of(_terrain, ref _noTerrain);
+    /// <summary>The valley's ground, or what every tile of the large land takes.</summary>
+    public ref Terrain Terrain => ref OnLand ? ref world!.Get<LandDetail>(_land).Ground : ref Of(_terrain, ref _noTerrain);
 
     /// <summary>The valley's trees (not the bushes or the mountains' far conifers).</summary>
-    public ref Trees3D Trees => ref Of(_trees, ref _noTrees);
+    public ref Trees3D Trees => ref OnLand ? ref world!.Get<LandDetail>(_land).Trees : ref Of(_trees, ref _noTrees);
 
-    public ref Trees3D Bushes => ref Of(_bushes, ref _noBushes);
+    public ref Trees3D Bushes => ref OnLand ? ref world!.Get<LandDetail>(_land).Bushes : ref Of(_bushes, ref _noBushes);
 
     public ref FpsHud Fps => ref Of(_fps, ref _noFps);
+
+    private bool OnLand => world is not null && world.IsAlive(_land);
 
     /// <summary>Whether there is a player to come back to.</summary>
     public bool HasPlayer => !_player.IsNull;
@@ -140,6 +143,7 @@ public sealed class ForestWorld(World? world, IForestDisplay? display, ForestSet
             _probes = First<LightProbeBake>(world);
             _player = First<FirstPersonController>(world);
             _fps = First<FpsHud>(world);
+            _land = First<LandDetail>(world);
             var valley = world.Resource<Valley>();
             (_terrain, _trees, _bushes) = (valley.Find("Terrain"), valley.Find("Trees"), valley.Find("Bushes"));
         }

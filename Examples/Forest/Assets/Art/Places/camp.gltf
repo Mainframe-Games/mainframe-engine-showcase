@@ -1,0 +1,398 @@
+{
+ "asset": {
+  "generator": "Examples/Forest/Tools/places/build_places.py (Blender glTF exporter)",
+  "version": "2.0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "Vis_Tent"
+  },
+  {
+   "mesh": 1,
+   "name": "Poles"
+  },
+  {
+   "mesh": 2,
+   "name": "Col_Tent"
+  },
+  {
+   "mesh": 3,
+   "name": "Ring"
+  },
+  {
+   "name": "At_Fire",
+   "translation": [
+    0,
+    0.11999999731779099,
+    0
+   ]
+  },
+  {
+   "name": "At_Lantern",
+   "translation": [
+    -1.5499999523162842,
+    0.25,
+    -0.75
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "doubleSided": true,
+   "name": "canvas",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.5,
+     0.44999998807907104,
+     0.3199999928474426,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.5
+   }
+  },
+  {
+   "doubleSided": true,
+   "name": "wood",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.25,
+     0.17000000178813934,
+     0.10000000149011612,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.5
+   }
+  },
+  {
+   "doubleSided": true,
+   "name": "stone",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.3499999940395355,
+     0.3400000035762787,
+     0.3199999928474426,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.5
+   }
+  }
+ ],
+ "meshes": [
+  {
+   "name": "Vis_Tent",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  },
+  {
+   "name": "Poles",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "TEXCOORD_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    }
+   ]
+  },
+  {
+   "name": "Col_Tent",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 8,
+      "NORMAL": 9,
+      "TEXCOORD_0": 10
+     },
+     "indices": 11,
+     "material": 1
+    }
+   ]
+  },
+  {
+   "name": "Ring",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 12,
+      "NORMAL": 13,
+      "TEXCOORD_0": 14
+     },
+     "indices": 15,
+     "material": 2
+    }
+   ]
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 443,
+   "max": [
+    -0.7030129432678223,
+    1.75,
+    -0.17676734924316406
+   ],
+   "min": [
+    -4.696987152099609,
+    -0.004214288201183081,
+    -4.223232746124268
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 443,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 443,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 2097,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 553,
+   "max": [
+    2.3970823287963867,
+    1.9199998378753662,
+    2.430072784423828
+   ],
+   "min": [
+    -3.6507673263549805,
+    -0.20000000298023224,
+    -3.698317766189575
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 553,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "count": 553,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 1704,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 48,
+   "max": [
+    -0.7686543464660645,
+    1.637195348739624,
+    -0.21778476238250732
+   ],
+   "min": [
+    -4.631345748901367,
+    -0.06219536066055298,
+    -4.182215213775635
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5126,
+   "count": 48,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5126,
+   "count": 48,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5123,
+   "count": 72,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5126,
+   "count": 11425,
+   "max": [
+    0.885831356048584,
+    0.22798897325992584,
+    0.9451300501823425
+   ],
+   "min": [
+    -0.875140905380249,
+    -0.12901343405246735,
+    -0.9411314725875854
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 13,
+   "componentType": 5126,
+   "count": 11425,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 14,
+   "componentType": 5126,
+   "count": 11425,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 15,
+   "componentType": 5123,
+   "count": 42240,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 5316,
+   "byteOffset": 0,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 5316,
+   "byteOffset": 5316,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 3544,
+   "byteOffset": 10632,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 4194,
+   "byteOffset": 14176,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 6636,
+   "byteOffset": 18372,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 6636,
+   "byteOffset": 25008,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 4424,
+   "byteOffset": 31644,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 3408,
+   "byteOffset": 36068,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 576,
+   "byteOffset": 39476,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 576,
+   "byteOffset": 40052,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 384,
+   "byteOffset": 40628,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 144,
+   "byteOffset": 41012,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 137100,
+   "byteOffset": 41156,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 137100,
+   "byteOffset": 178256,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 91400,
+   "byteOffset": 315356,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 84480,
+   "byteOffset": 406756,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 491236,
+   "uri": "camp.bin"
+  }
+ ]
+}

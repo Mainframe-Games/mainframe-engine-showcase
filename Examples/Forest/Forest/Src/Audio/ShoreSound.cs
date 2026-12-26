@@ -68,7 +68,7 @@ public static partial class ShoreSoundSystems
     [System]
     private static void Follow(in ShoreSound sound, ref LocalTransform place, Res<Valley> valley, Res<SceneView> view)
     {
-        if (view.Value.HasCamera && valley.Value.Ground is { } ground)
+        if (view.Value.HasCamera && valley.Value.Ground is ValleyGround ground)
             place.Translation = sound.Shore == Shore.Pond ? ShoreSound.OnPond(view.Value.Position) : ShoreSound.OnLake(view.Value.Position, ground.Generator);
     }
 }

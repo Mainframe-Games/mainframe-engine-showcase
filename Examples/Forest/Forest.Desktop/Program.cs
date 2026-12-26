@@ -15,6 +15,13 @@ if (args is ["--write-lut", var lut])
     return 0;
 }
 
+// `--write-land` makes the coarse map of the 8 km land from its sketch and recipe (ForestLand), in the folder of the project.
+if (args is ["--write-land"])
+{
+    Forest.ForestLand.Write();
+    return 0;
+}
+
 // A sized run (a benchmark, a capture at a resolution) opens windowed: a maximized window would resize asynchronously.
 var game = Array.IndexOf(args, "++");
 if (game >= 0 && args.Skip(game + 1).Any(a => a is "--resolution" or "--benchmark") && !args.Contains("--windowed"))

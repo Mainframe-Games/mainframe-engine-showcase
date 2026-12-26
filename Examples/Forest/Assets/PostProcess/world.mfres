@@ -1,0 +1,27 @@
+{
+  "format": 2,
+  "uid": "res_4b1c77e09a52",
+  "type": "PostProcessProfile",
+  "props": {
+    "Tonemapper": "Engine",
+    "AutoExposureEnabled": true,
+    "AutoExposureScale": 0.34,
+    "AutoExposureSpeed": 0.6,
+    "AutoExposureMinLuminance": 0.09,
+    "AutoExposureMode": "Histogram",
+    "AutoExposureHighlightProtection": true,
+    "AutoExposureHighlightWhite": 0.8,
+    "GlowEnabled": true,
+    "GlowHdrThreshold": 4,
+    "GlowHdrLuminanceCap": 3,
+    "LightShaftsEnabled": false,
+    "LightShaftsIntensity": 2.3,
+    "LightShaftsDecay": 0.965,
+    "LightShaftsDensity": 0.85,
+    "SsaoEnabled": true,
+    "SsaoRadius": 0.8,
+    "SsaoIntensity": 1.1,
+    "SsaoPower": 1.2,
+    "SsaoDetail": 0.4
+  }
+}

@@ -29,11 +29,15 @@ public static class ForestCabin
         "book_encyclopedia_set_01", "throw_pillows_01", "wicker_basket_01", "wooden_bucket_01",
     };
 
-    /// <summary>Spawns the cabin at its place: <paramref name="padLevel"/> is the pad's height (the model's y = 0).</summary>
-    public static Entity Spawn(World world, Dictionary<string, Entity> names, float padLevel)
+    /// <summary>Spawns the cabin at its place in the valley: <paramref name="padLevel"/> is the pad's height (the model's y = 0).</summary>
+    public static Entity Spawn(World world, Dictionary<string, Entity> names, float padLevel) =>
+        Spawn(world, names, new Vector3(ValleyLayout.CabinCentre.X, padLevel, ValleyLayout.CabinCentre.Y), ValleyLayout.CabinYawDegrees);
+
+    /// <summary>Spawns the cabin: <paramref name="at"/> is on its pad, under the middle of the room, and the door looks along +Z turned by <paramref name="yawDegrees"/>.</summary>
+    public static Entity Spawn(World world, Dictionary<string, Entity> names, Vector3 at, float yawDegrees)
     {
-        var yaw = Quaternion.CreateFromAxisAngle(Vector3.UnitY, float.DegreesToRadians(ValleyLayout.CabinYawDegrees));
-        var cabin = names[Root] = world.Spawn(new LocalTransform(new Vector3(ValleyLayout.CabinCentre.X, padLevel, ValleyLayout.CabinCentre.Y), yaw), default(GlobalTransform));
+        var yaw = Quaternion.CreateFromAxisAngle(Vector3.UnitY, float.DegreesToRadians(yawDegrees));
+        var cabin = names[Root] = world.Spawn(new LocalTransform(at, yaw), default(GlobalTransform));
         var model = ResourceLoader.Load<EntityScene>(ModelPath).Spawn(world);
         var materials = new Dictionary<Material, Material>();
         var shell = new List<Vector3>();
@@ -133,7 +137,7 @@ public static class ForestCabin
     private static Entity ParentOf(World world, Entity entity) => world.TryGet<Parent>(entity, out var parent) ? parent.Value : default;
 
     /// <summary>Where <paramref name="entity"/> is in the space of <paramref name="ancestor"/>, or in that of its topmost parent.</summary>
-    private static Transform3D PlaceUnder(World world, Entity entity, Entity ancestor)
+    internal static Transform3D PlaceUnder(World world, Entity entity, Entity ancestor)
     {
         var place = Transform3D.Identity;
         for (var e = entity; !e.IsNull && e != ancestor; e = ParentOf(world, e))
@@ -214,7 +218,7 @@ public static class ForestCabin
         };
     }
 
-    private static void AddTriangles(ArrayMesh mesh, Transform3D transform, List<Vector3> faces)
+    internal static void AddTriangles(ArrayMesh mesh, Transform3D transform, List<Vector3> faces)
     {
         var matrix = transform.ToMatrix4x4();
         for (var s = 0; s < mesh.SurfaceCount; s++)
@@ -232,7 +236,7 @@ public static class ForestCabin
             SpawnSolid(world, cabin, new LocalTransform(), new ConcavePolygonShape3D { Faces = [.. faces] }, surface);
     }
 
-    private static Entity SpawnSolid(World world, Entity parent, in LocalTransform place, Shape3D shape, string surface, Vector3 offset = default)
+    internal static Entity SpawnSolid(World world, Entity parent, in LocalTransform place, Shape3D shape, string surface, Vector3 offset = default)
     {
         var body = world.Spawn(place, default(GlobalTransform), new Parent(parent), new Body3D(BodyMode.Static), new Collider3D(shape, offset));
         world.Add(body, new FootstepSurface(surface));

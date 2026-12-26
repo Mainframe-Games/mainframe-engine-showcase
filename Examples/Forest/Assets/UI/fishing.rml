@@ -1,0 +1,34 @@
+<rml>
+<head>
+    <style>
+        body { font-family: LatoLatin; width: 100%; height: 100%; pointer-events: none; color: #f2eee4; }
+        div { display: block; }
+        #hint { position: absolute; top: 64%; left: 0; right: 0; text-align: center; }
+        #hint .pill { display: inline-block; padding: 6dp 14dp 7dp 14dp; border-radius: 18dp; background-color: #00000078; font-size: 18dp; white-space: nowrap; }
+        #hint .key { display: inline-block; min-width: 14dp; margin-right: 8dp; padding: 1dp 6dp; border-radius: 4dp; border: 1dp #f2eee4; font-size: 15dp; text-align: center; }
+        #fight { position: absolute; left: 50%; bottom: 120dp; width: 360dp; margin-left: -180dp; }
+        #bar { position: relative; height: 14dp; border-radius: 7dp; background-color: #00000090; border: 1dp #ffffff40; }
+        #fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6dp; background-color: #9ccf72; }
+        #fill.tight { background-color: #f0c76e; }
+        #fill.most { background-color: #e8603c; }
+        .row { position: relative; height: 24dp; font-size: 15dp; font-effect: shadow(1dp 1dp #000000c0); }
+        .row .right { position: absolute; right: 0; top: 0; }
+        #caught { position: absolute; left: 0; right: 0; top: 16%; text-align: center; font-effect: shadow(1dp 1dp #000000c0); }
+        #caught .name { font-size: 44dp; font-weight: bold; line-height: 52dp; }
+        #caught .size { font-size: 22dp; color: #f0c76e; line-height: 32dp; }
+    </style>
+</head>
+<body class="hud" data-model="page">
+    <div id="hint" data-if="shown">
+        <div class="pill"><span class="key" data-if="key != ''">{{key}}</span>{{hint}}</div>
+    </div>
+    <div id="fight" data-if="fight">
+        <div class="row">Line<span class="right">{{line}} m</span></div>
+        <div id="bar"><div id="fill" data-style-width="tension + '%'" data-class-tight="tension &gt; 60" data-class-most="tension &gt; 82"></div></div>
+    </div>
+    <div id="caught" data-if="name != ''">
+        <div class="name">{{name}}</div>
+        <div class="size">{{weight}}</div>
+    </div>
+</body>
+</rml>
