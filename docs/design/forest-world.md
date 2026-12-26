@@ -75,10 +75,10 @@ The nearest river, lake shore, surf and the fall (`LandWaterSounds`), and the va
 
 | Flight | Frames | Average | p50 | p95 | p99 | Slowest | Over 16.7 ms |
 |---|---|---|---|---|---|---|---|
-| Short | 5,400 | 124 fps | 8.0 ms | 9.7 ms | 11.1 ms | 16.7 ms | 0 |
-| Long | 27,000 | 99 fps | 9.5 ms | 15.3 ms | 17.6 ms | 27.0 ms | 533 |
+| Short | 5,400 | 121 fps | 8.2 ms | 9.9 ms | 11.0 ms | 18.0 ms | 1 |
+| Long | 27,000 | 110 fps | 8.7 ms | 12.4 ms | 14.7 ms | 29.2 ms | 108 |
 
-The graphics card is the limit. More than half of the slow frames are in the dense forest.
+The graphics card takes 13 ms in the dense forest and 14 ms at the campsite. The slow frames that are left are the processor's, when tiles come and go.
 
 ## Tests
 
