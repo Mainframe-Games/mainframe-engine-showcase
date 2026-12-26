@@ -142,10 +142,9 @@ public sealed class ChopDemo
         foreach (var chunk in world.Query<MainframeEngine.Ecs.Forest, GlobalTransform>())
         {
             var forests = chunk.ReadColumn<MainframeEngine.Ecs.Forest>();
-            var places = chunk.ReadColumn<GlobalTransform>();
             for (var n = 0; n < chunk.Count; n++)
                 if (forests[n].Collision && forests[n].Trees.Value is { } trees)
-                    Nearest(trees, places[n].ToTransform3D().Origin, ref best);
+                    Nearest(trees, Woodcutting.PlaceOf(world, chunk.Entities[n]), ref best);
         }
 
         if (best > 30f)

@@ -160,7 +160,7 @@ public sealed class Woodcutting
             return default;
         if (!world.TryGet<Parent>(solid.Entity, out var parent) || !world.TryGet<MainframeEngine.Ecs.Forest>(parent.Value, out var look) || look.Trees.Value is not { } trees)
             return (null, default, solid.Position, true);
-        var origin = world.TryGet<GlobalTransform>(parent.Value, out var placed) ? placed.ToTransform3D().Origin : Vector3.Zero;
+        var origin = PlaceOf(world, parent.Value);
         var foot = solid.Position - origin;
         var (best, nearest) = (-1, 4f);
         for (var i = 0; i < trees.Count; i++)
@@ -184,6 +184,13 @@ public sealed class Woodcutting
         }
 
         return (null, (parent.Value, best), solid.Position, true);
+    }
+
+    /// <summary>Where a forest is in the world: a tile of the large land is in a cell of its own, and its transform counts from there.</summary>
+    internal static Vector3 PlaceOf(World world, Entity forest)
+    {
+        var place = world.TryGet<GlobalTransform>(forest, out var global) ? global.Translation : Vector3.Zero;
+        return world.TryGet<WorldCell>(forest, out var cell) ? place + cell.RelativeTo(default) : place;
     }
 
     // Where the axe meets a cut tree. Where the cut already goes through, the axe goes for the wood beside it: that is what anybody would aim at.

@@ -43,7 +43,7 @@ public sealed class WoodcuttingWorldTests
     public void ATreeOfATileFallsToo()
     {
         using var harness = new ControllerHarness();
-        var tile = new Vector3(-256f, 0f, 512f);
+        var tile = new Vector3(-250f, 0f, 520f); // the cell of the tile and its place in it, as in the large land
         Plant(harness, tile, new TreePlacement(new Vector3(0f, -0.15f, -2f) - tile, 0.7f, 0.5f, 0));
         harness.AddPlayer(new Vector3(0f, 0f, -0.6f)).Walker.AddLook(0f, -18f);
         harness.Run(5);
@@ -186,7 +186,8 @@ public sealed class WoodcuttingWorldTests
     private static TreePlacements Plant(ControllerHarness harness, Vector3 origin, params TreePlacement[] trees)
     {
         var placements = new TreePlacements(ForestVegetation.CreateTreeSpecies(clusters: true), trees);
-        harness.World.Spawn(new LocalTransform(origin), default(GlobalTransform), new MainframeEngine.Ecs.Forest(ResourceHandle.Of(placements)));
+        var place = new WorldPosition(default, origin).Normalized();
+        harness.World.Spawn(new LocalTransform(place.Offset), default(GlobalTransform), place.Cell, new MainframeEngine.Ecs.Forest(ResourceHandle.Of(placements)));
         return placements;
     }
 
