@@ -69,7 +69,7 @@ internal sealed class LandTrees(ForestLandscape look, TerrainWorld land)
         if (places.Count > 0)
             Add(tile, _trees, places, TreeDetail with
             {
-                ChunkSize = tile.IsFar ? 128f : 64f,
+                ChunkSize = tile.IsFar ? 512f : 64f, // each group of a species is a draw
                 ImpostorDistance = tile.IsFar ? 1f : TreeDetail.ImpostorDistance,
                 MaxDistance = tile.IsFar ? look.FarTreeDistance : look.TreeDistance,
                 LodSelection = tile.IsFar ? TreeLodSelection.PerChunk : TreeLodSelection.PerInstance,

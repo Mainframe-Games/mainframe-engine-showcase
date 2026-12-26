@@ -109,7 +109,8 @@
           "LightAngularDistance": 0.5,
           "ContactShadows": true,
           "ContactShadowLength": 0.4,
-          "FarShadowEnabled": true
+          "FarShadowEnabled": true,
+          "FarShadowDistance": 400
         },
         "LocalTransform": {
           "Rotation": [
