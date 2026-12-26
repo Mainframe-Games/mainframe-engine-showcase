@@ -35,6 +35,10 @@ public sealed class ForestBenchmark
     private readonly int[] _draws;
     private int _profilerToken;
     private readonly long[] _allocations;
+    private readonly float[] _gcMs;
+    private readonly float[] _allThreadsKb;
+    private TimeSpan _lastPause;
+    private long _lastAllThreads;
     private long _lastAllocated;
     private FlightRail? _rail;
     private bool _land;
@@ -52,7 +56,7 @@ public sealed class ForestBenchmark
     public bool WriteBaseline { get; init; }
 
     /// <summary>
-    /// A CSV of every measured frame (<c>--frames-csv</c>: frame, ms, sun shadows' GPU ms, draws, the camera's x, y, z), to
+    /// A CSV of every measured frame (<c>--frames-csv</c>: frame, ms, sun shadows' GPU ms, draws, how long the garbage collector stopped it, what all threads allocated in KB, the camera's x, y, z), to
     /// find where on the flight the slow frames are.
     /// </summary>
     public string? FramesCsvPath { get; init; }
@@ -70,6 +74,8 @@ public sealed class ForestBenchmark
         _frameNumbers = new long[frames];
         _draws = new int[frames];
         _allocations = new long[frames];
+        _gcMs = new float[frames];
+        _allThreadsKb = new float[frames];
         _outPath = outPath;
         _processStart = Process.GetCurrentProcess().StartTime.ToUniversalTime().Ticks;
     }
@@ -104,6 +110,7 @@ public sealed class ForestBenchmark
         {
             _allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
             _lastAllocated = _allocatedBefore;
+            (_lastPause, _lastAllThreads) = (GC.GetTotalPauseDuration(), GC.GetTotalAllocatedBytes());
         }
 
         if (measured > 0 && measured <= Frames)
@@ -111,6 +118,10 @@ public sealed class ForestBenchmark
             var allocatedNow = GC.GetAllocatedBytesForCurrentThread();
             _allocations[measured - 1] = allocatedNow - _lastAllocated;
             _lastAllocated = allocatedNow;
+            var (pause, allThreads) = (GC.GetTotalPauseDuration(), GC.GetTotalAllocatedBytes());
+            _gcMs[measured - 1] = (float)(pause - _lastPause).TotalMilliseconds;
+            _allThreadsKb[measured - 1] = (allThreads - _lastAllThreads) / 1024f;
+            (_lastPause, _lastAllThreads) = (pause, allThreads);
             _frameMs[measured - 1] = (float)Stopwatch.GetElapsedTime(_last, now).TotalMilliseconds;
             _frameNumbers[measured - 1] = Profiler.FrameNumber - 1; // the frame that just ended (this update starts the next)
             if (tree.Servers.Render is { } render)
@@ -158,12 +169,12 @@ public sealed class ForestBenchmark
         var shadowMs = Column(zones, "Shadows");
         if (FramesCsvPath is { } csv)
         {
-            var lines = new List<string>(Frames + 1) { "frame,ms,shadow_ms,draws,x,y,z" };
+            var lines = new List<string>(Frames + 1) { "frame,ms,shadow_ms,draws,gc_ms,allocated_kb,x,y,z" };
             for (var i = 0; i < Frames; i++)
             {
                 var p = PositionAt(i);
                 lines.Add(string.Create(System.Globalization.CultureInfo.InvariantCulture,
-                    $"{i},{_frameMs[i]:0.00},{shadowMs[i]:0.00},{_draws[i]},{p.X:0.0},{p.Y:0.0},{p.Z:0.0}"));
+                    $"{i},{_frameMs[i]:0.00},{shadowMs[i]:0.00},{_draws[i]},{_gcMs[i]:0.00},{_allThreadsKb[i]:0},{p.X:0.0},{p.Y:0.0},{p.Z:0.0}"));
             }
 
             File.WriteAllLines(csv, lines);
