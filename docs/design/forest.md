@@ -1068,7 +1068,17 @@ quality=0|1|2`):
 ([DLSS](https://github.com/Mainframe-Games/mainframe-engine/blob/2.0/docs/rendering/post-processing.md#dlss)): an NVIDIA RTX card on Linux, after `mfe add dlss` once on that machine
 (NVIDIA's files are not in this repo). Anywhere else the game keeps TAAU, and the log says why. The frame-rate readout (F3) names what really runs and its render scale. The render scale row sets how much it
 upscales: 65 % is close to NVIDIA's Quality and 50 % is Performance; at 100 % it is DLAA, anti-aliasing only. TAAU at 75 % stays the default. Neon has the same row. For one run: `++ --option upscaling=3`.
-On the 3070 Ti at 1440p, before the voxel GI (GPU per frame): TAAU at 0.75 7.95 ms, DLSS at 0.75 9.05 ms, 0.667 8.29 ms, 0.5 6.82 ms, DLAA 12.44 ms.
+On the 3070 Ti at 1440p, full screen, two flights of 1,800 frames each:
+
+| Upscaling | Average fps | p99 frame |
+|---|---|---|
+| TAAU 75 % (default) | 84 | 14.5 ms |
+| DLSS 75 % | 70 | 17.2 ms |
+| DLSS 65 % | 83 | 14.5 ms |
+| DLSS 50 % | 93 | 13.1 ms |
+| DLSS 100 % (DLAA) | 61 | 19.5 ms |
+
+DLSS at 65 % costs what the default does. At 75 % the river is calmer than TAAU's, which flickers with bright specks; at 50 % the picture is softer.
 
 **How it works.**
 
