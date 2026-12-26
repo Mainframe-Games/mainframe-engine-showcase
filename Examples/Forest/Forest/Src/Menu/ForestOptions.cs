@@ -325,12 +325,13 @@ public static class ForestOptions
         {
             Key = "tree_lod", Label = "Tree mesh LOD distance", Page = Graphics, Group = Vegetation, Kind = ForestOptionKind.Slider,
             Min = 1f, Max = 2f, Step = 0.05f, Format = ForestOption.Percent,
-            Hint = "How far trees keep their finer meshes (the first switch is at 22 m at 100 %). Their sun shadows follow.",
+            Hint = "How far trees keep their finer meshes (they become cubes of two pixels at 50 m at 100 %). Their sun shadows follow.",
             Get = static w => w.BaseTreeLod1 > 0f ? w.Trees.Lod1Distance / w.BaseTreeLod1 : 1f,
             Set = static (w, v) =>
             {
                 w.Trees.Lod1Distance = w.BaseTreeLod1 * v;
                 w.Trees.Lod2Distance = w.BaseTreeLod2 * v;
+                w.Trees.VoxelDistance = w.BaseTreeVoxels * v;
             },
         },
         new()

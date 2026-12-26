@@ -55,8 +55,11 @@ public struct ForestValley()
     /// <summary>Distance at which grass is gone (it thins over the last 12 m).</summary>
     public float GrassDistance = 46f;
 
-    /// <summary>Tree levels: level 1 from, level 2 from, and the distance at which trees end.</summary>
-    public float TreeLod1Distance = 22f;
+    /// <summary>
+    /// Tree levels: level 1 from, level 2 from, and the distance at which trees end. Level 0 is drawn up to the cubes: level 1 is fuller than it, and some pines' leaf cards
+    /// reach far beyond their crowns, pale and see-through in the fade.
+    /// </summary>
+    public float TreeLod1Distance = 50f;
 
     public float TreeLod2Distance = 55f;
 
@@ -81,9 +84,10 @@ public struct ForestValley()
 
     /// <summary>
     /// Distance from which trees are drawn as cubes of about two pixels (<see cref="MainframeEngine.Ecs.Forest.VoxelDistance"/>), up to
-    /// <see cref="TreeImpostorDistance"/>; 0: never. Where level 0 ends: the coarser levels are visibly bushier than it, the cubes are baked from it.
+    /// <see cref="TreeImpostorDistance"/>; 0: never. Where level 0 ends: the cubes are baked from it. Nearer than 50 m
+    /// they look like cubes against the sky at 1440p.
     /// </summary>
-    public float TreeVoxelDistance = 22f;
+    public float TreeVoxelDistance = 50f;
 
     /// <summary>
     /// The share of the cluster cards' cutout that casts into the sun's shadow maps (<see cref="TreeOptions.ClusterShadowDensity"/>,

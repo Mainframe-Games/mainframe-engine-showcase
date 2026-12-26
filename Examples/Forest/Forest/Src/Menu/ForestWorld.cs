@@ -101,9 +101,11 @@ public sealed class ForestWorld(World? world, IForestDisplay? display, ForestSet
 
     public float BaseAngularDistance { get; set; } = 0.5f;
 
-    public float BaseTreeLod1 { get; set; } = 22f;
+    public float BaseTreeLod1 { get; set; } = 50f;
 
     public float BaseTreeLod2 { get; set; } = 55f;
+
+    public float BaseTreeVoxels { get; set; } = 50f;
 
     public float BaseBushLod1 { get; set; } = 18f;
 
@@ -154,6 +156,7 @@ public sealed class ForestWorld(World? world, IForestDisplay? display, ForestSet
             BaseAngularDistance = Sun.LightAngularDistance;
         BaseSunAngles = SunAngles();
         (BaseTreeLod1, BaseTreeLod2) = (Trees.Lod1Distance, Trees.Lod2Distance);
+        BaseTreeVoxels = Trees.VoxelDistance;
         (BaseBushLod1, BaseBushLod2, BaseBushDistance) = (Bushes.Lod1Distance, Bushes.Lod2Distance, Bushes.MaxDistance);
         var scale = Display.Scaling3DScale;
         Upscaler = scale >= 0.999f ? 2 : Display.Scaling3DMode == Scaling3DMode.Fsr ? 1 : 0;
