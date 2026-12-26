@@ -256,6 +256,29 @@ public sealed class FirstPersonControllerTests
         Assert.Equal(-89f, player.Walker.PitchDegrees, 3);
     }
 
+    /// <summary>While the mouse is captured its motion is counted from zero, but a button brings the place where the hidden pointer was left: the middle of the screen.</summary>
+    [Fact]
+    public void AClickWhileCapturedDoesNotTurnTheView()
+    {
+        using var h = new ControllerHarness();
+        var player = h.AddPlayer(captureMouse: true);
+        h.Run(2);
+        h.Tree.PushInput(new InputEventMouseMotion { Relative = new Vector2(30, -20), Position = new Vector2(30, -20) });
+        h.Run(1);
+        Assert.Equal((-3f, 2f), (MathF.Round(player.Walker.YawDegrees, 3), MathF.Round(player.Walker.PitchDegrees, 3)));
+
+        foreach (var pressed in (bool[])[true, false])
+        {
+            h.Tree.PushInput(new InputEventMouseButton { Button = Silk.NET.Input.MouseButton.Left, Pressed = pressed, Position = new Vector2(1280, 720) });
+            h.Run(2);
+            Assert.Equal((-3f, 2f), (MathF.Round(player.Walker.YawDegrees, 3), MathF.Round(player.Walker.PitchDegrees, 3)));
+        }
+
+        h.Tree.PushInput(new InputEventMouseMotion { Relative = new Vector2(10, 0), Position = new Vector2(40, -20) });
+        h.Run(1);
+        Assert.Equal((-4f, 2f), (MathF.Round(player.Walker.YawDegrees, 3), MathF.Round(player.Walker.PitchDegrees, 3)));
+    }
+
     [Fact]
     public void PauseReleasesTheMouseAndAClickRecapturesIt()
     {

@@ -36,6 +36,9 @@ public sealed class ForestGame(SceneTree tree, IReadOnlyList<string> args)
         world.SetResource(new PlayerControl { MayCapture = !args.Contains("--no-capture") });
         world.SetResource(new InteractPrompt());
         world.SetResource(new MouseLook());
+        var motion = new MouseMotion();
+        tree.Servers.Register(motion);
+        world.SetResource(motion);
         world.SetResource<PauseMenu>(null!); // ForestDev adds it once the valley is there
         world.SetResource(new ForestMix(tree.Servers));
         world.SetResource(new BirdSongs());

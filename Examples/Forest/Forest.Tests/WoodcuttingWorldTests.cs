@@ -57,6 +57,31 @@ public sealed class WoodcuttingWorldTests
     }
 
     [Fact]
+    public void TheViewStaysWhereThePlayerLooksWhileTheAxeSwings()
+    {
+        using var harness = new ControllerHarness();
+        Plant(harness, new TreePlacement(new Vector3(0f, -0.15f, -2f), 0.7f, 0.5f, 0));
+        var player = harness.AddPlayer(new Vector3(0f, 0f, -0.6f));
+        player.Walker.AddLook(0f, -5f);
+        harness.Run(5);
+        var cutting = harness.World.Resource<Woodcutting>();
+        var before = harness.World.Read<LocalTransform>(player.Walker.Camera);
+        var axe = harness.World.Read<LocalTransform>(cutting.Axe).Translation;
+        var moved = 0f;
+
+        harness.Hold("chop");
+        RunUntil(harness, () =>
+        {
+            var camera = harness.World.Read<LocalTransform>(player.Walker.Camera);
+            Assert.Equal((before.Translation, before.Rotation), (camera.Translation, camera.Rotation));
+            moved = MathF.Max(moved, Vector3.Distance(axe, harness.World.Read<LocalTransform>(cutting.Axe).Translation));
+            return cutting.Blows >= 2;
+        });
+        Assert.Equal(-5f, player.Walker.PitchDegrees, 3);
+        Assert.True(moved > 0.2f, $"the arms swing: {moved} m");
+    }
+
+    [Fact]
     public void ASwingAtNothingCutsNothing()
     {
         using var harness = new ControllerHarness();

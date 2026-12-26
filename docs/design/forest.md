@@ -741,7 +741,8 @@ window, the benchmark, `forest-mini`'s gate). **Load:** ≤ 10 s cold from launc
 entities spawned at the start; `Walker` holds what changes while walking.
 
 - **Look.** Mouse motion (`MouseLook` × `MouseSensitivity` 0.1°/count, `InvertY`) each
-  frame while the mouse is captured (`Input.MouseMode`, ADR 0125); the right stick (`look_*`) with a
+  frame while the mouse is captured (`Input.MouseMode`, ADR 0125), added up from the motion events (`MouseMotion`:
+  the pointer's position jumps at each click while it is captured); the right stick (`look_*`) with a
   0.15 radial deadzone and a squared curve at `GamepadLookSpeed` 140°/s; pitch within ±89°. **Yaw and pitch both live on
   the head**: the body's transform is physics-interpolated (ADR 0024), so a yaw set on it between steps would be
   overwritten by the render pose. `Walker.Yaw`/`Pitch` turn it from code.
@@ -840,9 +841,9 @@ breaks when it hits the ground. Cut trees are back after a restart.
 - **Up** (0.52 s): the axe goes over the right shoulder, the shoulders turn to the right with it.
 - **Down** (0.23 s): the shoulders and the hands start at once, the head whips after them and is fastest (about 20 m/s) at the end. All of it is in one
   plane, which is found backwards from the cut: the haft is square to the way of the blade, and that way is 39° downwards or 14°, in turn.
-- **In the wood** (0.12 s): the haft rings and the view jolts. Then (0.20 s) the haft is levered and the blade comes out the way it went in. If `chop` is
+- **In the wood** (0.12 s): the haft rings. Then (0.20 s) the haft is levered and the blade comes out the way it went in. If `chop` is
   still held, the next blow starts from there; otherwise the axe goes home (0.45 s). A miss swings through.
-- The head goes back with the axe and forwards and down into the blow. The aim does not: it is taken without that sway.
+- The view stays where the player looks: only the arms and the axe move. What shakes it is a tree that lands.
 
 The blade lands where the player looks, on the way there it follows the aim. The nearer the trunk, the more the haft lies across the view.
 

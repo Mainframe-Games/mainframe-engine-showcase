@@ -35,8 +35,6 @@ public sealed class Woodcutting
     private CutTree? _worked;
     private Vector3 _workedAt, _workedBack;
     private float _time = -1f, _shake, _shakeTime, _lagYaw, _lagPitch, _lastYaw, _lastPitch;
-    private float _lean, _leant; // how far the head is into the blow, and was when it began
-    private Quaternion _sway = Quaternion.Identity;
     private bool _landed, _missed;
 
     /// <summary>Other splinters and other chances for the blows to come.</summary>
@@ -86,13 +84,13 @@ public sealed class Woodcutting
             tree.Update(world, delta);
         Crash(world, walker.Camera);
 
-        var view = world.Read<GlobalTransform>(walker.Head).ToTransform3D(); // the camera moves with the blow, the aim does not
+        var view = world.Read<GlobalTransform>(walker.Head).ToTransform3D(); // where the player looks; the camera shakes when a tree lands
         var may = world.Resource<PlayerControl>() is { Enabled: true } control && (!control.MayCapture || !world.Read<FirstPersonController>(player).CaptureMouse || world.Resource<MouseLook>().Captured);
         if ((_time < 0f || _time >= Contact + After) && may && world.Resource<InputState>().IsActionPressed("chop"))
         {
             _time = 0f;
             (_landed, _missed) = (false, false);
-            (_from, _leant) = (_held, _lean);
+            _from = _held;
             _down = Blows % 2 == 0;
             Swings++;
             Aim(world, player, view, prepare: true); // the tree is made ready while the axe goes up
@@ -245,7 +243,6 @@ public sealed class Woodcutting
         var blade = Vector3.Transform(-Vector3.UnitZ, _hit.Turn);
         _hit = _hit with { Hand = _hit.Hand + blade * (tree is null ? 0.004f : 0.045f) };
 
-        _shake = MathF.Max(_shake, 0.010f);
         var local = tree?.ToTree(at) ?? default;
         if (tree is null || local.Y < 0.12f || local.Y > TrunkVoxels.Top - 0.4f)
         {
@@ -325,7 +322,7 @@ public sealed class Woodcutting
     // Seconds from the contact until the next blow can start.
     private float After => _missed ? AxeSwing.Through : AxeSwing.Stuck + AxeSwing.Free;
 
-    // Where the hands hold the axe in this moment, and how the arms and the head go with it.
+    // Where the hands hold the axe in this moment, and how the arms go with it. The view stays where the player looks.
     private void Hold(World world, Entity player, in Walker walker, in Transform3D view, float delta)
     {
         var shown = IsPlayersView(world, walker.Camera);
@@ -346,7 +343,6 @@ public sealed class Woodcutting
         };
 
         var time = _time;
-        var lean = 0f; // −1: leaning away with the axe up; 1: into the blow
         Grasp grasp;
         if (time < 0f)
         {
@@ -359,7 +355,6 @@ public sealed class Woodcutting
             _hit = AxeSwing.Hit(aim.Solid ? ToBody(aim.At - view.Origin, view) : new Vector3(0f, MathF.Max(-0.55f, 1.2f * MathF.Sin(walker.Pitch)), -1.2f), _down);
             var t = Math.Clamp((time - AxeSwing.Raise) / AxeSwing.Strike, 0f, 1f);
             grasp = time < AxeSwing.Raise ? AxeSwing.Raising(_from, AxeSwing.Top(_hit), time / AxeSwing.Raise) : AxeSwing.Striking(_hit, t * 0.985f);
-            lean = time < AxeSwing.Raise ? float.Lerp(_leant, -1f, AxeSwing.Smooth(time / AxeSwing.Raise)) : float.Lerp(-1f, 1f, AxeSwing.Smooth(t));
         }
         else
         {
@@ -377,11 +372,10 @@ public sealed class Woodcutting
                 grasp = grasp with { Turn = Quaternion.CreateFromAxisAngle(Vector3.UnitX, ring) * grasp.Turn };
             }
 
-            lean = 1f - AxeSwing.Smooth(Math.Clamp(time / (After + 0.1f), 0f, 1f));
             grasp = Grasp.Lerp(grasp, rest, AxeSwing.Smooth(home));
         }
 
-        (_held, _lean) = (grasp, lean);
+        _held = grasp;
         var toHead = Quaternion.Conjugate(pitch);
         Place(world, _axe, new LocalTransform(grasp.Axe, grasp.Turn), shown);
         for (var arm = 0; arm < 2; arm++)
@@ -391,10 +385,6 @@ public sealed class Woodcutting
             Place(world, _arms[arm * 3 + 1], bent.Forearm, shown);
             Place(world, _arms[arm * 3 + 2], bent.UpperArm, shown);
         }
-
-        // The head goes with the shoulders: back and to the right with the axe up, down and forward into the blow.
-        _sway = Quaternion.CreateFromYawPitchRoll(grasp.Twist * -0.075f, lean > 0f ? lean * -0.035f : lean * -0.022f, grasp.Twist * -0.035f);
-        world.Get<LocalTransform>(walker.Camera).Translation += Vector3.Transform(lean > 0f ? new Vector3(-0.015f, -0.045f, -0.07f) * lean : new Vector3(0.02f, 0.012f, 0.035f) * -lean, toHead);
 
         void Place(World world, Entity part, in LocalTransform place, bool shown)
         {
@@ -430,8 +420,8 @@ public sealed class Woodcutting
         _shakeTime += delta;
         _shake = _shake < 2e-4f ? 0f : _shake * MathF.Exp(-delta * 4.5f);
         world.Get<LocalTransform>(camera).Rotation = _shake == 0f
-            ? _sway
-            : _sway * Quaternion.CreateFromYawPitchRoll(MathF.Sin(_shakeTime * 47f) * _shake * 0.5f, MathF.Sin(_shakeTime * 61f + 1f) * _shake, MathF.Sin(_shakeTime * 39f + 2f) * _shake * 0.6f);
+            ? Quaternion.Identity
+            : Quaternion.CreateFromYawPitchRoll(MathF.Sin(_shakeTime * 47f) * _shake * 0.5f, MathF.Sin(_shakeTime * 61f + 1f) * _shake, MathF.Sin(_shakeTime * 39f + 2f) * _shake * 0.6f);
     }
 }
 
