@@ -824,6 +824,12 @@ the trunk and the 14 longest branches. It turns on a hinge joint at the edge of 
 free. The first hard contacts throw up dust and leaves, are heard and shake the view by weight and distance. While it moves it is on a layer
 that does not push the player; when it lies still, one can stand on it.
 
+**In water** the log has a [`Floating3D`](https://github.com/Mainframe-Games/mainframe-engine/blob/2.0/docs/worlds/water.md#floating) from the break to near the tip, as thick as its weight is at
+650 kg/m³, with four times the drag of a smooth trunk for the crown. So it floats two thirds under in the pond and the lake, and the stream takes it along where it is deep enough.
+`CutTree.Dips` watches seven places along the trunk while it falls. Each that goes under water throws up drops and spray and sends out rings of foam, more the faster and heavier it
+is, and the first three are heard (`fishing/splash`, a tub, played at 0.62 of its pitch). The water itself makes no waves: the engine has those only in its simulated surf.
+A log that still drifts after 12 s counts as down, so that one can stand on it.
+
 **Cost.** Everything slow (making a tree ready, cutting, meshing, balance, the break) runs on a worker; the swing waits at the trunk if the worker
 is not done. Holding the axe allocates nothing per frame (`WoodcuttingWorldTests`); a blow does.
 
@@ -853,7 +859,7 @@ chops there. On the way the blade follows the aim. The nearer the trunk, the mor
 the flannel sleeves; `axe.slang` draws them. No assets, no licences.
 
 **Tests:** `WoodcuttingTests` (the whole trunk lies on the bark, slabs meet, falls towards the notch from four sides, the back cut, stump and
-log) and `WoodcuttingWorldTests` (a player holds `chop` until a tree lies on the ground), and `AxeSwingTests` (over the right shoulder,
+log) and `WoodcuttingWorldTests` (a player holds `chop` until a tree lies on the ground, or splashes and floats), and `AxeSwingTests` (over the right shoulder,
 blade first, sliding hand, no jumps between the parts, both hands on the haft).
 
 ## Audio

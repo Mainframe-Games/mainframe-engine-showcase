@@ -39,12 +39,19 @@ internal sealed class CutTree
     // How fast the sway takes a tree over its hinge, rad/s, and from which lean on its weight alone does the rest.
     private const float LeanSpeed = 0.09f, OwnWeight = 0.12f;
 
+    /// <summary>Kilograms in a m³ of the log that the water carries: fresh wood, with branches that hold air between them.</summary>
+    private const float Density = 650f;
+
+    /// <summary>Places along the trunk that can splash.</summary>
+    public const int SplashPlaces = 7;
+
     private readonly Entity[] _slabs;
     private readonly TreeCutaway _tree;
     private readonly Material _wood;
     private Entity _solid, _joint;
     private Vector3 _centre;
-    private float _still, _release;
+    private float _still, _release, _hinge;
+    private int _wet; // a bit for each place that is under water
 
     /// <summary>Puts the tree where the forest had it.</summary>
     public CutTree(World world, TreeCutaway tree, ArrayMesh?[] slabs, Material wood)
@@ -106,6 +113,38 @@ internal sealed class CutTree
 
     /// <summary>How often its fall was heard to hit something.</summary>
     public int Crashes { get; set; }
+
+    /// <summary>How often its fall into water was heard.</summary>
+    public int Splashes { get; set; }
+
+    /// <summary>The level way of the trunk, from the broken end to the tip.</summary>
+    public Vector3 LiesAlong(World world)
+    {
+        var along = Vector3.Transform(Vector3.UnitY, world.Read<LocalTransform>(Root).Rotation) with { Y = 0f };
+        return along.LengthSquared() > 1e-4f ? Vector3.Normalize(along) : Falls;
+    }
+
+    /// <summary>It lies or drifts in water.</summary>
+    public bool IsAfloat(World world) => State != CutTreeState.Standing && world.Read<Floating3D>(Root).Submerged > 0.02f;
+
+    /// <summary>Whether a place of the trunk went under water since the last call.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="place">0 at the broken end to <see cref="SplashPlaces"/> − 1 near the tip.</param>
+    /// <param name="at">Where, on the surface.</param>
+    /// <param name="speed">How fast it went down, m/s.</param>
+    public bool Dips(World world, int place, out Vector3 at, out float speed)
+    {
+        var along = new Vector3(0f, float.Lerp(_hinge + 0.3f, Crown.Max.Y * 0.88f, place / (SplashPlaces - 1f)), 0f);
+        at = OnLog(world, along);
+        ref readonly var velocity = ref world.Read<BodyVelocity3D>(Root);
+        speed = -(velocity.Linear + Vector3.Cross(velocity.Angular, at - world.Read<LocalTransform>(Root).Translation)).Y;
+        var radius = world.Read<Floating3D>(Root).Radius;
+        var isWet = world.Resource<WaterQueries>().TrySample(at, out var water) && water.ColumnDepth > 0.08f && at.Y - radius < water.SurfaceHeight;
+        var was = (_wet & (1 << place)) != 0;
+        _wet = isWet ? _wet | (1 << place) : _wet & ~(1 << place);
+        at.Y = water.SurfaceHeight;
+        return isWet && !was;
+    }
 
     /// <summary>How far the trunk leans from where it stood, radians.</summary>
     public static float Lean(in LocalTransform log) => MathF.Acos(Math.Clamp(Vector3.Transform(Vector3.UnitY, log.Rotation).Y, -1f, 1f));
@@ -198,6 +237,12 @@ internal sealed class CutTree
         });
         world.Add(Root, new Collider3D(parts.LogShape));
         world.Add(Root, new BodyVelocity3D(default, axis * 0.07f));
+        _hinge = Wood.HeightOf(Footing.Layer);
+        var length = Crown.Max.Y * 0.88f - _hinge;
+        world.Add(Root, new Floating3D(new Vector3(0f, _hinge, 0f) - _centre, new Vector3(0f, _hinge + length, 0f) - _centre, MathF.Sqrt(parts.Mass / (Density * MathF.PI * length)))
+        {
+            Drag = 4f, // the crown
+        });
         var hinge = ToWorld(new Vector3(Footing.Hinge.X, Wood.HeightOf(Footing.Layer), Footing.Hinge.Y));
         _joint = world.Spawn(new LocalTransform(hinge, TreeCutaway.Turn(Vector3.UnitZ, axis)), new BodyJoint3D(Root, Stump, JointKind3D.Hinge)
         {
@@ -228,13 +273,13 @@ internal sealed class CutTree
 
         ref readonly var velocity = ref world.Read<BodyVelocity3D>(Root);
         _still = velocity.Sleeping || (velocity.Linear.Length() < 0.05f && velocity.Angular.Length() < 0.02f) ? _still + delta : 0f;
-        if (Falling < 3f || (!velocity.Sleeping && _still < 1.5f))
+        var afloat = IsAfloat(world);
+        if (Falling < 3f || (!velocity.Sleeping && _still < 1.5f && !(afloat && Falling > 12f))) // what drifts is never still
             return;
         State = CutTreeState.Down;
         ref var body = ref world.Get<Body3D>(Root);
         body.Layer = CollisionLayers.Default; // now one can climb over it
-        body.LinearDamping = 0.6f;
-        body.AngularDamping = 0.8f;
+        (body.LinearDamping, body.AngularDamping) = afloat ? (0.05f, 0.2f) : (0.6f, 0.8f); // the water does that itself
         body.CanSleep = true;
         if (!_joint.IsNull)
             world.Despawn(_joint);

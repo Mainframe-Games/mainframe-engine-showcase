@@ -57,6 +57,7 @@ public sealed class ForestSoundBank
         WoodSound.Creak => Set("wood/creak", 3, FootstepPitchRandomness),
         WoodSound.Break => Set("wood/break", 2, FootstepPitchRandomness),
         WoodSound.Fall => Set("wood/fall", 2, FootstepPitchRandomness),
+        WoodSound.Splash => Set("fishing/splash", 3, FootstepPitchRandomness),
         _ => Set("wood/crash", 2, FootstepPitchRandomness),
     }));
 

@@ -101,6 +101,33 @@ public sealed class WoodcuttingWorldTests
     }
 
     [Fact]
+    public void ATreeThatFallsIntoWaterSplashesAndFloats()
+    {
+        using var harness = new ControllerHarness(floor: false);
+        harness.AddBox(new Vector3(0f, -2f, -9.2f), new Vector3(40f, 4f, 20f)); // the bank ends at z = 0.8
+        harness.AddBox(new Vector3(0f, -4.5f, 0f), new Vector3(80f, 1f, 80f));
+        harness.AddRiver(drop: 0.05f, length: 80f, top: -0.3f, depth: 3.5f);
+        Plant(harness, new TreePlacement(new Vector3(0f, -0.15f, -2f), 0.7f, 0.5f, 0));
+        harness.AddPlayer(new Vector3(0f, 0f, -0.6f));
+        harness.Run(5);
+        var cutting = harness.World.Resource<Woodcutting>();
+        harness.Hold("chop");
+        RunUntil(harness, () => cutting.Trees is [{ State: not CutTreeState.Standing }], 120);
+        harness.Release("chop");
+        var tree = cutting.Trees[0];
+        var heard = false;
+        RunUntil(harness, () => (heard |= cutting.Effects.LastSound == WoodSound.Splash) && tree.Splashes >= 2, 20);
+        RunUntil(harness, () => tree.State == CutTreeState.Down, 30);
+        Assert.True(tree.IsAfloat(harness.World), Tell(harness));
+
+        // Its branches hold on to the bank here. Farther out nothing but the water carries it.
+        harness.World.Get<LocalTransform>(tree.Root).Translation = new Vector3(0f, 1f, 14f);
+        harness.RunSeconds(8f);
+        Assert.InRange(harness.World.Read<LocalTransform>(tree.Root).Translation.Y, -1.2f, 0.8f); // the water is at −0.3, its bed at −4
+        Assert.InRange(harness.World.Read<Floating3D>(tree.Root).Submerged, 0.4f, 0.95f);
+    }
+
+    [Fact]
     public void ASwingAtNothingCutsNothing()
     {
         using var harness = new ControllerHarness();

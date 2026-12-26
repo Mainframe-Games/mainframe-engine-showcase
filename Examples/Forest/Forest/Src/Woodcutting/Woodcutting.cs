@@ -86,6 +86,7 @@ public sealed class Woodcutting
         foreach (var tree in _trees)
             tree.Update(world, delta);
         Crash(world, walker.Camera);
+        Splash(world);
 
         var view = world.Read<GlobalTransform>(walker.Head).ToTransform3D();
         var may = world.Resource<PlayerControl>() is { Enabled: true } control && (!control.MayCapture || !world.Read<FirstPersonController>(player).CaptureMouse || world.Resource<MouseLook>().Captured);
@@ -331,6 +332,25 @@ public sealed class Woodcutting
         }
 
         _crashes.Clear();
+    }
+
+    // Where a falling trunk goes under water: spray, rings and noise, one place of it after the other.
+    private void Splash(World world)
+    {
+        foreach (var tree in _trees)
+        {
+            if (tree.State != CutTreeState.Falling)
+                continue;
+            for (var place = 0; place < CutTree.SplashPlaces; place++)
+            {
+                if (!tree.Dips(world, place, out var at, out var speed) || speed < 0.8f)
+                    continue;
+                var size = Math.Clamp(speed / 9f, 0.12f, 1f) * Math.Clamp(tree.Mass / 1500f, 0.4f, 1f);
+                _effects.Splash(world, at, tree.LiesAlong(world), size);
+                if (tree.Splashes++ < 3)
+                    _effects.Play(world, WoodSound.Splash, at, float.Lerp(-12f, 4f, size));
+            }
+        }
     }
 
     // Seconds from the contact until the next blow can start.

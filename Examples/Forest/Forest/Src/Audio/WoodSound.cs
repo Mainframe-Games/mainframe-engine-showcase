@@ -23,4 +23,7 @@ public enum WoodSound
 
     /// <summary>The tree hits the ground.</summary>
     Crash,
+
+    /// <summary>The trunk goes into water.</summary>
+    Splash,
 }
