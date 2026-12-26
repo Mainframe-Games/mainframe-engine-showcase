@@ -217,10 +217,11 @@ internal sealed class CutTree
             var lean = Lean(world.Read<LocalTransform>(Root));
             if (lean > OwnWeight)
                 world.Get<BodyJoint3D>(_joint).Axis = new JointAxis();
-            if (lean > _release)
+            if (lean > _release || (lean > OwnWeight && _still > 0.4f))
             {
-                world.Despawn(_joint); // the notch has closed: the last fibres tear
+                world.Despawn(_joint); // the notch has closed, or the crown lies on something: the last fibres tear
                 _joint = default;
+                _still = 0f;
                 world.Get<Body3D>(Root).CanSleep = true;
             }
         }

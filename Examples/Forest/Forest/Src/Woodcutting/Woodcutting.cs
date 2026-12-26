@@ -15,8 +15,7 @@ public sealed class Woodcutting
     /// <summary>How far away a trunk can be hit, metres from the eye.</summary>
     public const float Reach = 2.3f;
 
-    // One swing: up over the shoulder, down, a moment in the wood, back.
-    private const float WindUp = 0.36f, Strike = 0.13f, Stuck = 0.13f, Back = 0.38f;
+    private const float Contact = AxeSwing.Raise + AxeSwing.Strike; // the blade meets the wood
 
     private const uint AxeSees = CollisionLayers.Default;
 
@@ -28,11 +27,16 @@ public sealed class Woodcutting
     private ForestRandom _random = new(0xF311UL);
     private Material? _wood;
     private Entity _axe;
-    private AxePose _hit, _held;
+    private readonly Entity[] _arms = new Entity[6]; // glove, forearm, upper arm; right, then left
+    private readonly Vector3[] _rolls = new Vector3[2];
+    private Grasp _hit, _held, _from;
+    private bool _down;
     private Task<BlowResult>? _work;
     private CutTree? _worked;
     private Vector3 _workedAt, _workedBack;
     private float _time = -1f, _shake, _shakeTime, _lagYaw, _lagPitch, _lastYaw, _lastPitch;
+    private float _lean, _leant; // how far the head is into the blow, and was when it began
+    private Quaternion _sway = Quaternion.Identity;
     private bool _landed, _missed;
 
     /// <summary>Swings so far, and those that cut wood.</summary>
@@ -72,38 +76,46 @@ public sealed class Woodcutting
             return;
         var walker = world.Read<Walker>(player);
         if (_axe.IsNull || !world.IsAlive(_axe))
-            Spawn(world, player, walker.Camera);
+            Spawn(world, player, walker.Head);
 
         Finish(world);
         foreach (var tree in _trees)
             tree.Update(world, delta);
         Crash(world, walker.Camera);
 
-        var view = world.Read<GlobalTransform>(walker.Camera).ToTransform3D();
+        var view = world.Read<GlobalTransform>(walker.Head).ToTransform3D(); // the camera moves with the blow, the aim does not
         var may = world.Resource<PlayerControl>() is { Enabled: true } control && (!control.MayCapture || !world.Read<FirstPersonController>(player).CaptureMouse || world.Resource<MouseLook>().Captured);
-        if (_time < 0f && may && world.Resource<InputState>().IsActionPressed("chop"))
+        if ((_time < 0f || _time >= Contact + After) && may && world.Resource<InputState>().IsActionPressed("chop"))
         {
             _time = 0f;
             (_landed, _missed) = (false, false);
+            (_from, _leant) = (_held, _lean);
+            _down = Blows % 2 == 0;
             Swings++;
             Aim(world, player, view, prepare: true); // the tree is made ready while the axe goes up
         }
 
         if (_time >= 0f)
             Swing(world, player, view, delta);
-        Hold(world, walker, view, delta);
+        Hold(world, player, walker, view, delta);
         ShakeCamera(world, walker.Camera, delta);
     }
 
     /// <summary>The player has a layer of its own, so what falls or flies does not push it.</summary>
-    private void Spawn(World world, Entity player, Entity camera)
+    private void Spawn(World world, Entity player, Entity head)
     {
         _wood ??= new ShaderMaterial { ResourceName = "Cut wood", Shader = ResourceLoader.Load<Shader>("Assets/Shaders/cut_wood.slang") };
-        var axe = AxeModel.Create(new ShaderMaterial { ResourceName = "Axe", Shader = ResourceLoader.Load<Shader>("Assets/Shaders/axe.slang") });
-        _axe = world.Spawn(new LocalTransform(), default(GlobalTransform), new Parent(camera), new MeshInstance(ResourceHandle.Of<Mesh>(axe)) { CastsShadows = false, GIMode = GIMode.Dynamic });
+        var skin = new ShaderMaterial { ResourceName = "Axe", Shader = ResourceLoader.Load<Shader>("Assets/Shaders/axe.slang") };
+        var axe = AxeModel.Create(skin);
+        _axe = Show(axe);
+        var (fore, upper) = (ArmModel.Sleeve(upper: false, skin), ArmModel.Sleeve(upper: true, skin));
+        for (var arm = 0; arm < 2; arm++)
+            (_arms[arm * 3], _arms[arm * 3 + 1], _arms[arm * 3 + 2]) = (Show(ArmModel.Glove(arm == 1, skin)), Show(fore), Show(upper));
         _effects.Spawn(world);
         world.Get<Body3D>(player).Layer = 1 << 6;
-        _held = Rest;
+
+        Entity Show(ArrayMesh mesh) =>
+            world.Spawn(new LocalTransform(), default(GlobalTransform), new Parent(head), new MeshInstance(ResourceHandle.Of<Mesh>(mesh)) { CastsShadows = false, GIMode = GIMode.Dynamic });
     }
 
     // What the axe would hit.
@@ -174,13 +186,13 @@ public sealed class Woodcutting
     private void Swing(World world, Entity player, in Transform3D view, float delta)
     {
         var next = _time + delta;
-        if (!_landed && next >= WindUp + Strike)
+        if (!_landed && next >= Contact)
         {
             // At the bottom of the swing: it waits here for a tree that is not ready, or for the blow before.
-            _time = WindUp + Strike;
+            _time = Contact;
             if (_work is not null)
                 return;
-            var down = Blows % 2 == 0;
+            var down = _down;
             var aim = Aim(world, player, view, prepare: true, lift: down ? 0.03f : -0.01f);
             if (!aim.InForest.Forest.IsNull)
             {
@@ -194,10 +206,10 @@ public sealed class Woodcutting
             Land(world, view, aim.Tree, aim.At, aim.Solid, down);
         }
 
-        if (_time < WindUp && next >= WindUp)
+        if (_time < AxeSwing.Raise + 0.06f && next >= AxeSwing.Raise + 0.06f)
             _effects.Play(world, WoodSound.Swish, view.Origin - view.Basis.Z);
         _time = next;
-        if (_time >= WindUp + Strike + (_missed ? 0f : Stuck) + Back)
+        if (_time >= Contact + After + AxeSwing.Return)
             _time = -1f;
     }
 
@@ -212,27 +224,26 @@ public sealed class Woodcutting
 
     private void Land(World world, in Transform3D view, CutTree? tree, Vector3 at, bool solid, bool down)
     {
-        var (right, up, forward) = (view.Basis.X, view.Basis.Y, -view.Basis.Z);
+        var forward = -view.Basis.Z;
         if (!solid)
         {
             _missed = true;
-            _hit = AxePose.WithEdgeAt(new Vector3(-0.15f, -0.25f, -1.15f), new Vector3(-0.8f, 0.05f, -0.6f), new Vector3(-0.35f, -0.35f, -0.8f));
             return;
         }
 
-        // The edge goes in a little from the left, downwards and level in turn, so that the cut opens; the haft lies along the edge, towards the right hand.
+        // The edge comes from the right, downwards and level in turn, so that the cut opens. The wedge goes in straighter than the blade does, for the cut has to be where the player looks.
         var flat = Vector3.Normalize(new Vector3(forward.X, 0f, forward.Z));
         var side = Vector3.Cross(flat, Vector3.UnitY);
-        var way = flat * 0.955f + side * 0.295f;
+        var way = flat * 0.985f - side * 0.174f;
         var pitch = (down ? -0.62f : 0.07f) + MathF.Asin(Math.Clamp(forward.Y, -1f, 1f)) * 0.45f;
         var direction = way * MathF.Cos(pitch) + Vector3.UnitY * MathF.Sin(pitch);
-        var haft = Vector3.Normalize(flat * 0.295f - side * 0.955f + Vector3.UnitY * _random.Range(-0.02f, 0.16f));
+        var haft = Vector3.Normalize(flat * 0.174f + side * 0.985f + Vector3.UnitY * _random.Range(-0.09f, 0.05f));
         haft = Vector3.Normalize(haft - direction * Vector3.Dot(haft, direction));
-        var bite = tree is null ? 0.005f : 0.05f;
-        var edge = at + direction * bite - view.Origin;
-        _hit = AxePose.WithEdgeAt(new Vector3(Vector3.Dot(edge, right), Vector3.Dot(edge, up), -Vector3.Dot(edge, forward)), InView(haft, right, up, forward), InView(direction, right, up, forward));
+        _hit = AxeSwing.Hit(ToBody(at - view.Origin, view), down);
+        var blade = Vector3.Transform(-Vector3.UnitZ, _hit.Turn);
+        _hit = _hit with { Hand = _hit.Hand + blade * (tree is null ? 0.004f : 0.045f) };
 
-        _shake = MathF.Max(_shake, 0.008f);
+        _shake = MathF.Max(_shake, 0.010f);
         var local = tree?.ToTree(at) ?? default;
         if (tree is null || local.Y < 0.12f || local.Y > TrunkVoxels.Top - 0.4f)
         {
@@ -252,8 +263,6 @@ public sealed class Woodcutting
         var (cutaway, footing, wood) = (tree.Tree, tree.Footing, _wood!);
         (_worked, _workedAt, _workedBack) = (tree, at, back);
         _work = Task.Run(() => CutTree.Work(cutaway, cut, footing, wood));
-
-        static Vector3 InView(Vector3 way, Vector3 right, Vector3 up, Vector3 forward) => new(Vector3.Dot(way, right), Vector3.Dot(way, up), -Vector3.Dot(way, forward));
     }
 
     // Shows what the worker made of the last blow.
@@ -311,16 +320,13 @@ public sealed class Woodcutting
         _crashes.Clear();
     }
 
-    private static readonly AxePose Rest = AxePose.Of(new Vector3(0.36f, -0.50f, -0.50f), new Vector3(-0.10f, 0.80f, -0.42f), new Vector3(-0.42f, -0.30f, -0.80f));
-    private static readonly AxePose Raised = AxePose.Of(new Vector3(0.40f, -0.20f, -0.46f), new Vector3(0.42f, 0.88f, 0.28f), new Vector3(-0.35f, 0.42f, -0.85f));
+    // Seconds from the contact until the next blow can start.
+    private float After => _missed ? AxeSwing.Through : AxeSwing.Stuck + AxeSwing.Free;
 
-    // Where the hands hold the axe in this moment.
-    private void Hold(World world, in Walker walker, in Transform3D view, float delta)
+    // Where the hands hold the axe in this moment, and how the arms and the head go with it.
+    private void Hold(World world, Entity player, in Walker walker, in Transform3D view, float delta)
     {
-        ref var look = ref world.Get<MeshInstance>(_axe);
         var shown = IsPlayersView(world, walker.Camera);
-        if (look.Visible != shown)
-            look.Visible = shown;
 
         // It follows the view a little late, and sways with the steps.
         var ease = 1f - MathF.Exp(-delta * 14f);
@@ -329,51 +335,82 @@ public sealed class Woodcutting
         (_lastYaw, _lastPitch) = (walker.Yaw, walker.Pitch);
         var phase = walker.Distance / 0.75f * MathF.PI;
         var sway = walker.BobAmplitude * 0.45f;
-        var rest = new AxePose(Rest.Grip + new Vector3(MathF.Sin(phase) * sway + _lagYaw * 0.7f, MathF.Cos(phase * 2f) * sway * 0.6f - _lagPitch * 0.7f, 0f),
-            Quaternion.CreateFromYawPitchRoll(-_lagYaw, -_lagPitch, MathF.Sin(phase) * sway * 0.8f) * Rest.Turn);
+        var pitch = Quaternion.CreateFromAxisAngle(Vector3.UnitX, walker.Pitch);
+        var bob = world.Read<LocalTransform>(walker.Camera).Translation; // set anew every frame, before this
+        var rest = AxeSwing.Carry with
+        {
+            Hand = Vector3.Transform(AxeSwing.Carry.Hand + bob * 0.7f + new Vector3(MathF.Sin(phase) * sway + _lagYaw * 0.7f, MathF.Cos(phase * 2f) * sway * 0.6f - _lagPitch * 0.7f, 0f), pitch),
+            Turn = pitch * Quaternion.CreateFromYawPitchRoll(-_lagYaw, -_lagPitch, MathF.Sin(phase) * sway * 0.8f) * AxeSwing.Carry.Turn,
+        };
 
-        AxePose pose;
         var time = _time;
+        var lean = 0f; // −1: leaning away with the axe up; 1: into the blow
+        Grasp grasp;
         if (time < 0f)
         {
-            pose = rest;
+            grasp = rest;
         }
-        else if (time < WindUp)
+        else if (time < Contact || !_landed)
         {
-            pose = AxePose.Lerp(_time <= delta ? _held : rest, Raised, Smooth(time / WindUp));
-        }
-        else if (!_landed || time < WindUp + Strike)
-        {
-            // It is not known yet where exactly it will hit; the last blow is a good guess, and in two frames of it nobody sees the difference.
-            var t = Math.Clamp((time - WindUp) / Strike, 0f, 1f);
-            pose = AxePose.Lerp(Raised, Guess(), t * t * 0.96f);
+            // Where it will hit is not known before it does, but well enough to swing there.
+            var aim = Aim(world, player, view, prepare: false, lift: _down ? 0.03f : -0.01f);
+            _hit = AxeSwing.Hit(aim.Solid ? ToBody(aim.At - view.Origin, view) : new Vector3(0f, MathF.Max(-0.55f, 1.2f * MathF.Sin(walker.Pitch)), -1.2f), _down);
+            var t = Math.Clamp((time - AxeSwing.Raise) / AxeSwing.Strike, 0f, 1f);
+            grasp = time < AxeSwing.Raise ? AxeSwing.Raising(_from, AxeSwing.Top(_hit), time / AxeSwing.Raise) : AxeSwing.Striking(_hit, t * 0.985f);
+            lean = time < AxeSwing.Raise ? float.Lerp(_leant, -1f, AxeSwing.Smooth(time / AxeSwing.Raise)) : float.Lerp(-1f, 1f, AxeSwing.Smooth(t));
         }
         else
         {
-            var after = time - WindUp - Strike - (_missed ? 0f : Stuck);
-            if (after < 0f)
+            time -= Contact;
+            var home = Math.Clamp((time - After) / AxeSwing.Return, 0f, 1f);
+            if (_missed)
             {
-                var ring = MathF.Exp((time - WindUp - Strike) * -28f) * MathF.Sin((time - WindUp - Strike) * 190f) * 0.018f;
-                pose = _hit with { Turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, ring) * _hit.Turn };
+                grasp = AxeSwing.Striking(_hit, 1f + Math.Min(time, After) / AxeSwing.Strike);
             }
             else
             {
-                // Out the way it went in, then home.
-                var t = Smooth(after / Back);
-                var pull = Vector3.Transform(Vector3.UnitZ, _hit.Turn) * MathF.Min(after / Back * 0.5f, 0.12f);
-                var home = AxePose.Lerp(_hit with { Grip = _hit.Grip + pull }, rest, t);
-                pose = home;
+                // The haft rings, then it is levered.
+                var ring = MathF.Exp(time * -26f) * MathF.Sin(time * 170f) * 0.022f;
+                grasp = AxeSwing.Freeing(_hit, Math.Clamp((time - AxeSwing.Stuck) / AxeSwing.Free, 0f, 1f));
+                grasp = grasp with { Turn = Quaternion.CreateFromAxisAngle(Vector3.UnitX, ring) * grasp.Turn };
             }
+
+            lean = 1f - AxeSwing.Smooth(Math.Clamp(time / (After + 0.1f), 0f, 1f));
+            grasp = Grasp.Lerp(grasp, rest, AxeSwing.Smooth(home));
         }
 
-        _held = pose;
-        ref var place = ref world.Get<LocalTransform>(_axe);
-        (place.Translation, place.Rotation) = (pose.Grip, pose.Turn);
+        (_held, _lean) = (grasp, lean);
+        var toHead = Quaternion.Conjugate(pitch);
+        Place(world, _axe, new LocalTransform(grasp.Axe, grasp.Turn), shown);
+        for (var arm = 0; arm < 2; arm++)
+        {
+            var bent = Arms.Reach(grasp, arm == 1, ref _rolls[arm], 1f - MathF.Exp(-delta * 30f));
+            Place(world, _arms[arm * 3], bent.Glove, shown);
+            Place(world, _arms[arm * 3 + 1], bent.Forearm, shown);
+            Place(world, _arms[arm * 3 + 2], bent.UpperArm, shown);
+        }
 
-        static float Smooth(float t) => t * t * (3f - 2f * t);
+        // The head goes with the shoulders: back and to the right with the axe up, down and forward into the blow.
+        _sway = Quaternion.CreateFromYawPitchRoll(grasp.Twist * -0.075f, lean > 0f ? lean * -0.035f : lean * -0.022f, grasp.Twist * -0.035f);
+        world.Get<LocalTransform>(walker.Camera).Translation += Vector3.Transform(lean > 0f ? new Vector3(-0.015f, -0.045f, -0.07f) * lean : new Vector3(0.02f, 0.012f, 0.035f) * -lean, toHead);
+
+        void Place(World world, Entity part, in LocalTransform place, bool shown)
+        {
+            ref var look = ref world.Get<MeshInstance>(part);
+            if (look.Visible != shown)
+                look.Visible = shown;
+            ref var transform = ref world.Get<LocalTransform>(part);
+            (transform.Translation, transform.Rotation) = (Vector3.Transform(place.Translation, toHead), toHead * place.Rotation);
+        }
     }
 
-    private AxePose Guess() => _hit.Turn == default ? AxePose.WithEdgeAt(new Vector3(0f, -0.05f, -1.1f), new Vector3(-0.95f, 0.05f, -0.3f), new Vector3(0.28f, -0.3f, -0.9f)) : _hit;
+    // A way in the world as the upright body sees it.
+    private static Vector3 ToBody(Vector3 way, in Transform3D view)
+    {
+        var right = Vector3.Normalize(new Vector3(view.Basis.X.X, 0f, view.Basis.X.Z));
+        var back = Vector3.Cross(right, Vector3.UnitY);
+        return new Vector3(Vector3.Dot(way, right), way.Y, Vector3.Dot(way, back));
+    }
 
     // A camera of the menu or of a scripted run may have the view: then nobody holds an axe into it.
     private static bool IsPlayersView(World world, Entity camera)
@@ -388,13 +425,11 @@ public sealed class Woodcutting
 
     private void ShakeCamera(World world, Entity camera, float delta)
     {
-        if (_shake <= 0f)
-            return;
         _shakeTime += delta;
         _shake = _shake < 2e-4f ? 0f : _shake * MathF.Exp(-delta * 4.5f);
         world.Get<LocalTransform>(camera).Rotation = _shake == 0f
-            ? Quaternion.Identity
-            : Quaternion.CreateFromYawPitchRoll(MathF.Sin(_shakeTime * 47f) * _shake * 0.5f, MathF.Sin(_shakeTime * 61f + 1f) * _shake, MathF.Sin(_shakeTime * 39f + 2f) * _shake * 0.6f);
+            ? _sway
+            : _sway * Quaternion.CreateFromYawPitchRoll(MathF.Sin(_shakeTime * 47f) * _shake * 0.5f, MathF.Sin(_shakeTime * 61f + 1f) * _shake, MathF.Sin(_shakeTime * 39f + 2f) * _shake * 0.6f);
     }
 }
 

@@ -13,15 +13,6 @@ internal readonly record struct AxePose(Vector3 Grip, Quaternion Turn)
         var back = -Vector3.Normalize(blade - up * Vector3.Dot(blade, up));
         return new AxePose(grip, new Basis(Vector3.Cross(up, back), up, back).GetRotation());
     }
-
-    /// <summary>The axe with the middle of its edge at a point.</summary>
-    public static AxePose WithEdgeAt(Vector3 edge, Vector3 haft, Vector3 blade)
-    {
-        var pose = Of(default, haft, blade);
-        return pose with { Grip = edge - Vector3.Transform(AxeModel.Edge, pose.Turn) };
-    }
-
-    public static AxePose Lerp(in AxePose a, in AxePose b, float t) => new(Vector3.Lerp(a.Grip, b.Grip, t), Quaternion.Slerp(a.Turn, b.Turn, t));
 }
 
 /// <summary>

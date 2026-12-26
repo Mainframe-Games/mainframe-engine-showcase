@@ -56,7 +56,7 @@ public sealed class ChopDemo
         ref var place = ref world.Get<LocalTransform>(player);
         _time += delta;
         var tree = cutting.Trees.Count > 0 ? cutting.Trees[^1] : null;
-        var distance = _radius + 0.95f;
+        var distance = _radius + 1.1f;
         switch (_step)
         {
             case Step.Start:
