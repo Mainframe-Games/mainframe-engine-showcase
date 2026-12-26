@@ -50,8 +50,8 @@ public static class ForestOptions
         new()
         {
             Key = "upscaling", Label = "Upscaling", Page = Graphics, Group = Display, Kind = ForestOptionKind.Choice,
-            Choices = ["TAAU", "FSR 1", "Native"],
-            Hint = "Render the 3D scene at a lower resolution and upscale it: TAAU (temporal), FSR 1 (spatial) or native resolution.",
+            Choices = ["TAAU", "FSR 1", "Native", "DLSS"], // saved by index: new ones go last
+            Hint = "Render the 3D scene at a lower resolution and upscale it: TAAU (temporal), FSR 1 (spatial), or DLSS on an NVIDIA RTX card (TAAU where it cannot run; at 100 % it is anti-aliasing only, DLAA). Native renders at full resolution.",
             Get = static w => w.Upscaler,
             Set = static (w, v) => { w.Upscaler = (int)v; w.ApplyScaling(); },
         },
@@ -66,7 +66,7 @@ public static class ForestOptions
         new()
         {
             Key = "aa", Label = "Anti-aliasing", Page = Graphics, Group = Display, Kind = ForestOptionKind.Choice,
-            Choices = ["TAA", "FXAA", "Off"],
+            Choices = ["TAA", "FXAA", "Off"], DimWhen = "upscaling == 3", // DLSS does it
             Hint = "TAA smooths leaves and grass in motion; FXAA only geometric edges.",
             Get = static w => Math.Max(Array.IndexOf(AntiAliasingModes, w.Display.AntiAliasing), 0),
             Set = static (w, v) => { w.Display.AntiAliasing = AntiAliasingModes[(int)v]; },

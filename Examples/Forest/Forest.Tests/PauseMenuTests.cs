@@ -194,6 +194,38 @@ public sealed class ForestOptionsTests
     }
 
     [Fact]
+    public void DlssIsAChoiceAndNativeTurnsItOff()
+    {
+        var world = MenuScene.World();
+        var display = world.Display!;
+        var upscaling = ForestOptions.Find("upscaling")!;
+        Assert.Equal("DLSS", upscaling.Choices[3]);
+
+        world.Apply(upscaling, 3);
+        world.Apply(ForestOptions.Find("render_scale")!, 0.65f);
+        Assert.Equal((Scaling3DMode.Dlss, 0.65f), (display.Scaling3DMode, display.Scaling3DScale));
+
+        // At 100 % DLSS stays on, as DLAA; native is without it.
+        world.Apply(ForestOptions.Find("render_scale")!, 1f);
+        Assert.Equal((Scaling3DMode.Dlss, 1f), (display.Scaling3DMode, display.Scaling3DScale));
+        world.Apply(upscaling, 2);
+        Assert.Equal((Scaling3DMode.Taau, 1f), (display.Scaling3DMode, display.Scaling3DScale));
+
+        // A project that starts with DLSS shows it in the row.
+        display.Scaling3DMode = Scaling3DMode.Dlss;
+        world.CaptureBaselines();
+        Assert.Equal(3f, world.Value(upscaling));
+    }
+
+    [Theory]
+    [InlineData(Scaling3DMode.Dlss, 0.75f, "DLSS")]
+    [InlineData(Scaling3DMode.Dlss, 1f, "DLAA")]
+    [InlineData(Scaling3DMode.Taau, 0.75f, "TAAU")]
+    [InlineData(Scaling3DMode.Taau, 1f, "Native")]
+    public void TheReadoutNamesWhatRuns(Scaling3DMode active, float scale, string name) =>
+        Assert.Equal(name, RendererDisplay.UpscalerName(active, scale));
+
+    [Fact]
     public void OptionsSetTheEnginesRuntimeProperties()
     {
         var world = MenuScene.World();

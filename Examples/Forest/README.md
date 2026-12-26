@@ -55,6 +55,9 @@ run `git lfs pull` once. `just forest --scene Assets/Scenes/asset_gallery.mfscen
 | Pause menu | Escape | Start (B closes it) |
 | Frame rate readout | F3 | |
 
+The Graphics page's Upscaling row has DLSS for NVIDIA RTX cards on Linux: run the engine's `mfe add dlss --accept-license` once on that machine first, which downloads NVIDIA's files under NVIDIA's licence.
+Without them the game keeps TAAU. F3 shows which one runs. A build that is handed out with DLSS has to show NVIDIA's mark.
+
 The Graphics page's Quality row sets Low, Medium (the default) or High (every distance, LOD and shadow option at maximum;
 about 30 fps at 1080p on an RTX 3070 Ti) in one click. The pause menu's settings (graphics, audio, controls) apply at once and are saved to `settings.json` in the game's user
 data folder when it closes ([docs/design/forest.md#pause-menu](../../docs/design/forest.md#pause-menu)).

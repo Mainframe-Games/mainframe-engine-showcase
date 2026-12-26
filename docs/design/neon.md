@@ -289,7 +289,7 @@ standing up): there Esc stands the player up.
 
 | Page | Options |
 |---|---|
-| Display | Window mode and size, VSync, frame rate limit, interface scale; upscaling, render scale, anti-aliasing, sharpening, field of view, frame rate readout (F3) |
+| Display | Window mode and size, VSync, frame rate limit, interface scale; upscaling (TAAU, FSR 1, native, [DLSS](forest.md#pause-menu)), render scale, anti-aliasing, sharpening, field of view, frame rate readout (F3) |
 | Graphics | The quality preset (Low to Ultra; reads Custom once changed); shadow quality, room shadows, moon shadow distance, ambient occlusion, indoor bounce light; window interiors, lit windows, neon brightness, street and puddle reflections, holograms, crowd, traffic; rain, haze, street haze, volumetric fog |
 | Camera | Tonemapper, exposure, auto exposure, glow and its threshold, grade, contrast, saturation; depth of field, vignette, aberration, film grain (off in Neon's look), light shafts |
 | Audio | Master, Music, City, Rain, Effects, TV, mute |

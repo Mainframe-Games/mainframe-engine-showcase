@@ -7,7 +7,7 @@ namespace Forest;
 
 /// <summary>
 /// The frame-rate readout in the top-right corner: frames per second, the average frame time and the slowest frame of
-/// the last half second. F3 toggles it. <see cref="ForestGame"/> adds it unless the run is a screenshot,
+/// the last half second, and the upscaler that runs with its render scale. F3 toggles it. <see cref="ForestGame"/> adds it unless the run is a screenshot,
 /// benchmark or autowalk (clean captures) or <c>++ --no-fps</c> was given. The values are published twice a second as
 /// numbers (formatted by RmlUi), so it allocates nothing per frame. It is hidden while the game is being recorded
 /// (<see cref="SceneTree.Recorder"/>).
@@ -83,5 +83,10 @@ public static partial class FpsHudSystems
         values.Set("fps", hud.Fps);
         values.Set("ms", hud.FrameMs);
         values.Set("max", hud.MaxFrameMs);
+        if (game.Value.Tree.Servers.Render is { Vulkan: { } vulkan })
+        {
+            values.Set("upscaler", RendererDisplay.UpscalerName(vulkan.ActiveScaling3DMode, vulkan.Scaling3DScale));
+            values.Set("scale", MathF.Round(100f * vulkan.Scaling3DScale));
+        }
     }
 }

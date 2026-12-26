@@ -28,6 +28,17 @@ public sealed class RendererDisplay(IRenderer renderer, IVulkanContext vulkan) :
 
     public bool VSync { get => renderer.VSync; set => renderer.VSync = value; }
 
+    /// <summary>What really upscales the 3D view, for the frame-rate readout: DLSS is TAAU on a machine that cannot run it.</summary>
+    public static string UpscalerName(Scaling3DMode active, float scale) => (active, scale >= 0.999f) switch
+    {
+        (Scaling3DMode.Dlss, true) => "DLAA",
+        (Scaling3DMode.Dlss, false) => "DLSS",
+        (_, true) => "Native",
+        (Scaling3DMode.Taau, _) => "TAAU",
+        (Scaling3DMode.Fsr, _) => "FSR 1",
+        _ => "Bilinear",
+    };
+
     /// <summary>The tree's renderer, or null without a Vulkan one (headless).</summary>
     public static RendererDisplay? Of(SceneTree? tree) =>
         tree?.Servers.Render is { Vulkan: { } vulkan } render ? new RendererDisplay(render.Renderer, vulkan) : null;
@@ -82,7 +93,7 @@ public sealed class ForestWorld(World? world, IForestDisplay? display, ForestSet
     /// <summary>Whether there is a player to come back to.</summary>
     public bool HasPlayer => !_player.IsNull;
 
-    /// <summary>The upscaler choice: 0 TAAU, 1 FSR 1, 2 native resolution (<see cref="ApplyScaling"/>).</summary>
+    /// <summary>The upscaler choice: 0 TAAU, 1 FSR 1, 2 native resolution, 3 DLSS (<see cref="ApplyScaling"/>).</summary>
     public int Upscaler { get; set; }
 
     /// <summary>The 3D render scale used when <see cref="Upscaler"/> is not native.</summary>
@@ -161,7 +172,13 @@ public sealed class ForestWorld(World? world, IForestDisplay? display, ForestSet
         (BaseTreeVoxels, BaseTreeShadowLod1) = (Trees.VoxelDistance, Trees.ShadowLod1Distance);
         (BaseBushLod1, BaseBushLod2, BaseBushDistance) = (Bushes.Lod1Distance, Bushes.Lod2Distance, Bushes.MaxDistance);
         var scale = Display.Scaling3DScale;
-        Upscaler = scale >= 0.999f ? 2 : Display.Scaling3DMode == Scaling3DMode.Fsr ? 1 : 0;
+        Upscaler = Display.Scaling3DMode switch
+        {
+            Scaling3DMode.Dlss => 3,
+            _ when scale >= 0.999f => 2,
+            Scaling3DMode.Fsr => 1,
+            _ => 0,
+        };
         RenderScale = scale >= 0.999f ? 0.75f : scale;
 
         Defaults.Clear();
@@ -228,11 +245,18 @@ public sealed class ForestWorld(World? world, IForestDisplay? display, ForestSet
     {
         if (Upscaler == 2)
         {
+            if (Display.Scaling3DMode == Scaling3DMode.Dlss)
+                Display.Scaling3DMode = Scaling3DMode.Taau; // at a scale of 1 DLSS still runs, as DLAA
             Display.Scaling3DScale = 1f;
             return;
         }
 
-        Display.Scaling3DMode = Upscaler == 1 ? Scaling3DMode.Fsr : Scaling3DMode.Taau;
+        Display.Scaling3DMode = Upscaler switch
+        {
+            1 => Scaling3DMode.Fsr,
+            3 => Scaling3DMode.Dlss,
+            _ => Scaling3DMode.Taau,
+        };
         Display.Scaling3DScale = RenderScale;
     }
 

@@ -27,6 +27,17 @@ public sealed class RendererDisplay(IVulkanContext vulkan) : INeonDisplay
 
     public float TaaSharpness { get => vulkan.TaaSharpness; set => vulkan.TaaSharpness = value; }
 
+    /// <summary>What really upscales the 3D view, for the frame-rate readout: DLSS is TAAU on a machine that cannot run it.</summary>
+    public static string UpscalerName(Scaling3DMode active, float scale) => (active, scale >= 0.999f) switch
+    {
+        (Scaling3DMode.Dlss, true) => "DLAA",
+        (Scaling3DMode.Dlss, false) => "DLSS",
+        (_, true) => "Native",
+        (Scaling3DMode.Taau, _) => "TAAU",
+        (Scaling3DMode.Fsr, _) => "FSR 1",
+        _ => "Bilinear",
+    };
+
     /// <summary>The tree's renderer, or null without a Vulkan one (headless).</summary>
     public static RendererDisplay? Of(SceneTree? tree) =>
         tree?.Servers.Render is { Vulkan: { } vulkan } ? new RendererDisplay(vulkan) : null;
@@ -121,7 +132,7 @@ public sealed class NeonWorld(World? world = null, INeonDisplay? display = null,
         }
     }
 
-    /// <summary>The upscaler choice: 0 TAAU, 1 FSR 1, 2 native resolution (<see cref="ApplyScaling"/>).</summary>
+    /// <summary>The upscaler choice: 0 TAAU, 1 FSR 1, 2 native resolution, 3 DLSS (<see cref="ApplyScaling"/>).</summary>
     public int Upscaler { get; set; }
 
     /// <summary>The 3D render scale used when <see cref="Upscaler"/> is not native.</summary>
@@ -196,7 +207,13 @@ public sealed class NeonWorld(World? world = null, INeonDisplay? display = null,
         if (Display is { } display)
         {
             var scale = display.Scaling3DScale;
-            Upscaler = scale >= 0.999f ? 2 : display.Scaling3DMode == Scaling3DMode.Fsr ? 1 : 0;
+            Upscaler = display.Scaling3DMode switch
+            {
+                Scaling3DMode.Dlss => 3,
+                _ when scale >= 0.999f => 2,
+                Scaling3DMode.Fsr => 1,
+                _ => 0,
+            };
             RenderScale = scale >= 0.999f ? 0.75f : scale;
         }
 
@@ -274,11 +291,18 @@ public sealed class NeonWorld(World? world = null, INeonDisplay? display = null,
             return;
         if (Upscaler == 2)
         {
+            if (display.Scaling3DMode == Scaling3DMode.Dlss)
+                display.Scaling3DMode = Scaling3DMode.Taau; // at a scale of 1 DLSS still runs, as DLAA
             display.Scaling3DScale = 1f;
             return;
         }
 
-        display.Scaling3DMode = Upscaler == 1 ? Scaling3DMode.Fsr : Scaling3DMode.Taau;
+        display.Scaling3DMode = Upscaler switch
+        {
+            1 => Scaling3DMode.Fsr,
+            3 => Scaling3DMode.Dlss,
+            _ => Scaling3DMode.Taau,
+        };
         display.Scaling3DScale = RenderScale;
     }
 

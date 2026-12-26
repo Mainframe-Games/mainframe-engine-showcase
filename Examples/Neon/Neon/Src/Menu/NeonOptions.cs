@@ -98,8 +98,8 @@ public static class NeonOptions
         new()
         {
             Key = "upscaling", Label = "Upscaling", Page = Display, Group = Image, Kind = NeonOptionKind.Choice,
-            Choices = ["TAAU", "FSR 1", "Native"],
-            Hint = "Render the 3D scene at a lower resolution and upscale it: TAAU (temporal), FSR 1 (spatial) or native resolution.",
+            Choices = ["TAAU", "FSR 1", "Native", "DLSS"], // saved by index: new ones go last
+            Hint = "Render the 3D scene at a lower resolution and upscale it: TAAU (temporal), FSR 1 (spatial), or DLSS on an NVIDIA RTX card (TAAU where it cannot run; at 100 % it is anti-aliasing only, DLAA). Native renders at full resolution.",
             Get = static w => w.Upscaler,
             Set = static (w, v) => { w.Upscaler = (int)v; w.ApplyScaling(); },
         },
@@ -114,7 +114,7 @@ public static class NeonOptions
         new()
         {
             Key = "aa", Label = "Anti-aliasing", Page = Display, Group = Image, Kind = NeonOptionKind.Choice,
-            Choices = ["TAA", "FXAA", "Off"],
+            Choices = ["TAA", "FXAA", "Off"], DimWhen = "upscaling == 3", // DLSS does it
             Hint = "TAA keeps the distant windows and the rain steady in motion; FXAA only smooths geometric edges.",
             Get = static w => w.Display is { } d ? Math.Max(Array.IndexOf(AntiAliasingModes, d.AntiAliasing), 0) : 0,
             Set = static (w, v) => { if (w.Display is { } d) d.AntiAliasing = AntiAliasingModes[(int)v]; },
@@ -122,7 +122,7 @@ public static class NeonOptions
         new()
         {
             Key = "sharpen", Label = "Sharpening", Page = Display, Group = Image, Kind = NeonOptionKind.Slider,
-            Min = 0f, Max = 1f, Step = 0.05f, Format = NeonOption.Percent, DimWhen = "aa != 0",
+            Min = 0f, Max = 1f, Step = 0.05f, Format = NeonOption.Percent, DimWhen = "aa != 0 || upscaling == 3",
             Hint = "The sharpen after TAA.",
             Get = static w => w.Display?.TaaSharpness ?? 0.25f,
             Set = static (w, v) => { if (w.Display is { } d) d.TaaSharpness = v; },
