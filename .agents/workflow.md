@@ -29,7 +29,7 @@ Commands that must pass before shipping. The engine is the submodule `engine/`: 
 `move`
 
 Use `move` when finished proposals move to a current-state doc. Engine changes the games need are not made here: they
-are an issue and a PR in [mainframe-engine](https://github.com/Mainframe-Games/mainframe-engine) into `2.0` (the
+are an issue and a PR in [mainframe-engine](https://github.com/Mainframe-Games/mainframe-engine) into `main` (the
 [engine bug](https://github.com/Mainframe-Games/workflow/blob/main/workflow/engine-bug.md) flow), then a commit that moves the `engine/` submodule.
 
 ## Commits

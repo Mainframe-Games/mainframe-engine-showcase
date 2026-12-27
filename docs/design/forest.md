@@ -11,8 +11,8 @@ small forest with a stream, meant to look like a UE or Unity scene (G8d, [ADR 01
 [rendering phases](#rendering-phases-g8d1g8d8) and [decisions](#decisions) are below, with the
 [changes from the proposal](#changes-from-the-proposal)).
 Like the [Demo](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/design/demo.md) it is a real game project with its own `Examples/Forest/Forest.slnx`, built against the engine's
-`2.0` branch (the submodule `engine/`).
-It is a game of components and systems ([ECS](https://github.com/Mainframe-Games/mainframe-engine/blob/2.0/docs/engine/ecs.md)): `ForestGame.Setup` names its resources and systems.
+`main` branch (the submodule `engine/`).
+It is a game of components and systems ([ECS](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/engine/ecs.md)): `ForestGame.Setup` names its resources and systems.
  It lived in the engine repo until it moved here with its history (engine ADR 0289).
 
 **Current state: the playable valley.** The project, the first-person controller, the CC0 art ([Assets](#assets)), the
@@ -306,7 +306,7 @@ with ferns at 0.75 /m² to 85 m cost 39 ms). The pause menu's ground cover densi
 
 ### Light probes
 
-**The game shows voxel GI.** `Lighting` has a `VoxelGi` ([its page](https://github.com/Mainframe-Games/mainframe-engine/blob/2.0/docs/rendering/voxel-gi.md),
+**The game shows voxel GI.** `Lighting` has a `VoxelGi` ([its page](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/rendering/voxel-gi.md),
 engine ADR 0448), which goes before the baked probes: the shade and the bounced light are worked out on the GPU as the
 game runs, and a felled tree lets the light in. `Energy` 6, `SkyOcclusion` 0.35 and the canopy's pale green
 `OcclusionTint` were chosen beside the baked light: more depth in the glade, and the shade at the stream no darker than it
@@ -827,7 +827,7 @@ the trunk and the 14 longest branches. It turns on a hinge joint at the edge of 
 free. The first hard contacts throw up dust and leaves, are heard and shake the view by weight and distance. While it moves it is on a layer
 that does not push the player; when it lies still, one can stand on it.
 
-**In water** the log has a [`Floating3D`](https://github.com/Mainframe-Games/mainframe-engine/blob/2.0/docs/worlds/water.md#floating) from the break to near the tip, as thick as its weight is at
+**In water** the log has a [`Floating3D`](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/worlds/water.md#floating) from the break to near the tip, as thick as its weight is at
 650 kg/m³, with four times the drag of a smooth trunk for the crown. So it floats two thirds under in the pond and the lake, and the stream takes it along where it is deep enough.
 `CutTree.Dips` watches seven places along the trunk while it falls. Each that goes under water throws up drops and spray and sends out rings of foam, more the faster and heavier it
 is, and the first three are heard (`fishing/splash`, a tub, played at 0.62 of its pitch). The water itself makes no waves: the engine has those only in its simulated surf.
@@ -988,7 +988,7 @@ dots.
 The valley's own screen (`Valley.Start`) takes the same document from the project's settings.
 
 `ForestValleySystems` gives `ValleyBuilder.Build` to the engine's
-[`SceneTree.AddToSceneAsync`](https://github.com/Mainframe-Games/mainframe-engine/blob/2.0/docs/assets/scene-serialization.md#a-part-made-by-code) when the scene's `ForestValley` is there: on a worker it generates the valley ("Generating the valley"), carves
+[`SceneTree.AddToSceneAsync`](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/assets/scene-serialization.md#a-part-made-by-code) when the scene's `ForestValley` is there: on a worker it generates the valley ("Generating the valley"), carves
 and paints ("Carving the stream"), grows the trees and bushes and bakes their impostors (`TreeScatter.Rebuild(progress)`:
 "Growing trees", "Baking tree impostors"), builds the terrain's chunks and ground-cover tiles (`Terrain3D.BuildNow`:
 "Shaping the terrain") and the props ("Placing props"), all before the scene enters the tree; ready then only connects
@@ -1085,7 +1085,7 @@ quality=0|1|2`):
 | High | 1 | 33.0 ms | 13.8 ms |
 
 **DLSS.** The upscaling row's DLSS is the engine's `Scaling3DMode.Dlss`
-([DLSS](https://github.com/Mainframe-Games/mainframe-engine/blob/2.0/docs/rendering/post-processing.md#dlss)): an NVIDIA RTX card on Linux, after `mfe add dlss` once on that machine
+([DLSS](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/rendering/post-processing.md#dlss)): an NVIDIA RTX card on Linux, after `mfe add dlss` once on that machine
 (NVIDIA's files are not in this repo). Anywhere else the game keeps TAAU, and the log says why. The frame-rate readout (F3) names what really runs and its render scale. The render scale row sets how much it
 upscales: 65 % is close to NVIDIA's Quality and 50 % is Performance; at 100 % it is DLAA, anti-aliasing only. TAAU at 75 % stays the default. Neon has the same row. For one run: `++ --option upscaling=3`.
 On the 3070 Ti at 1440p, full screen, two flights of 1,800 frames each:

@@ -14,8 +14,8 @@ stays in the engine repo.
 
 ## Build & Run
 
-Both games build against the engine's source: the submodule `engine/`, on the engine's `2.0` branch until 2.0 is
-released. `MainframeEnginePath` in each `Examples/<Game>/Directory.Build.props` points at it. After a clone:
+Both games build against the engine's source: the submodule `engine/`, pinned to a commit of the engine's `main`
+branch (2.0, not released yet). `MainframeEnginePath` in each `Examples/<Game>/Directory.Build.props` points at it. After a clone:
 
 ```bash
 git lfs install
@@ -31,7 +31,7 @@ just docs              # the docs site
 
 - Each game pins its packages on its own `PackageReference`s (`ImportDirectoryPackagesProps` is off, as in the
   template). Do not add packages without discussing them first.
-- An engine feature or fix the games need is a PR in the engine repo into `2.0`, then a commit here that moves the
+- An engine feature or fix the games need is a PR in the engine repo into `main`, then a commit here that moves the
   submodule. Commit only a submodule commit that is on GitHub.
 - The engine is an ECS: a game is components, systems and resources (`engine/docs/engine/ecs.md`). What the names of
   the 1.x node API became is in `engine/docs/upgrade/2.0/patterns.md`.

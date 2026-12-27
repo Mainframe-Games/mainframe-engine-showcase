@@ -17,14 +17,14 @@ just forest-world-bench --resolution 2560x1440            # frame times along th
 ![The map](../images/forest/world-map.jpg)
 
 - **The sketch.** `Tools/world/sketch.py` draws where the coast, the bay, the valleys and the mountains are, as a coarse height map: `Assets/Worlds/forest-sketch.png`.
-- **The recipe.** `ForestLand` (`Src/World/Land/ForestLand.cs`) makes land of it with the engine's [terrain generation](https://github.com/Mainframe-Games/mainframe-engine/blob/2.0/docs/worlds/terrain-generation.md):
+- **The recipe.** `ForestLand` (`Src/World/Land/ForestLand.cs`) makes land of it with the engine's [terrain generation](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/worlds/terrain-generation.md):
   gullies, water that wears the slopes, a lake that is dammed where the game wants it, 26 rivers, and level ground for each place. It also says what covers the ground: needles, leaves, moss, meadows, scree, rock, snow, sand.
 - **The files.** `just forest-land` writes the coarse map of the whole land (`Assets/Worlds/forest-land.*`), the scene and the picture of the map. Run it after each change of the sketch, the recipe or a place. It takes about a minute.
-- **The tiles.** The engine's [`TerrainWorld`](https://github.com/Mainframe-Games/mainframe-engine/blob/2.0/docs/worlds/terrain-worlds.md) makes tiles of 256 m around the camera while you play, with all their detail, and shows the coarse map beyond.
+- **The tiles.** The engine's [`TerrainWorld`](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/worlds/terrain-worlds.md) makes tiles of 256 m around the camera while you play, with all their detail, and shows the coarse map beyond.
   They follow the camera that has the view (`LandEye`), so the free camera and the fly-over have ground too.
 - **The trees.** `LandTrees` plants each tile as it is made: birch and aspen by the water and the coast, beech, ash and oak in the valleys, spruce, pine and fir higher up, none above 470 m. Places, rivers and the view from the cabin's door stay clear.
 - **The options.** The menu's sliders for trees, bushes, ground cover and terrain write to one `LandDetail`, and every tile takes its values from there.
-- **The sea.** An `Ocean` to the horizon. Within 48 m of the camera the waves on the beach are [simulated](https://github.com/Mainframe-Games/mainframe-engine/blob/2.0/docs/worlds/surf.md): they break, run up the sand and leave it wet. They go with the wind of the scene, which must blow towards the beach.
+- **The sea.** An `Ocean` to the horizon. Within 48 m of the camera the waves on the beach are [simulated](https://github.com/Mainframe-Games/mainframe-engine/blob/main/docs/worlds/surf.md): they break, run up the sand and leave it wet. They go with the wind of the scene, which must blow towards the beach.
 
 ## Places
 

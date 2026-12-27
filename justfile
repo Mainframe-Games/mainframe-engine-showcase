@@ -1,5 +1,5 @@
 # Mainframe Engine showcase — local commands. `just` lists them. CI calls dotnet directly (see .github/workflows/ci.yml).
-# The games build against the engine's source in engine/ (a submodule on the engine's 2.0 branch): `just engine-init` after a clone.
+# The games build against the engine's source in engine/ (a submodule on the engine's main branch): `just engine-init` after a clone.
 
 set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 

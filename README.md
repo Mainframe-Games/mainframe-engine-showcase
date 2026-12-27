@@ -83,7 +83,8 @@ just forest            # the large world; just forest-valley for the 320 m valle
 just neon
 ```
 
-Both games build against the engine's `2.0` branch, checked out as the submodule `engine/`. See
+Both games build against a pinned commit of the engine's `main` branch, which is 2.0 before its release, checked out as
+the submodule `engine/`. See
 [AGENTS.md](AGENTS.md) for every command and the rules for changing the engine.
 
 ## Licence
