@@ -191,14 +191,14 @@ public sealed class WoodcuttingWorldTests
         return placements;
     }
 
-    // The trees are cut on a worker, so a test has to give it real time.
+    // The trees are cut on a worker. Every frame waits for it, so the seconds are the game's and not the machine's.
     private static void RunUntil(ControllerHarness harness, Func<bool> done, float seconds = 10f)
     {
         for (var frame = 0; !done(); frame++)
         {
             Assert.True(frame < seconds * 60f, $"It did not happen. {Tell(harness)}");
             harness.Run(1);
-            Thread.Sleep(1);
+            harness.World.Resource<Woodcutting>().WaitForWorker();
         }
     }
 

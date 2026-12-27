@@ -34,6 +34,7 @@ public sealed class ForestGame(SceneTree tree, IReadOnlyList<string> args)
         world.SetResource(new ForestDev(tree, args));
         world.SetResource(new ForestCameras(tree));
         world.SetResource(new PlayerControl { MayCapture = !args.Contains("--no-capture") });
+        world.SetResource(new PlayerShapes());
         world.SetResource(new InteractPrompt());
         world.SetResource(new MouseLook());
         var motion = new MouseMotion();

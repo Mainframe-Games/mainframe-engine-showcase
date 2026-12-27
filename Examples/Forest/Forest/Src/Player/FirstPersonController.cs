@@ -181,12 +181,10 @@ public struct Walker : IEntityReferences
 public static partial class FirstPersonControllerSystems
 {
     private static readonly StringName s_water = "water";
-    private static readonly List<Entity> s_overlaps = new(8);
-    private static readonly CapsuleShape3D s_standProbe = new();
 
     /// <summary>Finds a new controller's head and camera; the head's authored rotation is the starting view.</summary>
     [System]
-    private static void Prepare(World world, ResMut<InputState> input, Res<PlayerControl> control)
+    private static void Prepare(World world, ResMut<InputState> input, Res<PlayerControl> control, ResMut<PlayerShapes> shapes)
     {
         Entity player = default;
         foreach (var chunk in world.Query<FirstPersonController>())
@@ -217,7 +215,7 @@ public static partial class FirstPersonControllerSystems
             controller.ApplySettings(ForestSettings.LoadOrDefault(ForestSettings.DefaultPath));
         if (controller.CaptureMouse && control.Value.MayCapture)
             input.Value.MouseMode = MouseMode.Captured;
-        world.Get<Collider3D>(player).Shape = ResourceHandle.Of<Shape3D>(Capsule(controller.Radius, controller.StandingHeight));
+        world.Get<Collider3D>(player).Shape = ResourceHandle.Of<Shape3D>(shapes.Value.Capsule(controller.Radius, controller.StandingHeight));
         world.Add(player, walker);
     }
 
@@ -278,7 +276,7 @@ public static partial class FirstPersonControllerSystems
     [System(Schedule.FixedUpdate)]
     private static void Walk(Entity entity, in FirstPersonController controller, ref Walker walker, ref BodyVelocity3D body, ref Collider3D collider, in Character3D character, in LocalTransform place,
         in Body3D solid, Lookup<FootstepSurface> surfaces, Res<InputState> input, Res<WaterQueries> waters, ResMut<PhysicsDirectSpaceState3D> space, Res<Valley> valley, Res<PlayerControl> control,
-        Res<ScheduleTime> time, EventWriter<Footstep> footsteps)
+        Res<ScheduleTime> time, ResMut<PlayerShapes> shapes, EventWriter<Footstep> footsteps)
     {
         if (!valley.Value.IsThere && !valley.Value.Source.IsNull)
         {
@@ -307,11 +305,11 @@ public static partial class FirstPersonControllerSystems
         if (keys.IsActionJustPressed("crouch_toggle"))
             walker.CrouchToggled = !walker.CrouchToggled;
         var wantCrouch = keys.IsActionPressed("crouch") ^ walker.CrouchToggled;
-        if (wantCrouch != walker.Crouching && (wantCrouch || CanStand(controller, feet, entity, space.Value, solid.Mask)))
+        if (wantCrouch != walker.Crouching && (wantCrouch || shapes.Value.CanStand(controller, feet, entity, space.Value, solid.Mask)))
         {
             walker.Crouching = wantCrouch;
             var height = wantCrouch ? controller.CrouchHeight : controller.StandingHeight;
-            collider.Shape = ResourceHandle.Of<Shape3D>(Capsule(controller.Radius, height));
+            collider.Shape = ResourceHandle.Of<Shape3D>(shapes.Value.Capsule(controller.Radius, height));
             collider.Offset = new Vector3(0f, MathF.Max(height, controller.Radius * 2f) * 0.5f, 0f);
         }
 
@@ -429,31 +427,6 @@ public static partial class FirstPersonControllerSystems
         if (space.RayCast(feet + new Vector3(0f, 0.2f, 0f), feet - new Vector3(0f, 0.4f, 0f), out var hit, exclude: entity) && surfaces.TryGet(hit.Entity, out var surface))
             return surface.Name;
         return valley.LayerAt(feet) is { } layer && FootstepSurface.OfLayer(layer) is { } name ? name : controller.DefaultSurface;
-    }
-
-    // A standing capsule a little above the floor and a little thinner than the body: anything there blocks.
-    private static bool CanStand(in FirstPersonController controller, Vector3 feet, Entity self, PhysicsDirectSpaceState3D space, uint mask)
-    {
-        s_standProbe.Radius = controller.Radius * 0.95f;
-        s_standProbe.Height = MathF.Max(controller.StandingHeight - 0.1f, s_standProbe.Radius * 2f);
-        var at = Transform3D.FromTrs(feet + new Vector3(0f, 0.05f + s_standProbe.Height * 0.5f, 0f), Quaternion.Identity, Vector3.One);
-        s_overlaps.Clear();
-        space.IntersectShape(s_standProbe, at, s_overlaps, mask);
-        foreach (var other in s_overlaps)
-            if (other != self)
-                return false;
-        return true;
-    }
-
-    private static readonly Dictionary<(float, float), CapsuleShape3D> s_capsules = [];
-
-    /// <summary>One capsule for each size: crouching and standing up again makes nothing new.</summary>
-    private static CapsuleShape3D Capsule(float radius, float height)
-    {
-        height = MathF.Max(height, radius * 2f);
-        if (!s_capsules.TryGetValue((radius, height), out var capsule))
-            s_capsules[(radius, height)] = capsule = new CapsuleShape3D { Radius = radius, Height = height };
-        return capsule;
     }
 
     private static float MoveToward(float from, float to, float maxDelta) =>

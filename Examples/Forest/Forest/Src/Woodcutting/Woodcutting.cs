@@ -70,6 +70,14 @@ public sealed class Woodcutting
     /// <summary>Whether the arms are seen: the player has the view.</summary>
     internal bool IsShown { get; private set; }
 
+    /// <summary>Waits until the worker is done, for tests: they count frames, and a busy machine may run hundreds of them before the worker gets a turn.</summary>
+    internal void WaitForWorker()
+    {
+        _work?.Wait();
+        foreach (var tree in _ready.Values)
+            tree.Wait();
+    }
+
     /// <summary>A contact of a falling tree.</summary>
     internal void Hear(in ContactBegan contact)
     {
