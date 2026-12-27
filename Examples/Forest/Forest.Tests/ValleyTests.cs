@@ -63,6 +63,24 @@ public sealed class ValleyTests
     }
 
     [Fact]
+    public void NoSolidPropStandsInTheWayOnThePath()
+    {
+        var props = ForestVegetation.PlaceProps(Valley, static (_, _) => 0f);
+        foreach (var prop in props.Skip(1).Where(static prop => prop.Collision)) // the first is the bridge
+        {
+            var half = new Vector2(prop.Prop.Size.X * prop.Scale.X, prop.Prop.Size.Z * prop.Scale.Z) / 2f;
+            var (sin, cos) = MathF.SinCos(float.DegreesToRadians(prop.YawDegrees));
+            foreach (var p in Valley.PathPolyline)
+            {
+                var away = p - prop.Position;
+                var local = new Vector2(away.X * cos - away.Y * sin, away.X * sin + away.Y * cos);
+                var gap = Vector2.Max(Vector2.Abs(local) - half, Vector2.Zero).Length();
+                Assert.True(gap > 0.5f, $"{prop.Prop.AssetId} at {prop.Position} is {gap:0.00} m from the path at {p}"); // the player is 0.6 m wide
+            }
+        }
+    }
+
+    [Fact]
     public void TreesKeepClearOfThePathTheWaterTheBridgeAndTheShots()
     {
         var data = Valley.CreateTerrainData();

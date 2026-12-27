@@ -213,15 +213,15 @@ public static class ValleyLayout
         (new Vector2(60f, 135f), 2.5f, new Vector3(9f, 2.2f, 9f)),
         (new Vector2(85f, 52f), 2.5f, new Vector3(5f, 2f, 5f)),
         (new Vector2(120f, 141f), 2.5f, new Vector3(4f, 2f, 6f)),
-        (new Vector2(70.5f, 97f), 1.2f, new Vector3(3f, 1f, 4f)),
+        (new Vector2(68.4f, 95.9f), 1.2f, new Vector3(3f, 1f, 4f)),
         (new Vector2(48f, 30f), 2.5f, new Vector3(6f, 2f, 6f)),
     ];
 
     /// <summary>
     /// ADR 0178: the fern dell of R5 (the references' mossy log among ferns): a fallen, mossy trunk lying away from the
-    /// camera towards the sun (centre, yaw in degrees), ferns crowding round it within the radius.
+    /// camera towards the sun (centre, yaw in degrees), ferns crowding round it within the radius. It lies beside the path.
     /// </summary>
-    public static readonly (Vector2 Centre, float YawDegrees, float FernRadius, int Ferns) FernDell = (new Vector2(70f, 98f), 62f, 6.5f, 70);
+    public static readonly (Vector2 Centre, float YawDegrees, float FernRadius, int Ferns) FernDell = (new Vector2(67.9f, 96.9f), 62f, 6.5f, 70);
 
     /// <summary>View corridors kept clear of trees: from a point towards another, within a half angle, out to a distance (R4's view over the pond, R2's view of the fall, the player's first view).</summary>
     public static readonly (Vector2 From, Vector2 Towards, float HalfAngleDegrees, float Distance)[] ViewCorridors =
@@ -253,7 +253,7 @@ public static class ValleyLayout
         // From the pond's south shore up the misty valley into the sun (the misty-glade reference).
         new("r4-vista", new Vector2(120f, 236f), 3f, new Vector2(120f, 110f), 14f, 50f, AbsoluteTarget: true, BlurNearUntil: 6f),
         // Low in the fern dell along the mossy log, near fronds and the far trees soft (the log-and-ferns reference).
-        new("r5-floor", new Vector2(69.6f, 102.7f), 0.7f, new Vector2(71.3f, 95.5f), 0.4f, 50f, BlurFarFrom: 7f, BlurNearUntil: 0.9f, BlurAmount: 0.3f),
+        new("r5-floor", new Vector2(69.3f, 102.2f), 0.7f, new Vector2(69.3f, 94.8f), 0.4f, 50f, BlurFarFrom: 7f, BlurNearUntil: 0.9f, BlurAmount: 0.3f),
         // Across a small glade in the pine slope to the pines standing against the sun (the meadow-and-pines reference).
         new("r6-pines", new Vector2(45f, 37f), 1.6f, new Vector2(52f, 14f), 7f, 60f),
         // The fall from pool 1's south bank, into the light.

@@ -1016,10 +1016,11 @@ the screen has faded (`SceneTree.IsLoading`); `--screenshot` captures and `--max
   ahead on the path, sprints 10 s of every 40 and jumps once), then measures a 600-frame window after `--warmup` frames
   (default 1 500: past the first jump, landing and sprint, so the physics' working lists have grown) with
   `GC.GetAllocatedBytesForCurrentThread` on the main thread (the whole frame: tree, physics, rendering, UI, audio) and
-  quits with exit code 0 when it allocated nothing, 1 otherwise, listing the frames that did. Measured: **0 B**, 50
-  footsteps, 0 gen-0 collections.
+  quits with exit code 0 when it allocated nothing, 1 otherwise, listing the frames that did. Measured
+  2026-12-27: fails with 516,504 B, 72 footsteps, 0 gen-0 collections: mostly the engine creating the GPU buffer of each
+  patch of trees when it is first seen.
 - `--autowalk-lap`: walks the whole loop and quits when back at the trailhead (exit 1 if stuck after 12 minutes).
-  Measured: 150 s, 469 m, 98 % of frames on the floor, 618 footsteps; the bridge and every slope walkable.
+  Measured 2026-12-27: 469 m, 92 % of frames on the floor, 577 footsteps; the bridge and every slope walkable.
 - `--benchmark [--frames n] [--out file.json] [--baseline file.json [--write-baseline]] [--trace file.json]`:
   `ForestBenchmark` waits 240 frames, then a camera flies the 15-point `ForestBenchmark.Spline` (low through the glade,
   past the fall, over the pine canopy, down to the pond and back to the trailhead), kept at least 1.5 m above the ground
