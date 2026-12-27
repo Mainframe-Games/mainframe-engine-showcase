@@ -56,4 +56,7 @@ public sealed record LandGround(TerrainWorld Land, Func<Terrains?> Terrains) : F
 
     /// <inheritdoc/>
     public override float PinesAt(float x, float z) => LandTrees.ConiferShare(x, z, HeightAt(x, z));
+
+    /// <inheritdoc/>
+    public override ReadOnlySpan<Vector2> Trail => LandPlaces.Walk;
 }

@@ -99,6 +99,9 @@ public static class LandPlaces
         new(-520f, 40f, 1150f), new(-520f, 40f, 1740f), new(-1150f, 60f, 1500f), new(-1900f, 32f, 860f), new(-1560f, 40f, 330f),
     ];
 
+    /// <summary>A loop to walk: from the cabin down the view towards the bay and back, a point about every metre; the last repeats the first.</summary>
+    public static readonly Vector2[] Walk = ValleyGenerator.Resample([.. new Vector2[] { new(-4f, 14f), new(-4f, 200f), new(4f, 200f), new(4f, 14f), new(-4f, 14f) }.Select(All[0].ToWorld)], 1f);
+
     /// <summary>Whether nothing of a place is there.</summary>
     /// <param name="x">Along X in the world.</param>
     /// <param name="z">Along Z in the world.</param>

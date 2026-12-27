@@ -28,6 +28,9 @@ public struct FirstPersonController()
     /// <summary>Eye height below the top of the capsule, in metres.</summary>
     public const float EyeBelowTop = 0.12f;
 
+    /// <summary>Water farther below the feet than this, in metres, does not stop a step: a sea reports its depth under dry land too.</summary>
+    public const float BankHeight = 2f;
+
     internal const float CrouchTransitionSeconds = 0.15f;
 
     /// <summary>Seconds off the floor before touching down again counts as a landing footstep.</summary>
@@ -332,7 +335,9 @@ public static partial class FirstPersonControllerSystems
         if (target.LengthSquared() > 1e-6f)
         {
             var probe = feet + Vector3.Normalize(target) * (controller.Radius + 0.15f);
-            var ahead = MathF.Max(water.ImmersionAt(probe), water.WaterDepthAt(probe));
+            var ahead = water.ImmersionAt(probe);
+            if (ahead > -FirstPersonController.BankHeight)
+                ahead = MathF.Max(ahead, water.WaterDepthAt(probe));
             if (ahead > controller.MaxWadeImmersion && ahead > walker.Immersion)
                 target = Vector3.Zero;
         }

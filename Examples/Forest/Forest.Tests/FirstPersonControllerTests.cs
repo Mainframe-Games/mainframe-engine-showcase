@@ -207,6 +207,19 @@ public sealed class FirstPersonControllerTests
         Assert.InRange(player.Position.Z, -5.2f, -4f);
     }
 
+    // The sea of the large land is under all of it.
+    [Fact]
+    public void WaterFarBelowTheGroundDoesNotStopThePlayer()
+    {
+        using var h = new ControllerHarness();
+        h.Water.Register(new Pool(new Vector2(-50, -50), new Vector2(50, 50), surface: -30f, bed: -80f));
+        var player = h.AddPlayer();
+        h.Run(10);
+        h.Hold("move_forward");
+        h.RunSeconds(2f);
+        Assert.True(player.Position.Z < -4f, $"The player is at {player.Position}.");
+    }
+
     [Fact]
     public void FlowPushesTheWader()
     {

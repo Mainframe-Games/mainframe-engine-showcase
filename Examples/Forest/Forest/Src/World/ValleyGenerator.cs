@@ -585,7 +585,7 @@ public sealed class ValleyGenerator
     }
 
     /// <summary>A polyline resampled to about <paramref name="spacing"/> metres per segment (open: ends kept).</summary>
-    private static Vector2[] Resample(Vector2[] points, float spacing)
+    internal static Vector2[] Resample(Vector2[] points, float spacing)
     {
         var result = new List<Vector2> { points[0] };
         for (var i = 1; i < points.Length; i++)

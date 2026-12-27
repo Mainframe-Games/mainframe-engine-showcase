@@ -27,11 +27,11 @@ canvas-shaders projects=surface_shader_projects:
 shaders-check projects=surface_shader_projects:
     for project in {{projects}}; do dotnet msbuild $project -restore -nologo -v:m -t:MainframeShaders -p:MainframeShadersCommand=check || exit 1; done
 
-# The Forest, 8 x 8 km to walk and fly through, in Release (game flags after ++: --at "Sea Cave", --fish, --no-capture)
+# The Forest, 8 x 8 km to walk and fly through, in Release (game flags after ++: --at "Sea Cave", --fish, --autowalk checks 0 B per frame, --no-capture)
 forest *args:
     dotnet run --project Examples/Forest/Forest.Desktop -c Release -- {{args}}
 
-# The Forest's 320 m valley (game flags after ++: --autowalk checks 0 B per frame, --shot 3)
+# The Forest's 320 m valley (game flags after ++: --shot 3)
 forest-valley *args:
     dotnet run --project Examples/Forest/Forest.Desktop -c Release -- --scene Assets/Scenes/forest.mfscene {{args}}
 

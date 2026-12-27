@@ -127,6 +127,13 @@ public sealed class LandTests
     }
 
     [Fact]
+    public void TheWalkIsALoopWithoutTreesInTheWay()
+    {
+        Assert.Equal(LandPlaces.Walk[0], LandPlaces.Walk[^1]);
+        Assert.All(LandPlaces.Walk, static at => Assert.False(LandPlaces.IsClear(at.X, at.Y, 3f), $"A tree can stand at {at}."));
+    }
+
+    [Fact]
     public void ThePlayerWaitsForTheGroundToCome()
     {
         using var harness = new ControllerHarness(floor: false);
