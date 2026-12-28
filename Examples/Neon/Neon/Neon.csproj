@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The Neon apartment's code: the first-person controller, the interactables and the world. The editor loads this assembly to edit them. -->
+  <!-- The Neon apartment's code: the first-person controller, the interactables and the world. -->
 
   <ItemGroup>
     <ProjectReference Include="$(MainframeEnginePath)/MainframeEngine/MainframeEngine.csproj" />

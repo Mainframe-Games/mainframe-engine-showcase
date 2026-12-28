@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The Forest's code: the first-person controller, world helpers and dev tools. The editor loads this assembly to edit them. -->
+  <!-- The Forest's code: the first-person controller, world helpers and dev tools. -->
 
   <ItemGroup>
     <ProjectReference Include="$(MainframeEnginePath)/MainframeEngine/MainframeEngine.csproj" />

@@ -338,7 +338,7 @@ without the probes (the before shots below).
 
 ### The look (`ForestScene.CreateEnvironment`, the `Sun`, `Assets/PostProcess/*.mfres`)
 
-The post-processing look is a resource file the editor tunes ([ADR 0169](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0169-post-processing-profile-and-editor-preview.md)):
+The post-processing look is a resource file ([ADR 0169](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0169-post-processing-profile-and-editor-preview.md)):
 `Assets/PostProcess/forest.mfres` (a `PostProcessProfile`: exposure, glow, shafts, SSAO, the grade) and
 `Assets/PostProcess/forest-lens.mfres` (the `CameraAttributesPractical`), referenced by the scene's `Environment`
 (`ForestLook`). **The files are the source of truth**; the table holds their first values. To tune it, press F9 in the
@@ -1248,7 +1248,7 @@ with what happened to each:
 10. Dithered cross-fade between mesh LODs only if pops show. **Built** for trees: per-instance levels cross-fade
     ([ADR 0172](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0172-ez-tree-foliage-quality.md)).
 11. No grass bending around the player. **Holds.**
-12. Post effects only in Play, not the editor viewport. **Changed:** the editor previews the post-processing profile
+12. Post effects only in Play, not while editing. **Changed:** edit mode (F9) shows the post-processing profile
     ([ADR 0169](https://github.com/Mainframe-Games/mainframe-engine/blob/main/memory/decisions/0169-post-processing-profile-and-editor-preview.md)).
 
 ## Visual quality (G8e)
