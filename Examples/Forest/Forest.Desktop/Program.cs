@@ -26,4 +26,9 @@ if (args is ["--write-land"])
 var game = Array.IndexOf(args, "++");
 if (game >= 0 && args.Skip(game + 1).Any(a => a is "--resolution" or "--benchmark") && !args.Contains("--windowed"))
     args = [.. args[..game], "--windowed", .. args[game..]];
+
+// The autowalk measures what a player gets: land comes in on workers, as in normal play, although --fixed-fps would load it on the main thread.
+game = Array.IndexOf(args, "++");
+if (game >= 0 && args.Skip(game + 1).Any(a => a is "--autowalk" or "--autowalk-lap") && !args[..game].Contains("--async-cells"))
+    args = [.. args[..game], "--async-cells", .. args[game..]];
 return GameHost.Run(args, Forest.ForestGame.Setup, typeof(Forest.ForestGame).Assembly);
