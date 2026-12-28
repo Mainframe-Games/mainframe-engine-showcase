@@ -25,7 +25,8 @@ just forest ++ --at "Sea Cave"               # start at a place (LandPlaces); --
 just forest-land                             # make the large world's files after a change of its recipe or a place
 just forest-places                           # rebuild the places' models and the fish in Blender
 just forest-valley                           # the 320 m valley
-just forest --fixed-fps 60 ++ --autowalk     # walk from the cabin towards the bay and check a 600-frame window allocates 0 B
+just forest-valley --fixed-fps 60 ++ --autowalk # walk the valley and check a 600-frame window allocates 0 B
+just forest --fixed-fps 60 ++ --autowalk     # the same from the cabin towards the bay (incoming tiles still allocate)
 just forest --fixed-fps 60 ++ --autowalk-lap # walk the whole loop back to the cabin
 just forest-valley ++ --shot 3                      # a fixed camera at reference shot R3 (1–9)
 just forest ++ --menu graphics               # open the pause menu on a page (graphics, audio, controls, cameras)
