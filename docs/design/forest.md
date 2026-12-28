@@ -1017,8 +1017,8 @@ the screen has faded (`SceneTree.IsLoading`); `--screenshot` captures and `--max
   (default 1 500: past the first jump, landing and sprint, so the physics' working lists have grown) with
   `GC.GetAllocatedBytesForCurrentThread` on the main thread (the whole frame: tree, physics, rendering, UI, audio) and
   quits with exit code 0 when it allocated nothing, 1 otherwise, listing the frames that did. Measured
-  2026-12-28, in the valley: fails with 1,880 B in one frame (516,504 B before engine #729), 46 footsteps, 0 gen-0
-  collections: the engine making the objects for the first pine that comes near.
+  2026-12-28, in the valley: passes with 0 B (516,504 B before engine #729, 1,880 B before engine #732), 46 footsteps,
+  on a software renderer with the mesh draw commands left out to finish in minutes.
   The large world still allocates 0.31 MB in the window while its tiles come in (engine #730). The walk passes
   `--async-cells` by itself, so that tiles load on worker threads as in normal play, also with `--fixed-fps`.
 - `--autowalk-lap`: walks the whole loop and quits when back at the trailhead (exit 1 if stuck after 12 minutes).
